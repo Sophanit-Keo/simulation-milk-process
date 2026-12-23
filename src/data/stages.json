@@ -1054,7 +1054,7 @@
     "name": "Lactose Crystallization",
     "shortName": "Crystallizers",
     "zone": "scmProcess",
-    "description": "Slow agitators keep the milk moving in four 30,000 kg tanks while it cools to 18 °C and three quarters of its lactose settles as crystals. A tank may feed the filler once 95% of that has happened, about 7 h after it is full.",
+    "description": "Strong agitators keep the thick milk moving in four 30,000 kg tanks while it cools to 18 °C and three quarters of its lactose settles as crystals. A tank may feed the filler once 95% of that has happened, about 7 h after it is full.",
     "values": [
       {
         "key": "crystallizingCount",

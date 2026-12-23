@@ -66,7 +66,7 @@ export interface ScmSeam {
   tightnessPct: number;
 }
 
-/** The batch the canning line fills now, one a shift (D1), coded on every can's lid. */
+/** The batch the canning line fills now, one a shift (D1), coded on every can. */
 export interface ScmCanBatch {
   /** "SCM-008-1": the line, the day of the shift's start, the shift's number from 06:00. */
   code: string;

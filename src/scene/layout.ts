@@ -129,12 +129,12 @@ export const STAGE_VIEWS: Readonly<Record<StageId, StageView>> = {
   15: { focusM: [8.3, 1.2, -47.5], cameraOffsetM: [1, 9, 15], badgeM: [6.5, 3.1, -47], ringRadiusM: 8.5 },
   16: { focusM: [28, 1.5, -46], cameraOffsetM: [2, 20, 25], badgeM: [28, 4.5, -46], ringRadiusM: 10.5 },
   // The condensed milk row (phase 32), seen from the lane south of it.
-  17: { focusM: [-7.2, 2.6, 33.6], cameraOffsetM: [1.5, 9, 15], badgeM: [-7.2, 9.6, 32.6], ringRadiusM: 4.6 },
-  18: { focusM: [0.5, 3.4, 33], cameraOffsetM: [1, 7.5, 15], badgeM: [0.7, 9.4, 32.1], ringRadiusM: 4.2 },
-  19: { focusM: [3.7, 1.7, 35.4], cameraOffsetM: [0.6, 4.2, 8.5], badgeM: [4.6, 5, 35.4], ringRadiusM: 2.2 },
+  17: { focusM: [-6.8, 3.9, 33.4], cameraOffsetM: [1.5, 8.5, 18], badgeM: [-7.2, 9.6, 32.6], ringRadiusM: 4.6 },
+  18: { focusM: [0.5, 4.2, 33], cameraOffsetM: [1, 7, 17], badgeM: [0.7, 9.4, 32.1], ringRadiusM: 4.2 },
+  19: { focusM: [3.8, 2.2, 35.2], cameraOffsetM: [0.6, 4.3, 9.6], badgeM: [4.6, 5, 35.4], ringRadiusM: 2.2 },
   20: { focusM: [8.5, 2.4, 32.7], cameraOffsetM: [1, 8.5, 12.5], badgeM: [8.5, 6.6, 32.7], ringRadiusM: 4 },
   21: { focusM: [17.6, 1, 30.4], cameraOffsetM: [0.5, 6.4, 8.6], badgeM: [17.4, 3.2, 31], ringRadiusM: 5.2 },
-  22: { focusM: [28.6, 1.6, 29.2], cameraOffsetM: [2, 10.5, 15], badgeM: [30, 4.8, 26], ringRadiusM: 6.8 },
+  22: { focusM: [28.4, 1.4, 27.8], cameraOffsetM: [2, 9.6, 14], badgeM: [30, 4.8, 26], ringRadiusM: 6.8 },
 };
 
 /** Smallest rectangle around the given ones. */
@@ -164,18 +164,20 @@ export const PLANT_HEIGHT_M = 12;
 
 /**
  * The whole-plant view (preview OV_TARGET, OV_DIR, overviewPos). The target was the preview's, near the centre of
- * its zones and 14 m apron (-13, 5), 2 m toward the milk row where the tall machines stand. Phase 16 moves it 7 m
- * further north, to z −4, for the yogurt wing: at the width-fitted distance (129 m at 1280 × 720, 138 m at
- * 1440 × 900) the reefer yard's far edge then shows about 47 px below the view's top, and the docked truck's tail
- * 54 px above its bottom.
+ * its zones and 14 m apron (-13, 5), 2 m toward the milk row where the tall machines stand. Phase 16 moved it 7 m
+ * further north, to z −4, for the yogurt wing; phase 32 brings it back to z 0 for the condensed milk row in the south.
+ * At the width-fitted distance (123 m at 1280 × 720, 134 m at 1440 × 900) the reefer yard's far edge then still shows
+ * below the view's top, and the can store's name, the row's nearest, above the legend at the view's bottom. A wide
+ * window (1920 × 1080) would come closer than that name allows, so the least distance is 114 m since phase 32 (105
+ * before).
  */
 export const OVERVIEW = {
-  targetM: [-13, 0, -4] as PointM,
+  targetM: [-13, 0, 0] as PointM,
   /** Direction from the target to the camera, unitless: about 48° above the floor, seen from the dock side. */
   direction: [0, 0.74, 0.67] as const,
   /** Half the width that must fit across the view: the plant is 100 m wide, plus a little room. */
   halfWidthM: 58,
-  minDistanceM: 105,
+  minDistanceM: 114,
   maxDistanceM: 290,
 };
 

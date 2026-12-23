@@ -1,93 +1,40 @@
-// The yogurt line's process flow, step by step (phase 22): each stage 11–16's equipment in flow order
-// (src/data/yogurtFlow.json, process's text), with the live reading at each step and the step's state, drawn in the
-// stage's panel as a track whose dots run at the live flow.
-//
-// A step's state says what the product does there now:
-// - 'flow': the product moves through it (the track's dots run);
-// - 'hold': the product is in it but stands (a tank fermenting, pallets in a room);
-// - 'warn' / 'bad': it cleans, waits or warns / it diverts, stops or holds product back;
-// - 'idle': nothing is in it now;
-// - 'skip': the product of this shift does not pass it (set yogurt skips the tanks and the cooler, stirred the warm
-//   room; the divert's reprocess tank while nothing diverts).
-import { fracToPct, YOGURT_STAGE_IDS, type FermentTank, type PlantConfig, type Snapshot, type StageId, type YogurtSnapshot, type YogurtStageId } from '../contracts';
+// The process flow of a yogurt or a condensed milk stage, step by step (phases 22 and 32): the stage's equipment in flow
+// order, with the live reading at each step and the step's state, drawn in the stage's panel as a track whose dots run at
+// the live flow. This file holds the yogurt line's readings (src/data/yogurtFlow.json gives its steps, process's text)
+// and the panel part; the condensed milk line's are in scmFlow.ts, and what the two share, the states among it, in
+// flowParts.ts.
+import { fracToPct, isScmStage, YOGURT_STAGE_IDS, type FermentTank, type PlantConfig, type ScmStageId, type Snapshot, type YogurtSnapshot, type YogurtStageId } from '../contracts';
 import plantJson from '../data/plant.json';
 import flowJson from '../data/yogurtFlow.json';
 import { coldChainOf, coldRoomText, reefersText } from './coldChainRows';
 import { el, setText } from './dom';
+import { dotPeriodS, flowRate, fromStatus, parseFlow, type FlowState, type FlowStepInfo, type FlowStepView, type FlowView, type Reading } from './flowParts';
 import { formatDuration, formatNumber, NO_VALUE, withUnit } from './format';
-import type { StateText } from './liquidRows';
+import { SCM_FLOW, scmProcessFlow } from './scmFlow';
 import type { PanelPart } from './stagePanel';
 import { tankText } from './yogurtRows';
+
+export { dotPeriodS, FLOW_STATES, type FlowState, type FlowStepInfo, type FlowStepView, type FlowView } from './flowParts';
 
 const PLANT: PlantConfig = plantJson;
 const Y = PLANT.yogurt;
 /** The palletizer's layers a pallet (phase 24, scene palletLine.ts): 8 trays a layer, 15 layers. */
 const PALLET_LAYERS = 15;
 
-export type FlowState = 'flow' | 'hold' | 'warn' | 'bad' | 'idle' | 'skip';
-
-export const FLOW_STATES: readonly FlowState[] = ['flow', 'hold', 'warn', 'bad', 'idle', 'skip'];
-
-/** One step as yogurtFlow.json gives it. */
-export interface FlowStepInfo {
-  id: string;
-  name: string;
-  does: string;
-  /** A side branch off the main flow (the reprocess tank, set yogurt's route past the tanks). */
-  branch?: boolean;
-}
-
-/** One step as the panel shows it now. */
-export interface FlowStepView extends FlowStepInfo {
-  text: string;
-  state: FlowState;
-}
-
-/** A stage's flow now: its steps, and how fast the product moves, as a share of the stage's full rate (0 when it stands). */
-export interface FlowView {
-  stage: YogurtStageId;
-  steps: FlowStepView[];
-  rateFrac: number;
-}
+/** The stages whose panel shows a process flow: the yogurt line's and the condensed milk line's. */
+export type FlowStageId = YogurtStageId | ScmStageId;
 
 /** Checks src/data/yogurtFlow.json: each yogurt stage once, its steps with ids unique in it, a name and a sentence. */
-export function parseYogurtFlow(json: unknown): ReadonlyMap<YogurtStageId, readonly FlowStepInfo[]> {
-  const list = (json as { stages?: unknown })?.stages;
-  if (!Array.isArray(list)) throw new Error('yogurtFlow.json needs a "stages" list');
-  const out = new Map<YogurtStageId, FlowStepInfo[]>();
-  for (const [index, raw] of list.entries()) {
-    const entry = raw as { stage?: unknown; steps?: unknown };
-    const where = `yogurtFlow.json entry ${index + 1}`;
-    if (!YOGURT_STAGE_IDS.includes(entry.stage as YogurtStageId)) throw new Error(`${where}: ${String(entry.stage)} is not a yogurt stage`);
-    const stage = entry.stage as YogurtStageId;
-    if (out.has(stage)) throw new Error(`${where}: stage ${stage} appears twice`);
-    if (!Array.isArray(entry.steps) || entry.steps.length === 0) throw new Error(`${where}: needs steps`);
-    const ids = new Set<string>();
-    const steps = (entry.steps as Partial<FlowStepInfo>[]).map((step, i): FlowStepInfo => {
-      if (!step.id?.trim() || !step.name?.trim() || !step.does?.trim()) throw new Error(`${where}, step ${i + 1}: needs an id, a name and what it does`);
-      if (ids.has(step.id)) throw new Error(`${where}: step "${step.id}" appears twice`);
-      ids.add(step.id);
-      return { id: step.id, name: step.name, does: step.does, ...(step.branch ? { branch: true } : {}) };
-    });
-    out.set(stage, steps);
-  }
-  for (const stage of YOGURT_STAGE_IDS) if (!out.has(stage)) throw new Error(`yogurtFlow.json has no stage ${stage}`);
-  return out;
-}
+export const parseYogurtFlow = (json: unknown): ReadonlyMap<YogurtStageId, readonly FlowStepInfo[]> => parseFlow(json, 'yogurtFlow.json', YOGURT_STAGE_IDS, 'yogurt');
 
 export const YOGURT_FLOW: ReadonlyMap<YogurtStageId, readonly FlowStepInfo[]> = parseYogurtFlow(flowJson);
-
-export const isYogurtStage = (stage: StageId): stage is YogurtStageId => (YOGURT_STAGE_IDS as readonly StageId[]).includes(stage);
 
 const yogurtOf = (snapshot: Snapshot): YogurtSnapshot | undefined => (snapshot as Partial<Snapshot>).yogurt;
 const pct = (value: number, decimals = 0): string => withUnit(formatNumber(value, decimals), '%');
 const lph = (value: number): string => withUnit(formatNumber(value), 'L/h');
 const degC = (value: number, decimals = 1): string => withUnit(formatNumber(value, decimals), '°C');
 const levelPct = (tank: { levelL: number; capacityL: number }): number => fracToPct(tank.capacityL > 0 ? tank.levelL / tank.capacityL : 0);
-/** A StateText's status as a step's state: 'ok' moves the product, unless the step only holds it. */
-const fromStatus = (status: StateText['status'], moving: FlowState = 'flow'): FlowState => (status === 'ok' ? moving : status);
 
-type Reading = { text: string; state: FlowState };
 type Readers = Readonly<Record<string, (yogurt: YogurtSnapshot, snapshot: Snapshot) => Reading>>;
 
 /** A tank's step: moving while it fills or empties, holding while it ferments or waits, red while held (D30). */
@@ -315,8 +262,9 @@ export const FLOW_READERS: Readonly<Record<YogurtStageId, readonly string[]>> = 
   YOGURT_STAGE_IDS.map((stage) => [stage, Object.keys(READERS[stage])]),
 ) as unknown as Record<YogurtStageId, readonly string[]>;
 
-/** A yogurt stage's process flow now, or null for a snapshot without the yogurt line. */
-export function processFlow(stage: YogurtStageId, snapshot: Snapshot): FlowView | null {
+/** A stage's process flow now, or null for a snapshot without its line. */
+export function processFlow(stage: FlowStageId, snapshot: Snapshot): FlowView | null {
+  if (isScmStage(stage)) return scmProcessFlow(stage, snapshot);
   const yogurt = yogurtOf(snapshot);
   if (!yogurt) return null;
   const readers = READERS[stage];
@@ -325,22 +273,14 @@ export function processFlow(stage: YogurtStageId, snapshot: Snapshot): FlowView 
     const reading = read ? read(yogurt, snapshot) : { text: NO_VALUE, state: 'idle' as const };
     return { ...info, ...reading };
   });
-  return { stage, steps, rateFrac: Math.max(0, Math.min(1.5, rateFrac(stage, yogurt))) };
-}
-
-/**
- * Seconds a dot takes to move one dash (10 px) along the track: 1.6 s at the stage's full rate, slower as the flow
- * falls, at most 6 s; 0 where nothing moves.
- */
-export function dotPeriodS(rateFrac: number): number {
-  return rateFrac > 0 ? Math.min(6, 1.6 / Math.max(rateFrac, 1.6 / 6)) : 0;
+  return { stage, steps, rateFrac: flowRate(rateFrac(stage, yogurt)) };
 }
 
 /**
  * The panel part (stagePanel.ts parts): "Process flow", each step a node on the track with its name, its reading and
  * what happens there. The track's dots run where the product moves, at dotPeriodS, and stop while the sim is paused.
  */
-export function createProcessFlow(host: HTMLElement, stage: YogurtStageId): PanelPart {
+export function createProcessFlow(host: HTMLElement, stage: FlowStageId): PanelPart {
   const section = el('section', 'p-flow');
   section.dataset.testid = 'process-flow';
   section.dataset.stage = String(stage);
@@ -350,7 +290,8 @@ export function createProcessFlow(host: HTMLElement, stage: YogurtStageId): Pane
   section.setAttribute('aria-labelledby', titleId);
   const list = el('ol', 'flow-steps');
   section.append(title, list);
-  const rows = (YOGURT_FLOW.get(stage) ?? []).map((info) => {
+  const infos = isScmStage(stage) ? SCM_FLOW.get(stage) : YOGURT_FLOW.get(stage);
+  const rows = (infos ?? []).map((info) => {
     const item = el('li', info.branch ? 'flow-step flow-branch' : 'flow-step');
     item.dataset.step = info.id;
     item.dataset.state = 'idle';

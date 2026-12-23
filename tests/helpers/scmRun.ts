@@ -1,6 +1,7 @@
 // Drives the condensed milk line's model (src/sim/scm/scmLine.ts) on its own, step by step, without the clock or the
 // other lines, which it needs nothing of (D34): for runs of many sim days, and for its totals.
-import type { LogKind, PlantConfig, ScmSnapshot } from '../../src/contracts';
+import { SCM_STAGE_IDS, type LogKind, type PlantConfig, type ScmSnapshot, type Snapshot } from '../../src/contracts';
+import { createSim } from '../../src/sim';
 import type { Setpoints } from '../../src/sim/core';
 import { createScmLine, type ScmLine, type ScmLineOptions } from '../../src/sim/scm/scmLine';
 import type { ScmView } from '../../src/sim/scm/view';
@@ -51,4 +52,13 @@ export function startScm(options: ScmLineOptions = {}, config: PlantConfig = pla
       return entry.atS;
     },
   };
+}
+
+/** The plant's opening snapshot with the condensed milk line, its stages and the clock as this run has them now. */
+export function plantAt(run: ScmRun, config: PlantConfig = plantConfig): Snapshot {
+  const opening = createSim(config).snapshot();
+  const { scm, values, statuses } = run.view();
+  const stages = { ...opening.stages };
+  for (const id of SCM_STAGE_IDS) stages[id] = { id, status: statuses[id], values: values[id] };
+  return { ...opening, timeS: opening.timeS + run.atS, stages, scm };
 }

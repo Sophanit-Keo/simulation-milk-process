@@ -1,33 +1,75 @@
-// Stage 15's fill-weight histogram (phase 18): the current batch's cups by fill weight, in the snapshot's 0.5 g bins,
-// with the checkweigher's limits and the target marked. Bars are plain elements, sized by the tallest bin, so the theme's
+// The fill-weight histogram of the two lines that fill by weight: Line P8's cups in stage 15 (phase 18) and the Elmar
+// filler's cans in stage 21 (phase 32). The current batch's cups or cans by fill weight, in the snapshot's bins, with
+// the checkweigher's limits and the target marked. Bars are plain elements, sized by the tallest bin, so the theme's
 // tokens colour them; the figure says the same in words for a screen reader.
-import type { P8Snapshot, Snapshot } from '../contracts';
+import type { P8Snapshot, PlantConfig, ScmCanningSnapshot, Snapshot, StageId } from '../contracts';
 import plantJson from '../data/plant.json';
 import { el, setAttr, setText } from './dom';
 import { formatNumber } from './format';
 import { p8Of } from './p8Rows';
+import { scmOf } from './scmRows';
 import type { PanelPart } from './stagePanel';
 
-const { fill } = plantJson.yogurt.p8;
+const PLANT: PlantConfig = plantJson;
 
-/** The histogram's numbers in words: "Batch P8-008-1: 21,600 cups, mean 127.0 g, none outside 120.5–135 g". */
-export function histogramSummary(p8: P8Snapshot | undefined): string {
-  const histogram = p8?.fillHistogram;
-  if (!histogram) return 'No fill weights yet';
-  const { fromG, binG, counts } = histogram;
-  const cups = counts.reduce((sum, count) => sum + count, 0);
-  const batch = p8?.currentBatch?.code ?? 'this batch';
-  if (cups === 0) return `${batch}: no cups weighed yet`;
-  const meanG = counts.reduce((sum, count, i) => sum + count * (fromG + (i + 0.5) * binG), 0) / cups;
-  const outside = counts.reduce((sum, count, i) => {
-    const lowG = fromG + i * binG;
-    return sum + (lowG + binG <= fill.underBelowG || lowG >= fill.overAboveG ? count : 0);
-  }, 0);
-  const limits = `${formatNumber(fill.underBelowG, 1)}–${formatNumber(fill.overAboveG)} g`;
-  return `${batch}: ${formatNumber(cups)} cups, mean ${formatNumber(meanG, 1)} g, ${outside === 0 ? 'none' : formatNumber(outside)} outside ${limits}`;
+/** What a filling machine puts in, and what its checkweigher lets through, in grams. */
+interface FillLimits {
+  /** "cups" or "cans", for the words. */
+  noun: string;
+  targetG: number;
+  underBelowG: number;
+  overAboveG: number;
+  /** Decimals the under limit is written with. */
+  underDecimals: number;
 }
 
-export function createFillHistogram(host: HTMLElement): PanelPart {
+const CUPS: FillLimits = { noun: 'cups', underDecimals: 1, ...PLANT.yogurt.p8.fill };
+const CANS: FillLimits = { noun: 'cans', underDecimals: 0, ...PLANT.scm.filler.fill };
+
+/** One batch's weights: counts[i] cups or cans from fromG + i × binG. */
+interface FillWeights {
+  batch: string | undefined;
+  histogram: { fromG: number; binG: number; counts: readonly number[] };
+}
+
+const weightsOf = (part: Pick<P8Snapshot | ScmCanningSnapshot, 'fillHistogram' | 'currentBatch'> | undefined): FillWeights | undefined =>
+  part?.fillHistogram ? { batch: part.currentBatch?.code, histogram: part.fillHistogram } : undefined;
+
+function summarize(limits: FillLimits, weights: FillWeights | undefined): string {
+  if (!weights) return 'No fill weights yet';
+  const { fromG, binG, counts } = weights.histogram;
+  const weighed = counts.reduce((sum, count) => sum + count, 0);
+  const batch = weights.batch ?? 'this batch';
+  if (weighed === 0) return `${batch}: no ${limits.noun} weighed yet`;
+  const meanG = counts.reduce((sum, count, i) => sum + count * (fromG + (i + 0.5) * binG), 0) / weighed;
+  const outside = counts.reduce((sum, count, i) => {
+    const lowG = fromG + i * binG;
+    return sum + (lowG + binG <= limits.underBelowG || lowG >= limits.overAboveG ? count : 0);
+  }, 0);
+  const range = `${formatNumber(limits.underBelowG, limits.underDecimals)}–${formatNumber(limits.overAboveG)} g`;
+  return `${batch}: ${formatNumber(weighed)} ${limits.noun}, mean ${formatNumber(meanG, 1)} g, ${outside === 0 ? 'none' : formatNumber(outside)} outside ${range}`;
+}
+
+/** The cups' weights in words: "P8-008-1: 21,600 cups, mean 127.0 g, none outside 120.5–135 g". */
+export const histogramSummary = (p8: P8Snapshot | undefined): string => summarize(CUPS, weightsOf(p8));
+
+/** The cans' weights in words: "SCM-008-1: 12,600 cans, mean 398.0 g, 6 outside 385–411 g". */
+export const canHistogramSummary = (canning: ScmCanningSnapshot | undefined): string => summarize(CANS, weightsOf(canning));
+
+export interface FillSource {
+  limits: FillLimits;
+  read(snapshot: Snapshot): FillWeights | undefined;
+}
+
+/** The stages whose panel shows a fill-weight histogram, and where each reads its weights. */
+export const FILL_SOURCES: Readonly<Partial<Record<StageId, FillSource>>> = {
+  15: { limits: CUPS, read: (snapshot) => weightsOf(p8Of(snapshot)) },
+  21: { limits: CANS, read: (snapshot) => weightsOf(scmOf(snapshot)?.canning) },
+};
+
+export function createFillHistogram(host: HTMLElement, source: FillSource): PanelPart {
+  const { limits } = source;
+  const underText = formatNumber(limits.underBelowG, limits.underDecimals);
   const figure = el('figure', 'trend fill-hist');
   figure.dataset.testid = 'fill-histogram';
   const caption = el('figcaption', 'trend-head');
@@ -59,9 +101,9 @@ export function createFillHistogram(host: HTMLElement): PanelPart {
     const spanG = binG * bins;
     const at = (g: number): string => `${(100 * (g - fromG)) / spanG}%`;
     for (const [g, tone, label] of [
-      [fill.underBelowG, 'bad', `${formatNumber(fill.underBelowG, 1)} g`],
-      [fill.targetG, 'target', `${formatNumber(fill.targetG)} g`],
-      [fill.overAboveG, 'bad', `${formatNumber(fill.overAboveG)} g`],
+      [limits.underBelowG, 'bad', `${underText} g`],
+      [limits.targetG, 'target', `${formatNumber(limits.targetG)} g`],
+      [limits.overAboveG, 'bad', `${formatNumber(limits.overAboveG)} g`],
     ] as const) {
       const mark = el('span', 'fill-hist-mark');
       mark.dataset.tone = tone;
@@ -71,23 +113,23 @@ export function createFillHistogram(host: HTMLElement): PanelPart {
     }
     ends.replaceChildren(
       el('span', '', `${formatNumber(fromG)} g`),
-      el('span', '', `target ${formatNumber(fill.targetG)} g · limits ${formatNumber(fill.underBelowG, 1)}, ${formatNumber(fill.overAboveG)} g`),
+      el('span', '', `target ${formatNumber(limits.targetG)} g · limits ${underText}, ${formatNumber(limits.overAboveG)} g`),
       el('span', '', `${formatNumber(fromG + spanG)} g`),
     );
   }
 
   return {
     update(snapshot: Snapshot) {
-      const p8 = p8Of(snapshot);
-      const histogram = p8?.fillHistogram;
-      const text = histogramSummary(p8);
+      const weights = source.read(snapshot);
+      const text = summarize(limits, weights);
       setText(summary, text);
       setAttr(plot, 'aria-label', `Fill weights of the current batch: ${text}`);
-      if (!histogram) return;
-      layout(histogram.fromG, histogram.binG, histogram.counts.length);
-      const tallest = Math.max(1, ...histogram.counts);
+      if (!weights) return;
+      const { fromG, binG, counts } = weights.histogram;
+      layout(fromG, binG, counts.length);
+      const tallest = Math.max(1, ...counts);
       for (let i = 0; i < shownBins; i++) {
-        const height = `${(100 * (histogram.counts[i] ?? 0)) / tallest}%`;
+        const height = `${(100 * (counts[i] ?? 0)) / tallest}%`;
         if (barNodes[i].style.height !== height) barNodes[i].style.height = height;
       }
     },

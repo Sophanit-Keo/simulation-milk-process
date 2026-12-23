@@ -509,8 +509,9 @@ a.link {
 }
 
 /* The rail's line groups (phase 16): a header that folds the group's stages, with the group's worst lamp. Grouped,
-   the stage rows are 4 px shorter, so one line's stages and both headers fit at 1280 × 720 and both lines' at
-   1440 × 900 without the rail scrolling (stageRail.ts folds a group where they still don't). */
+   the stage rows are 6 px shorter, so the longest line's stages and all three headers fit at 1280 × 720, two lines'
+   stages at 1440 × 900 and all three lines' at 1920 × 1080 without the rail scrolling (stageRail.ts folds what does
+   not fit). */
 .stage-group {
   display: flex;
   flex-direction: column;
@@ -528,15 +529,16 @@ a.link {
   gap: 1px;
 }
 .stages.grouped .stage {
-  padding-top: 5px;
-  padding-bottom: 5px;
+  padding-top: 4px;
+  padding-bottom: 4px;
 }
 .group-toggle {
   display: grid;
   grid-template-columns: 10px minmax(0, 1fr) auto 10px;
   grid-template-areas: 'chevron name range lamp';
   align-items: center;
-  gap: 8px;
+  /* Close-set, so "Condensed milk" fits beside its range, its lamp and its tour (phase 32). */
+  gap: 6px;
   width: 100%;
   padding: 3px 8px;
   border: 1px solid transparent;
@@ -544,7 +546,7 @@ a.link {
   background: none;
   color: var(--muted);
   font: 600 12.5px/1 var(--font-label);
-  letter-spacing: 0.09em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   text-align: left;
   cursor: pointer;
@@ -1132,6 +1134,8 @@ kbd {
   gap: 6px;
   font: 600 13.5px/1.35 var(--font-ui);
   white-space: normal;
+  /* Two lines of about one length, rather than a unit alone on the second. */
+  text-wrap: balance;
 }
 .val-state .lamp {
   width: 8px;
@@ -1548,7 +1552,7 @@ kbd {
 .kpis {
   grid-area: kpis;
   min-width: 0;
-  /* The milk's group and the yogurt line's (phase 16) share one cell: the strip keeps the taller one's height, so
+  /* The lines' groups (phases 16 and 32) share one cell: the strip keeps the tallest one's height, so
      switching between them never resizes the 3D view. */
   display: grid;
 }
@@ -1637,6 +1641,10 @@ kbd {
 .kpi-grid.kpi-grid-yogurt {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+/* The condensed milk line's five, likewise. */
+.kpi-grid.kpi-grid-scm {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
 @media (min-width: 1260px) {
   /* The packs and hold columns widen for their pairs ("9,999,999 trays made · 99,999 pallets made"). */
   .kpi-grid {
@@ -1721,12 +1729,15 @@ kbd {
     width: auto;
   }
   .kpi-grid,
-  .kpi-grid.kpi-grid-yogurt {
+  .kpi-grid.kpi-grid-yogurt,
+  .kpi-grid.kpi-grid-scm {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* Full width, so B* still shows on a phone; UHT flow too, so no gap opens beside it. */
+  /* Full width, so B* still shows on a phone; UHT flow too, so no gap opens beside it. The first of the condensed
+     milk line's five likewise, which leaves two rows of two. */
   .kpi[data-kpi='uht'],
-  .kpi[data-kpi='sterility'] {
+  .kpi[data-kpi='sterility'],
+  .kpi[data-kpi='scmMade'] {
     grid-column: span 2;
   }
   .brand h1 {

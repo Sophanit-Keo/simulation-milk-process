@@ -1,4 +1,4 @@
-import { dayToS, hToS, minToS, sToDay, sToH, sToMin, type FillerSnapshot, type Kpis, type StageValueInfo, type Status, type YogurtKpis } from '../contracts';
+import { dayToS, hToS, minToS, sToDay, sToH, sToMin, type FillerSnapshot, type Kpis, type ScmSnapshot, type StageValueInfo, type Status, type YogurtKpis } from '../contracts';
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 
@@ -247,4 +247,59 @@ export function yogurtKpiSubText(id: YogurtKpiSubId, kpis: YogurtKpis): string {
     case 'cupsMade':
       return `${count(kpis.cupsMade, 'cup', 'cups')} made`;
   }
+}
+
+/**
+ * The condensed milk line's group of the KPI strip (phase 32, index.html's [data-line="scm"]): five cards, in place of
+ * the others' while a stage of that line is selected. They read the line's part of the snapshot (contracts v13), most of
+ * them its kpis.
+ */
+export type ScmKpiId = 'scmMade' | 'sugarRatio' | 'crystals' | 'cans' | 'canStore';
+
+export const SCM_KPI_IDS: readonly ScmKpiId[] = ['scmMade', 'sugarRatio', 'crystals', 'cans', 'canStore'];
+
+/** One of the condensed milk line's KPIs as the strip shows it, as formatKpi does the milk's. */
+export function formatScmKpi(id: ScmKpiId, { kpis }: ScmSnapshot): KpiText {
+  switch (id) {
+    case 'scmMade':
+      return kpiNumber(formatNumber(kpis.scmKgPerH), 'kg/h');
+    case 'sugarRatio':
+      // 0 while the evaporator is cleaned: there is no milk in it to measure.
+      return kpiNumber(kpis.sugarRatioPct > 0 ? formatNumber(kpis.sugarRatioPct, 1) : NO_VALUE, '%');
+    case 'crystals':
+      return kpiNumber(formatNumber(kpis.crystalUm, 1), 'µm');
+    case 'cans':
+      return kpiNumber(formatNumber(kpis.cansPerH), '/h');
+    case 'canStore':
+      return kpiNumber(formatNumber(kpis.palletsHeld));
+  }
+}
+
+/** The condensed milk cards' secondary values: a line in each card. */
+export type ScmKpiSubId = 'scmSugar' | 'scmSolids' | 'smoothMax' | 'cansMade' | 'canTrucks';
+
+export const SCM_KPI_SUB_IDS: readonly ScmKpiSubId[] = ['scmSugar', 'scmSolids', 'smoothMax', 'cansMade', 'canTrucks'];
+
+export function scmKpiSubText(id: ScmKpiSubId, { sugar, evaporator, cooling, kpis }: ScmSnapshot): string {
+  switch (id) {
+    case 'scmSugar':
+      return `with ${withUnit(formatNumber(sugar.sugarKgPerH), 'kg/h')} of sugar`;
+    case 'scmSolids':
+      return `${withUnit(evaporator.solidsPct > 0 ? formatNumber(evaporator.solidsPct, 1) : NO_VALUE, '%')} total solids`;
+    case 'smoothMax':
+      return `smooth under ${withUnit(formatNumber(cooling.smoothMaxUm), 'µm')}`;
+    case 'cansMade':
+      return `${count(kpis.cansMade, 'can', 'cans')} made`;
+    case 'canTrucks':
+      return `${count(kpis.trucksShipped, 'truck', 'trucks')} shipped`;
+  }
+}
+
+/**
+ * The status of a condensed milk card, or null for none: the sugar ratio's red while the evaporator holds its milk back
+ * for it (D35), the crystals' amber while the tongue would feel those in the cans.
+ */
+export function scmKpiStatus(id: ScmKpiId, { evaporator, cooling, kpis }: ScmSnapshot): Extract<Status, 'warn' | 'bad'> | null {
+  if (id === 'sugarRatio' && evaporator.mode === 'recirculating') return 'bad';
+  return id === 'crystals' && kpis.crystalUm > cooling.smoothMaxUm ? 'warn' : null;
 }

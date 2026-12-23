@@ -42,6 +42,9 @@ function start(): void {
       yogurtHeatC: config.yogurt.heat.setpointC,
       fermentTempC: config.yogurt.ferment.tempC,
       p8RateCupsPerH: config.yogurt.p8.rateCupsPerH,
+      scmSolidsPct: config.scm.evaporator.solidsPct,
+      scmSeedPct: config.scm.cooling.seedPct,
+      scmRateCansPerH: config.scm.filler.rateCansPerH,
     },
     setpointMax: { fillerRatePacksPerH: config.fillers.maxRatePacksPerH },
   });

@@ -393,7 +393,8 @@ const depalletizer: HallMachine = {
   id: 'scm-depalletizer',
   stage: 21,
   label: 'Can depalletizer',
-  labelAnchorM: [at.DEPALLETIZER.xM, at.DEPALLETIZER.heightM + 0.4, at.DEPALLETIZER.zM],
+  // At its front edge, as the sterilizer's: from the overview a lamp further back lands on the packaging hall's name.
+  labelAnchorM: [at.DEPALLETIZER.xM, at.DEPALLETIZER.heightM + 0.4, at.DEPALLETIZER.zM + at.DEPALLETIZER.depthM / 2],
   draw(m) {
     const { xM, zM, lengthM, depthM, heightM } = at.DEPALLETIZER;
     frame(m, 'paint', xM, zM, lengthM, depthM, heightM, 0.12);
@@ -415,7 +416,7 @@ const canSterilizer: HallMachine = {
   id: 'scm-can-sterilizer',
   stage: 21,
   label: 'Can sterilizer',
-  labelAnchorM: [at.CAN_STERILIZER.xM, at.CAN_STERILIZER.heightM + 0.75, at.CAN_STERILIZER.zM],
+  labelAnchorM: [at.CAN_STERILIZER.xM, at.CAN_STERILIZER.heightM + 0.75, at.CAN_STERILIZER.zM + at.CAN_STERILIZER.depthM / 2],
   draw(m) {
     const { xM, zM, lengthM, depthM, heightM } = at.CAN_STERILIZER;
     const fromM = 0.72;

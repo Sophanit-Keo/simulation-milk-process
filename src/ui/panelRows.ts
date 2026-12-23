@@ -15,6 +15,35 @@ import {
   p8StateText,
 } from './p8Rows';
 import {
+  scmBatchText,
+  scmCanningText,
+  scmEffectsText,
+  scmEvaporatorText,
+  scmFillerText,
+  scmFillText,
+  scmFlashText,
+  scmLactoseText,
+  scmMilkSiloText,
+  scmNextCleanText,
+  scmOf,
+  scmPlacesText,
+  scmRatioText,
+  scmRawMilkText,
+  scmRejectsText,
+  scmReleaseText,
+  scmSeamChecksText,
+  scmSeamerText,
+  scmSmoothText,
+  scmSteamText,
+  scmSugarSiloText,
+  scmSupplyText,
+  scmSyrupText,
+  scmTankText,
+  scmTeardownText,
+  scmTraysText,
+  scmTruckText,
+} from './scmRows';
+import {
   bufferProductText,
   changeoverText,
   heatCleaningText,
@@ -53,6 +82,8 @@ const yogurtOf = (snapshot: Snapshot) => (snapshot as Partial<Snapshot>).yogurt;
 
 /** The yogurt line's three fermentation tanks, numbered from 1 as the stage's values are. */
 const TANK_NUMBERS = [1, 2, 3] as const;
+/** The condensed milk line's four crystallizing tanks (phase 32). */
+const SCM_TANK_NUMBERS = [1, 2, 3, 4] as const;
 
 /**
  * Every stage's state rows above its values: the liquid line's (liquidRows.ts), the tank's sterile air (v4) and, from contracts v3, each
@@ -65,6 +96,12 @@ const TANK_NUMBERS = [1, 2, 3] as const;
  * and Line P8's (phase 18, p8Rows.ts): what it does, its batch, the last fill, the rejects, the seal, the HEPA cabin,
  * the SIP and swab, the next seal test and the magazines (15); and the cold chain's (phase 19, coldChainRows.ts): the
  * trays and the pallet building, the warm room's pH queue, the chiller, the cold room, the next release, the reefers (16).
+ *
+ * The condensed milk line's (phase 32, scmRows.ts): the raw milk, the syrup and the two silos (17); the evaporator, its
+ * sugar ratio, its effects, its next clean and its steam (18); the flash cooler, the lactose that must settle and the
+ * crystals (19); each crystallizing tank (20); the canning line, its batch, the Elmar filler and the last fill, the
+ * rejects, the Angelus seamer, its last teardown and next checks, the cans and lids (21); the trays, the store's places,
+ * the next release and the dock (22).
  */
 export const PANEL_STATE_ROWS: Readonly<Partial<Record<StageId, readonly PanelStateRow[]>>> = {
   4: fromLiquid(LIQUID_STATE_ROWS[4]),
@@ -121,5 +158,45 @@ export const PANEL_STATE_ROWS: Readonly<Partial<Record<StageId, readonly PanelSt
     { key: 'coldRoom', label: 'Cold room', read: (snapshot) => coldRoomText(coldChainOf(snapshot)) },
     { key: 'release', label: 'Next release', read: (snapshot) => releaseText(coldChainOf(snapshot), snapshot.timeS) },
     { key: 'reefers', label: 'Reefers', read: (snapshot) => reefersText(coldChainOf(snapshot), snapshot.timeS) },
+  ],
+  17: [
+    { key: 'scmRawMilk', label: 'Raw milk drawn', read: (snapshot) => scmRawMilkText(scmOf(snapshot)) },
+    { key: 'scmSyrup', label: 'Syrup', read: (snapshot) => scmSyrupText(scmOf(snapshot)) },
+    { key: 'scmMilkSilo', label: 'In the milk silo', read: (snapshot) => scmMilkSiloText(scmOf(snapshot)) },
+    { key: 'scmSugarSilo', label: 'In the sugar silo', read: (snapshot) => scmSugarSiloText(scmOf(snapshot)) },
+  ],
+  18: [
+    { key: 'scmEvaporator', label: 'Evaporator', read: (snapshot) => scmEvaporatorText(scmOf(snapshot)) },
+    { key: 'scmRatio', label: 'Sugar ratio', read: (snapshot) => scmRatioText(scmOf(snapshot)) },
+    { key: 'scmEffects', label: 'Total solids by effect', read: (snapshot) => scmEffectsText(scmOf(snapshot)) },
+    { key: 'scmNextClean', label: 'Next clean', read: (snapshot) => scmNextCleanText(scmOf(snapshot)) },
+    { key: 'scmSteam', label: 'Steam', read: (snapshot) => scmSteamText(scmOf(snapshot)) },
+  ],
+  19: [
+    { key: 'scmFlash', label: 'Flash cooler', read: (snapshot) => scmFlashText(scmOf(snapshot)) },
+    { key: 'scmLactose', label: 'Lactose that must settle', read: (snapshot) => scmLactoseText(scmOf(snapshot)) },
+    { key: 'scmSmooth', label: 'Its crystals', read: (snapshot) => scmSmoothText(scmOf(snapshot)) },
+  ],
+  20: SCM_TANK_NUMBERS.map((n) => ({
+    key: `scmTank${n}`,
+    label: `Tank ${n}`,
+    read: (snapshot: Snapshot) => scmTankText(scmOf(snapshot)?.tanks[n - 1], snapshot.timeS),
+  })),
+  21: [
+    { key: 'scmCanning', label: 'Canning line', read: (snapshot) => scmCanningText(scmOf(snapshot)?.canning) },
+    { key: 'scmBatch', label: 'Batch', read: (snapshot) => scmBatchText(scmOf(snapshot)?.canning) },
+    { key: 'scmFiller', label: 'Elmar filler', read: (snapshot) => scmFillerText(scmOf(snapshot)?.canning) },
+    { key: 'scmFill', label: 'Last fill', read: (snapshot) => scmFillText(scmOf(snapshot)?.canning) },
+    { key: 'scmRejects', label: 'Rejects', read: (snapshot) => scmRejectsText(scmOf(snapshot)?.canning) },
+    { key: 'scmSeamer', label: 'Angelus seamer', read: (snapshot) => scmSeamerText(scmOf(snapshot)?.canning) },
+    { key: 'scmTeardown', label: 'Last seam teardown', read: (snapshot) => scmTeardownText(scmOf(snapshot)?.canning) },
+    { key: 'scmSeamChecks', label: 'Next seam checks', read: (snapshot) => scmSeamChecksText(scmOf(snapshot)?.canning, snapshot.timeS) },
+    { key: 'scmSupply', label: 'Cans and lids', read: (snapshot) => scmSupplyText(scmOf(snapshot)?.canning) },
+  ],
+  22: [
+    { key: 'scmTrays', label: 'Trays and pallet', read: (snapshot) => scmTraysText(scmOf(snapshot)) },
+    { key: 'scmPlaces', label: 'In the store', read: (snapshot) => scmPlacesText(scmOf(snapshot)) },
+    { key: 'scmRelease', label: 'Next release', read: (snapshot) => scmReleaseText(scmOf(snapshot), snapshot.timeS) },
+    { key: 'scmTruck', label: 'Trucks', read: (snapshot) => scmTruckText(scmOf(snapshot), snapshot.timeS) },
   ],
 };

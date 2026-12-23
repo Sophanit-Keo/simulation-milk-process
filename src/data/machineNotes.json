@@ -261,6 +261,209 @@
           "text": "The operator stands at the screen while all is well, and walks to the magazine that calls. Each refill of the cups takes one layer of cartons off the pallet, and each refill of the foils one stack of boxes off the cart; a full pallet or cart stands there once the last is gone. The tags over them show the magazines' levels."
         }
       ]
+    },
+    {
+      "id": "scmEvaporator",
+      "stage": 18,
+      "title": "The evaporator and the sugar ratio",
+      "summary": "Boils the milk down under vacuum until its water holds enough sugar to keep it, and no more.",
+      "sections": [
+        {
+          "heading": "What it does",
+          "text": "Sweetened condensed milk is not sterilized in its can: its sugar keeps it. For that the sugar must make up at least 62.5% of the sugar and the water together, or germs can grow. Over 64.5% the sugar itself may crystallize, and the milk turns sandy. The evaporator takes water out until the ratio lies between the two, at about 74% total solids."
+        },
+        {
+          "heading": "How it works",
+          "text": "The milk falls in a thin film down the inside of the tubes of three effects. They stand under vacuum, so that it boils at 70, 65 and 60 °C instead of about 100 °C. Steam heats only the first; the vapour of each effect heats the next, and a thermocompressor draws part of the first effect's vapour back. A kilogram of water boiled off so takes about 0.13 kg of steam. The sugar comes in as hot syrup at the second effect, halfway through."
+        },
+        {
+          "heading": "When it holds the milk back",
+          "text": "A density meter at the outlet tells the total solids, and from them the sugar ratio. Outside 62.5–64.5% the return valve sends the milk round again and nothing goes forward. That leaves only a narrow band, about 73.1 to 74.7% total solids: set 72% on the slider below and watch it happen. After 20 h of production the evaporator is cleaned for 3 h, and while every crystallizing tank is in use it stands by."
+        },
+        {
+          "heading": "In the 3D view",
+          "text": "The strip on each effect has the colour of its boiling temperature, as the pipes do. The sight glass on each separator turns from white to cream as the milk thickens. The lamp on the frame and the one on the density meter are green while the milk goes forward, amber while the evaporator starts or is cleaned, and red while it holds the milk back."
+        }
+      ]
+    },
+    {
+      "id": "scmSeeding",
+      "stage": 19,
+      "title": "Flash cooling and the lactose seed",
+      "summary": "Cools the milk at once and gives its lactose very many small crystals to settle on.",
+      "sections": [
+        {
+          "heading": "What it does",
+          "text": "Cold water holds far less lactose than hot, so three quarters of the lactose in condensed milk must turn to crystals. In a few large ones it feels like sand on the tongue; crystals of 10 µm or less are not felt. So the milk is seeded: the more grains of lactose it is given, the smaller every crystal stays."
+        },
+        {
+          "heading": "How it works",
+          "text": "In the flash cooler's vacuum some of the water boils off at once, and the milk falls from 60 to 30 °C. A doser then adds 0.05% of finely ground lactose, 3 kg in an hour's 6,000 kg of condensed milk. Each of its grains, 1.7 µm across, grows to a crystal of about 9.3 µm. With less seed, fewer crystals share the same lactose: 0.02% gives crystals of about 12.7 µm, which are sandy. Try it on the slider below."
+        },
+        {
+          "heading": "In the 3D view",
+          "text": "The two strips beside the sight glass show the milk's temperature going in and coming out, in the colours of the pipes. The doser's rod moves to and fro while it doses. What the seed does shows on the crystallizing tanks: the ring on each label fills as its lactose settles."
+        }
+      ]
+    },
+    {
+      "id": "scmCrystallizers",
+      "stage": 20,
+      "title": "The crystallizing tanks",
+      "summary": "Four jacketed tanks in which the lactose settles while the milk cools to 18 °C.",
+      "sections": [
+        {
+          "heading": "What they do",
+          "text": "Each tank holds 30,000 kg of seeded milk while it cools from 30 to 18 °C. The colder it gets, the less lactose its water can hold, and the rest settles on the seed. A tank may feed the filler once 95% of that has happened."
+        },
+        {
+          "heading": "How it works",
+          "text": "Water in the jacket takes the heat away, and a strong agitator keeps the thick milk moving, so that its crystals stay small and even. A tank fills in 5 h, is ready about 7 h after it is full, feeds the filler for about 6 h and is rinsed for 30 min. The tanks take turns: while the evaporator is cleaned the filler draws on the ones that are ready, and when all four are in use the evaporator stands by."
+        },
+        {
+          "heading": "In the 3D view",
+          "text": "The panel on each tank has two bars: how full it is, and how far its lactose has crystallized. Its lamp is green once the milk is ready and while it goes to the filler, amber while the tank fills, crystallizes or is rinsed, and dark while it stands empty. The agitator turns as long as the tank holds milk."
+        }
+      ]
+    },
+    {
+      "id": "elmarFiller",
+      "stage": 21,
+      "title": "The Elmar piston filler",
+      "summary": "A rotary filler: 14 pistons go round with the cans and push 398 g into each.",
+      "sections": [
+        {
+          "heading": "What it does",
+          "text": "Condensed milk is thick and flows slowly, so it is not poured into the cans but pushed. A piston filler measures each fill by its volume: the piston's bore times its stroke. The cans must hold the declared 397 g on average, so the filler aims at 398 g."
+        },
+        {
+          "heading": "How it works",
+          "text": "A timing screw and a star wheel set one can under each piston. While the can rides round with it, the piston pushes its fill through the nozzle into the can; on the way back to the infeed it rises and draws the next one out of the bowl. A turn fills 14 cans, so 12,600 cans an hour take 15 turns a minute. At 1.30 kg/L, 398 g of condensed milk are 306 mL: a stroke of 79.9 mm in a bore of 69.85 mm. When the density changes the stroke is trimmed to the weights the checkweigher finds."
+        },
+        {
+          "heading": "The machine",
+          "text": "It is modelled on the Elmar RPE-514: 14 pistons of 2¾ by 6 inches, which fill 50 to 300 containers a minute. This line runs it at 210. It is coupled to the Angelus seamer behind it, so that every can filled meets a seaming head."
+        },
+        {
+          "heading": "What stops it",
+          "text": "It stands while no crystallizing tank is ready, when the empty cans or the lids run out, and when a seam fails its teardown. Every day at 05:00 it is taken apart, washed and sterilized, which takes 1 h."
+        },
+        {
+          "heading": "In the 3D view",
+          "text": "The flights of the timing screw open the queue of cans out to the pitch of the pistons. Each piston rod comes down as its can fills, with the thread of milk between nozzle and can, and climbs again as it draws the next fill: how far it travels is the stroke set now. In the daily clean the pistons are off the machine and the belt behind them is empty."
+        }
+      ]
+    },
+    {
+      "id": "angelusSeamer",
+      "stage": 21,
+      "title": "The Angelus can seamer",
+      "summary": "Six heads roll a lid onto each can in two steps: an airtight double seam.",
+      "sections": [
+        {
+          "heading": "What it does",
+          "text": "The seam must keep air and germs out for as long as the can is stored, for nothing heats the milk after it. The seamer rolls the edge of the lid and the rim of the can into each other and presses them flat. The finished double seam is five sheets of metal thick: three of the lid and two of the can."
+        },
+        {
+          "heading": "How it works",
+          "text": "A lid drops onto each can in the star wheel, and only when a can comes. Each of the six heads takes one can: a lifter presses it up against the chuck, the first roll curls the edge of the lid under the rim of the can, and the second roll irons the curl flat. A turn seams 6 cans, so 12,600 cans an hour take 35 turns a minute."
+        },
+        {
+          "heading": "What makes a good seam",
+          "text": "Two hooks hold it, one of the lid and one of the can. They must overlap by at least 55%, and the lid's hook must be ironed at least 70% free of wrinkles, its tightness. A good seam here overlaps by about 65%. When a head's rolls drift, the lid's hook comes out short: 0.25 mm less is enough to fail. The seam bench finds that out, and the line stops."
+        },
+        {
+          "heading": "The machine",
+          "text": "It is modelled on the Angelus 60L: six seaming heads for 175 to 500 cans a minute. This line runs it at 210, the pace of the filler before it."
+        },
+        {
+          "heading": "In the 3D view",
+          "text": "Lids slide down their chute onto the cans in the first star wheel. Each head lifts its can to the chuck; the blue roll goes in first, then the brass one on the other side, and the can is set down again. The stack light is green while the line runs, amber while it waits or is cleaned, and red when it is stopped."
+        }
+      ]
+    },
+    {
+      "id": "canSterilizer",
+      "stage": 21,
+      "title": "The can sterilizer",
+      "open": false,
+      "summary": "Cleans and sterilizes the open cans just before they are filled.",
+      "sections": [
+        {
+          "heading": "What it does",
+          "text": "Nothing heats the milk once it is in the can, so a mould spore left in an empty can would live on. The cans are therefore cleaned and sterilized on their way to the filler, and the lids before they go to the seamer."
+        },
+        {
+          "heading": "How it works",
+          "text": "The cans ride upright on their belt through a closed tunnel, where steam is blown into them, and go straight on to the filler. The handbooks say that cans and lids must be sterile, not how: steam is the choice made for this plant."
+        },
+        {
+          "heading": "In the 3D view",
+          "text": "The cans go in at one end of the tunnel and come out at the other. The lamps over its three hoods are lit while steam is on and go dark when the line stands."
+        }
+      ]
+    },
+    {
+      "id": "canCheckweigher",
+      "stage": 21,
+      "title": "The checkweigher",
+      "open": false,
+      "summary": "Weighs every seamed can and pushes off those too light or too heavy.",
+      "sections": [
+        {
+          "heading": "What it does",
+          "text": "It proves that the cans hold what their label says. A batch must hold the declared 397 g on average, and a can more than 3% under that counts as too light. So a can under 385 g is pushed off the belt, and one over 411 g as well."
+        },
+        {
+          "heading": "How it works",
+          "text": "The cans ride over a load cell without stopping. The weights also go back to the filler, which trims its stroke to them. The simulation spreads the fills by about 1.28 g round the target of 398 g and lets about 5 cans in 10,000 come out short."
+        },
+        {
+          "heading": "In the 3D view",
+          "text": "The display over the scale is green, and turns red as a can outside the limits goes by. The pusher behind the belt then knocks it into the yellow bin, which is emptied each time it holds a dozen."
+        }
+      ]
+    },
+    {
+      "id": "seamBench",
+      "stage": 21,
+      "title": "The seam bench",
+      "open": false,
+      "summary": "Where a can from each seaming head is cut open and its seam measured.",
+      "sections": [
+        {
+          "heading": "What it does",
+          "text": "The hooks that hold a seam lie inside it, so a bad one may not show from outside. Every 30 min of running a can from each of the six heads is looked at, and every 4 h one from each is cut open and measured."
+        },
+        {
+          "heading": "How it works",
+          "text": "The seam is sawn through and its section measured under a camera: its thickness and height, the two hooks and how far they overlap, and how tight the lid's hook is. An overlap under 55% or a tightness under 70% fails. The line then stops for 30 min while the seaming rolls are set, and every can made since the last teardown that passed is held back."
+        },
+        {
+          "heading": "In the 3D view",
+          "text": "The screen on the bench has a bar for each head, as high as its overlap, and a line across them at the least it may be. A bar is green when its seam passes and red when it fails. The lamp lights green after a teardown that passed, and stays red after one that failed."
+        }
+      ]
+    },
+    {
+      "id": "canStore",
+      "stage": 22,
+      "title": "The can store and its release tests",
+      "summary": "Holds every batch 5 days, until its yeast and mould plates are read, then ships the oldest first.",
+      "sections": [
+        {
+          "heading": "What it does",
+          "text": "Condensed milk is not sterile: its sugar only keeps germs from growing. Yeasts that live on sugar can still blow a can up, and a mould can grow on the air under the lid. So no batch leaves before its tests are read."
+        },
+        {
+          "heading": "How it works",
+          "text": "Samples of each batch are spread on plates that stand 5 days at 25 °C. When no yeast or mould has grown on them the batch is released; in this simulation every batch passes. The store has places for 800 pallets at 20 °C, and a day's cans fill about 127. Once 22 pallets are released a truck is called, and it takes the oldest batch first."
+        },
+        {
+          "heading": "In the 3D view",
+          "text": "The rack's 36 places stand for the store's 800, so each is about a truckload. Pallets on hold are amber, in two shades so that one shift's can be told from the next; released ones are green, and those of the batch still being filled blue. The board over the release bench has a lamp for each batch in the same colours. The crane puts away each pallet the palletizer has finished and fetches the ones the truck takes."
+        }
+      ]
     }
   ]
 }

@@ -1,12 +1,16 @@
 // A machine explained in its stage's panel (phase 28): what it is, why the plant needs it and how it works, from
 // src/data/machineNotes.json (process's text), with a few live readings on top. Stage 12 explains the holding cell,
-// stage 15 Line P8 and, since phase 31, each machine of the cup filling room. Each note is a <details>, open by default
-// unless the file says "open": false (the room's machines); whether a viewer opened or closed it is kept for the session.
-import type { PlantConfig, Snapshot, StageId, YogurtSnapshot } from '../contracts';
+// stage 15 Line P8 and, since phase 31, each machine of the cup filling room; stages 18–22 explain the condensed milk
+// line's (phase 32, their readings in scmNotes.ts), the Elmar filler and the Angelus seamer among them. Each note is a
+// <details>, open by default unless the file says "open": false; whether a viewer opened or closed it is kept for the
+// session.
+import { STAGE_IDS, type PlantConfig, type Snapshot, type StageId, type YogurtSnapshot } from '../contracts';
 import plantJson from '../data/plant.json';
 import notesJson from '../data/machineNotes.json';
 import { el, setText } from './dom';
 import { formatDay, formatDuration, formatNumber, NO_VALUE, withUnit } from './format';
+import { SCM_NOTE_FACTS } from './scmNotes';
+import { scmOf } from './scmRows';
 import type { PanelPart } from './stagePanel';
 
 const PLANT: PlantConfig = plantJson;
@@ -47,7 +51,7 @@ export function parseMachineNotes(json: unknown): readonly MachineNote[] {
     if (!note.id?.trim() || !note.title?.trim() || !note.summary?.trim()) throw new Error(`${where}: needs an id, a title and a summary`);
     if (ids.has(note.id)) throw new Error(`${where}: "${note.id}" appears twice`);
     ids.add(note.id);
-    if (typeof note.stage !== 'number' || note.stage < 1 || note.stage > 16) throw new Error(`${where}: ${String(note.stage)} is not a stage`);
+    if (!STAGE_IDS.includes(note.stage as StageId)) throw new Error(`${where}: ${String(note.stage)} is not a stage`);
     if (!Array.isArray(note.sections) || note.sections.length === 0) throw new Error(`${where}: needs sections`);
     const sections = note.sections.map((section, j) => {
       if (!section?.heading?.trim() || !section.text?.trim()) throw new Error(`${where}, section ${j + 1}: needs a heading and its text`);
@@ -121,8 +125,8 @@ const thrownOut = (count: (y: YogurtSnapshot) => number | undefined): FactReader
 };
 const whileRunning = (running: string): FactReader => (y) => (y.p8.state === 'running' ? { text: running, state: 'ok' } : { text: 'Standing', state: 'idle' });
 
-/** Each note's live readings, by label, in the order shown. */
-export const NOTE_FACTS: Readonly<Record<string, Readonly<Record<string, FactReader>>>> = {
+/** The yogurt line's notes: each one's live readings, by label, in the order shown. */
+const YOGURT_NOTE_FACTS: Readonly<Record<string, Readonly<Record<string, FactReader>>>> = {
   holdingCell: {
     'At the outlet': (y) => {
       const flowing = y.heat.flowLph > 0;
@@ -246,12 +250,41 @@ export const NOTE_FACTS: Readonly<Record<string, Readonly<Record<string, FactRea
   },
 };
 
-/** A note's live readings now, by label, or null for a snapshot without the yogurt line. */
+/** A line's readers over the whole snapshot: null from one without that line. */
+const overLine = <Line>(
+  notes: Readonly<Record<string, Readonly<Record<string, (line: Line, snapshot: Snapshot) => NoteFact>>>>,
+  lineOf: (snapshot: Snapshot) => Line | undefined,
+): Record<string, Record<string, (snapshot: Snapshot) => NoteFact | null>> =>
+  Object.fromEntries(
+    Object.entries(notes).map(([id, readers]) => [
+      id,
+      Object.fromEntries(
+        Object.entries(readers).map(([label, read]) => [
+          label,
+          (snapshot: Snapshot) => {
+            const line = lineOf(snapshot);
+            return line ? read(line, snapshot) : null;
+          },
+        ]),
+      ),
+    ]),
+  );
+
+/** Every note's live readings, by label, in the order shown. */
+export const NOTE_FACTS: Readonly<Record<string, Readonly<Record<string, (snapshot: Snapshot) => NoteFact | null>>>> = {
+  ...overLine(YOGURT_NOTE_FACTS, yogurtOf),
+  ...overLine(SCM_NOTE_FACTS, scmOf),
+};
+
+/** A note's live readings now, by label, or null for a snapshot without its line. */
 export function noteFacts(id: string, snapshot: Snapshot): Record<string, NoteFact> | null {
-  const yogurt = yogurtOf(snapshot);
-  const readers = NOTE_FACTS[id];
-  if (!yogurt || !readers) return null;
-  return Object.fromEntries(Object.entries(readers).map(([label, read]) => [label, read(yogurt, snapshot)]));
+  const facts: Record<string, NoteFact> = {};
+  for (const [label, read] of Object.entries(NOTE_FACTS[id] ?? {})) {
+    const now = read(snapshot);
+    if (!now) return null;
+    facts[label] = now;
+  }
+  return NOTE_FACTS[id] ? facts : null;
 }
 
 /** The notes a stage's panel shows. */
