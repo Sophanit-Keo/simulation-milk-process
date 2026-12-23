@@ -58,8 +58,8 @@ test('the camera lands on the stop of the stage the rail or a 3D click selects, 
   await waitForClock(page);
   await expectAtOverview(page, 'at load');
 
-  // Both ends of each line's stops, by rail: the milk's and the yogurt wing's (phase 16).
-  for (const stage of [1, 10, 11, 16] as const) {
+  // Both ends of each line's stops, by rail: the milk's, the yogurt wing's (phase 16) and the condensed milk row's (32).
+  for (const stage of [1, 10, 11, 16, 17, 22] as const) {
     await test.step(`rail-stage-${stage}`, async () => {
       await showOnRail(page, stage);
       await railButton(page, stage).click();

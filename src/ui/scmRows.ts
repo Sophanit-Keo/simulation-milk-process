@@ -124,7 +124,7 @@ export function scmSteamText(scm: ScmSnapshot | undefined): StateText {
 
 /* stage 19 */
 
-/** The flash cooler: "6,000 kg/h, from 60 to 30 °C in a moment". */
+/** The flash cooler: "6,000 kg/h, from 60 to 30 °C at once". */
 export function scmFlashText(scm: ScmSnapshot | undefined): StateText {
   if (!scm) return NONE;
   const { flowKgPerH, inletC, outletC } = scm.cooling;

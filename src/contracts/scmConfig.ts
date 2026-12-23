@@ -114,7 +114,7 @@ export interface ScmConfig {
   };
   /** Stage 21: the empty cans at the depalletizer and the lids at the seamer; an operator tops up as on P8 (D28). */
   supply: { cans: number; lids: number; refillBelowFrac: number; refillS: number };
-  /** Stage 21: the canning line's daily clean, from cleanAtS after midnight. */
+  /** Stage 21: the canning line's daily clean, from atS after midnight. */
   canningClean: { atS: number; durationS: number };
   /** Stage 22: packing and the can store (D37, H145). */
   store: {

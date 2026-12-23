@@ -161,7 +161,7 @@ function expectSamePoint(
 }
 
 test.describe('the stage rail', () => {
-  test('lists the 16 stages in order, grouped by line, as buttons with their short names and a status lamp, none selected yet', async ({ page }) => {
+  test('lists the 22 stages in order, grouped by line, as buttons with their short names and a status lamp, none selected yet', async ({ page }) => {
     await page.goto('/');
     await waitForClock(page);
     await expect(async () => {
@@ -175,7 +175,8 @@ test.describe('the stage rail', () => {
         // The plant opens running every UHT stage at its set point: every lamp green once the HUD has drawn, but
         // stage 9's, amber while batches are on hold, which they are from the opening on (D11). The yogurt line runs
         // from the opening (phase 17): green but for the heat treatment, which waits for a tank, the unlit ring; the
-        // cold chain opens with the last two days' pallets (phase 19).
+        // cold chain opens with the last two days' pallets (phase 19). The condensed milk line (phase 32) opens in the
+        // middle of a run, all green.
         const opening = OPENING_STATUS[stage.id];
         const expected = stage.id === 12 ? 'idle' : stage.id === 9 ? 'warn' : 'ok';
         expect(opening, `stage ${stage.id} opens green, stage 9 amber, the heat treatment idle`).toBe(expected);
@@ -183,8 +184,8 @@ test.describe('the stage rail', () => {
         expect(button.current, `rail-stage-${stage.id} is not current`).toBeNull();
       }
     }).toPass({ timeout: 10_000 });
-    // The two groups' headers (phase 16), each with its worst stage's lamp. At the tests' 1280 × 720 the rail has
-    // room for one line's stages: the milk's is open, the yogurt line's folded.
+    // The groups' headers (phases 16 and 32), each with its worst stage's lamp. At the tests' 1280 × 720 the rail has
+    // room for one line's stages: the milk's are open, the other two lines' folded.
     const groups = await page.$$eval('#rail .group-toggle', (toggles) =>
       toggles.map((toggle) => ({
         id: toggle.getAttribute('data-testid'),
@@ -196,6 +197,7 @@ test.describe('the stage rail', () => {
     expect(groups).toEqual([
       { id: 'rail-group-uht', text: 'UHT milk 1–10', expanded: 'true', lamp: 'warn' },
       { id: 'rail-group-yogurt', text: 'Yogurt P8 11–16', expanded: 'false', lamp: 'ok' },
+      { id: 'rail-group-scm', text: 'Condensed milk 17–22', expanded: 'false', lamp: 'ok' },
     ]);
     const shown = await selectionState(page);
     expect(shown.title).toBe(NO_STAGE_TITLE);
@@ -241,7 +243,7 @@ test.describe('the stage rail', () => {
     const steps: [key: string, stage: number][] = [
       ['ArrowDown', 4],
       ['ArrowRight', 5],
-      // The last stage shown: the yogurt line's group is folded at 1280 × 720.
+      // The last stage shown: the other lines' groups are folded at 1280 × 720.
       ['End', 10],
       ['ArrowUp', 9],
       ['ArrowLeft', 8],
@@ -426,7 +428,7 @@ test.describe('the ?debug scene hook', () => {
     expect(drawCalls, 'draw calls at the overview').toBeGreaterThan(0);
     expect(drawCalls, `draw calls at the overview (budget about 350)`).toBeLessThanOrEqual(OVERVIEW_DRAW_CALL_CEILING);
     expect(triangles, 'triangles at the overview').toBeGreaterThan(0);
-    for (const stage of [0, 17]) expect(await sceneCall(page, 'stageScreenPoint', stage), `stageScreenPoint(${stage})`).toBeNull();
+    for (const stage of [0, 23]) expect(await sceneCall(page, 'stageScreenPoint', stage), `stageScreenPoint(${stage})`).toBeNull();
 
     expect(await sceneCall(page, 'focusStage')).toBeNull();
     await railButton(page, 6).click();

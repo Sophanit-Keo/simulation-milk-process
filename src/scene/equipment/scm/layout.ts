@@ -41,7 +41,7 @@ export const EVAPORATOR = {
   calandria: { radiusM: 0.42, fromM: 1.1, toM: 8.2 },
   separator: { radiusM: 0.5, dzM: 1.45, fromM: 0.9, bodyM: 2.0 },
   condenser: { xM: 4.75, zM: 32.0, radiusM: 0.36, fromM: 3.6, toM: 7.0 },
-  /** The frame's two gangways, reached by a stair at its west side. */
+  /** The frame's two gangways, reached by a ladder at its west side. */
   platformsM: [3.8, 7.0],
 } as const;
 /** The density meter after the last effect, whose lamp shows whether the milk goes forward. */

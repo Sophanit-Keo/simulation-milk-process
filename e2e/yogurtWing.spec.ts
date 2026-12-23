@@ -9,6 +9,7 @@ import {
   railButton,
   sceneCall,
   showOnRail,
+  STAGES,
   steadyStagePoint,
   waitForClock,
   waitForScene,
@@ -116,10 +117,13 @@ test('at 1280 × 720 the rail\'s groups fold as an accordion, so it never scroll
   await waitForClock(page);
   const uht = page.getByTestId('rail-group-uht');
   const yogurt = page.getByTestId('rail-group-yogurt');
-  // No room for both lines' stages: the milk's open, the yogurt line's folded, nothing to scroll.
+  const scm = page.getByTestId('rail-group-scm');
+  // No room for two lines' stages: the milk's open, the yogurt and condensed milk lines' folded, nothing to scroll.
   await expect(uht).toHaveAttribute('aria-expanded', 'true');
   await expect(yogurt).toHaveAttribute('aria-expanded', 'false');
+  await expect(scm).toHaveAttribute('aria-expanded', 'false');
   await expect(railButton(page, 11)).toBeHidden();
+  await expect(railButton(page, 17)).toBeHidden();
   expect(await railOverflowPx(page)).toBeLessThanOrEqual(0);
   // End goes to the last stage shown: the milk's last.
   await railButton(page, 9).focus();
@@ -132,10 +136,15 @@ test('at 1280 × 720 the rail\'s groups fold as an accordion, so it never scroll
   await expect(uht).toHaveAttribute('aria-expanded', 'false');
   await expect(railButton(page, 1)).toBeHidden();
   expect(await railOverflowPx(page)).toBeLessThanOrEqual(0);
-  // And the other way.
+  // The condensed milk line's (phase 32) folds the yogurt line's, and the milk's folds it in turn.
+  await scm.click();
+  await expect(scm).toHaveAttribute('aria-expanded', 'true');
+  await expect(yogurt).toHaveAttribute('aria-expanded', 'false');
+  expect(await railOverflowPx(page)).toBeLessThanOrEqual(0);
   await uht.click();
   await expect(uht).toHaveAttribute('aria-expanded', 'true');
   await expect(yogurt).toHaveAttribute('aria-expanded', 'false');
+  await expect(scm).toHaveAttribute('aria-expanded', 'false');
   // A stage of the folded yogurt group picked in the 3D view: its group opens, so its mark shows, and the milk's folds.
   await wholePlantButton(page).click();
   await expectOverview(page);
@@ -148,14 +157,34 @@ test('at 1280 × 720 the rail\'s groups fold as an accordion, so it never scroll
   expect(await railOverflowPx(page)).toBeLessThanOrEqual(0);
 });
 
-test('at 1440 × 900 the rail shows both lines\' stages without scrolling, and a header folds its group', async ({ page }) => {
+test('at 1440 × 900 the rail shows two lines\' stages without scrolling, and a header folds its group', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/?mock');
   await waitForClock(page);
-  for (const id of ['rail-group-uht', 'rail-group-yogurt']) await expect(page.getByTestId(id)).toHaveAttribute('aria-expanded', 'true');
+  const uht = page.getByTestId('rail-group-uht');
+  const yogurt = page.getByTestId('rail-group-yogurt');
+  const scm = page.getByTestId('rail-group-scm');
+  // The milk's and the yogurt line's stand open; the condensed milk line's (phase 32) is folded for want of room.
+  for (const group of [uht, yogurt]) await expect(group).toHaveAttribute('aria-expanded', 'true');
+  await expect(scm).toHaveAttribute('aria-expanded', 'false');
+  for (const stage of [...STAGES, ...YOGURT_STAGES]) await expect(railButton(page, stage.id)).toBeVisible();
+  expect(await railOverflowPx(page)).toBeLessThanOrEqual(0);
+  // Opened, it folds the line furthest from it, the milk's, and leaves its neighbour open.
+  await scm.click();
+  await expect(scm).toHaveAttribute('aria-expanded', 'true');
+  await expect(uht).toHaveAttribute('aria-expanded', 'false');
+  await expect(yogurt).toHaveAttribute('aria-expanded', 'true');
+  expect(await railOverflowPx(page)).toBeLessThanOrEqual(0);
+  await yogurt.click();
+  await expect(railButton(page, 11)).toBeHidden();
+  await expect(railButton(page, 17)).toBeVisible();
+});
+
+test('at 1920 × 1080 the rail shows all three lines\' stages without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/?mock');
+  await waitForClock(page);
+  for (const id of ['rail-group-uht', 'rail-group-yogurt', 'rail-group-scm']) await expect(page.getByTestId(id)).toHaveAttribute('aria-expanded', 'true');
   for (const stage of ALL_STAGES) await expect(railButton(page, stage.id)).toBeVisible();
   expect(await railOverflowPx(page)).toBeLessThanOrEqual(0);
-  await page.getByTestId('rail-group-uht').click();
-  await expect(railButton(page, 1)).toBeHidden();
-  await expect(railButton(page, 11)).toBeVisible();
 });

@@ -36,7 +36,7 @@ function vessel(m: Parts, v: at.VesselM, finish: Finish, legs: number): void {
   for (const yM of [bodyFromM + 0.05, bodyFromM + v.bodyM - 0.02]) m.part('ring', 'steelDark', [v.xM, yM, v.zM], [v.radiusM, 0.8, v.radiusM]);
 }
 
-/** The dark strip a level gauge's bar rises in, on a vessel's south face (gaugeOf in processMotion.ts fills it). */
+/** The dark strip a level gauge's bar rises in, on a vessel's south face (processMotion.ts draws the bar). */
 export const gaugeStrip = (v: at.VesselM): { xM: number; zM: number; fromM: number; heightM: number; widthM: number } => ({
   xM: v.xM,
   zM: v.zM + v.radiusM + 0.02,

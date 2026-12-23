@@ -1687,6 +1687,13 @@ kbd {
   .kpi-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
   }
+  /* The condensed milk line's five in two rows, as the milk's eight are: in one, their second lines would be cut short. */
+  .kpi-grid.kpi-grid-scm {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .kpi[data-kpi='scmMade'] {
+    grid-column: span 2;
+  }
 }
 
 @media (max-width: 720px) {
@@ -1734,10 +1741,9 @@ kbd {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   /* Full width, so B* still shows on a phone; UHT flow too, so no gap opens beside it. The first of the condensed
-     milk line's five likewise, which leaves two rows of two. */
+     milk line's five keeps its two columns, which leaves two rows of two. */
   .kpi[data-kpi='uht'],
-  .kpi[data-kpi='sterility'],
-  .kpi[data-kpi='scmMade'] {
+  .kpi[data-kpi='sterility'] {
     grid-column: span 2;
   }
   .brand h1 {
