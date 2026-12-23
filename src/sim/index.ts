@@ -106,10 +106,9 @@ export function createSim(config: PlantConfig, options: SimOptions = {}): Sim {
       for (const id of PACKS_STAGE_IDS) values[id] = discrete.values[id];
       const statuses = { ...live.statuses, ...discrete.statuses };
       scenarios.adjustStatuses(statuses);
-      const allStatuses = { ...statuses, ...wing.statuses, ...condensed.statuses };
       const line = { ...linePoints(values, live.flows), ...wing.line, ...condensed.line };
       return core.snapshot(
-        toStages({ ...values, ...wing.values, ...condensed.values }, (id) => allStatuses[id]),
+        toStages({ values, statuses }, wing, condensed),
         { ...plant.kpis, ...live.kpis, ...discrete.kpis },
         line,
         live.liquid,

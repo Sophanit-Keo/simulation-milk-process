@@ -3,16 +3,20 @@
 // phase 3 the live model (liquidLine.ts) replaces stages 1–6, and phase 4 replaces 7–10.
 import {
   fracToPct,
-  STAGE_IDS,
+  SCM_STAGE_IDS,
+  UHT_STAGE_IDS,
+  YOGURT_STAGE_IDS,
   type Kpis,
   type LinePoint,
   type LiquidSnapshot,
   type PlantConfig,
+  type ScmStageId,
   type StageId,
   type StageSnapshot,
   type Status,
   type UhtLinePointId,
   type UhtStageId,
+  type YogurtStageId,
 } from '../contracts';
 import type { Setpoints } from './core';
 import { bStar, creamShareFrac, divertLimitC, f0Min, holdTimeS, homogenizerOutletC, tubeVolumeL } from './formulas';
@@ -169,9 +173,23 @@ export function staticLiquid(config: PlantConfig): LiquidSnapshot {
 export const fillerDrawLph = (config: PlantConfig, runningFillers: number, ratePacksPerH: number): number =>
   runningFillers * ratePacksPerH * config.product.packVolumeL;
 
-/** Every stage's snapshot, 1–22, from the three lines' values. */
-export function toStages(values: Record<StageId, Record<string, number>>, statusOf: (id: StageId) => Status = () => 'ok'): Record<StageId, StageSnapshot> {
+/** What the stages of one line show. */
+export interface StagesView<Id extends StageId> {
+  values: Record<Id, Record<string, number>>;
+  statuses: Record<Id, Status>;
+}
+
+/**
+ * Every stage's snapshot, 1–22, from what each line shows. It reads them line by line: to merge their tables first would
+ * copy each one twice, and the 3D view takes a snapshot a frame.
+ */
+export function toStages(uht: StagesView<UhtStageId>, yogurt: StagesView<YogurtStageId>, scm: StagesView<ScmStageId>): Record<StageId, StageSnapshot> {
   const stages = {} as Record<StageId, StageSnapshot>;
-  for (const id of STAGE_IDS) stages[id] = { id, status: statusOf(id), values: values[id] };
+  const add = <Id extends StageId>(ids: readonly Id[], { values, statuses }: StagesView<Id>): void => {
+    for (const id of ids) stages[id] = { id, status: statuses[id], values: values[id] };
+  };
+  add(UHT_STAGE_IDS, uht);
+  add(YOGURT_STAGE_IDS, yogurt);
+  add(SCM_STAGE_IDS, scm);
   return stages;
 }

@@ -437,9 +437,8 @@ export function createMockSim(config: PlantConfig): Sim {
       const { values, kpis, shown, line, liquid, packs } = stateAt(core.timeS);
       const wing = yogurt.view(core.setpoints, core.timeS);
       const condensed = scm.view(core.setpoints, core.timeS);
-      const statuses = { ...shown, ...wing.statuses, ...condensed.statuses };
       return core.snapshot(
-        toStages({ ...values, ...wing.values, ...condensed.values }, (id) => statuses[id]),
+        toStages({ values, statuses: shown }, wing, condensed),
         kpis,
         { ...line, ...wing.line, ...condensed.line },
         liquid,

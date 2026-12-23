@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LinePoint, LinePointId } from '../../src/contracts';
-import { createPipes, TEMP_STOPS, tempColor, type Pipes } from '../../src/scene/pipes';
+import { createPipes, joinRuns, MILK_RUNS, TEMP_STOPS, tempColor, type Pipes } from '../../src/scene/pipes';
+import { SCM_RUNS } from '../../src/scene/scmPipes';
 import { LAMP_GLOW_HEX, readSceneColor, type SceneColorVar } from '../../src/scene/theme';
 import { createSim } from '../../src/sim';
 import { plantConfig } from '../helpers/plantConfig';
+import { YOGURT_RUNS } from '../../src/scene/yogurtPipes';
 import { stubTheme } from './browserStubs';
 
 // The pipes are coloured by milk temperature (gate G1): pipes.ts turns the temperatures in snapshot.line
@@ -68,6 +70,35 @@ describe('tempColor', () => {
       [80, '--t80'],
       [140, '--t140'],
     ]);
+  });
+});
+
+// Phase 32: runs that need nothing of their own share a mesh, so the condensed milk line's pipes cost no draw call.
+describe('joinRuns', () => {
+  const all = [...MILK_RUNS, ...YOGURT_RUNS, ...SCM_RUNS];
+
+  it('draws the fillers\' lines as one, and the thin lines of the yogurt wing and the condensed milk line as another', () => {
+    const joined = joinRuns(all);
+    const names = joined.map((run) => run.id);
+    expect(names).toHaveLength(all.length - 1 - (1 + SCM_RUNS.length));
+    expect(names).toContain('fillers');
+    expect(names).toContain('thin-lines');
+    for (const run of ['filler-a', 'filler-b', 'y-mix', 'y-ferment', ...SCM_RUNS.map((each) => each.id)]) expect(names).not.toContain(run);
+    // Every path and joint is still there, in the runs' order.
+    const parts = (runs: typeof all) => runs.flatMap((run) => [...run.paths, ...(run.joints ?? [])]);
+    expect(new Set(parts(joined))).toEqual(new Set(parts(all)));
+    expect(parts(joined)).toHaveLength(parts(all).length);
+    // The runs that take a click, light up or cast a shadow keep it.
+    expect(joined.filter((run) => run.stage !== undefined).map((run) => run.stage)).toEqual(all.filter((run) => run.stage !== undefined).map((run) => run.stage));
+    expect(joined.find((run) => run.id === 'fillers')?.castShadow).toBe(all.find((run) => run.id === 'filler-a')?.castShadow);
+    expect(joined.find((run) => run.id === 'thin-lines')?.castShadow).toBe(false);
+  });
+
+  it('refuses to share a mesh with a run that takes clicks, or that differs in its shadow', () => {
+    const [a, b] = ['filler-a', 'filler-b'].map((id) => all.find((run) => run.id === id));
+    if (!a || !b) expect.fail('no filler runs');
+    expect(() => joinRuns([a, { ...b, stage: 7 }])).toThrow(/filler-b/);
+    expect(() => joinRuns([a, { ...b, castShadow: !(b.castShadow ?? true) }])).toThrow(/filler-b/);
   });
 });
 
@@ -156,7 +187,7 @@ describe('createPipes', () => {
   it('re-uploads the colours of only the runs whose temperatures moved', () => {
     const { pipes, scene, line } = setUp();
     const versions = (): Record<string, number> =>
-      Object.fromEntries(['silo-manifold', 'feed', 'holding-tube', 'product', 'divert', 'filler-a'].map((run) => [run, colourVersion(scene, run)]));
+      Object.fromEntries(['silo-manifold', 'feed', 'holding-tube', 'product', 'divert', 'fillers'].map((run) => [run, colourVersion(scene, run)]));
     const before = versions();
     pipes.update(line, 0.016);
     expect(versions(), 'nothing moved: nothing re-uploaded').toEqual(before);
@@ -166,7 +197,7 @@ describe('createPipes', () => {
     pipes.update(line, 0.016);
     const after = versions();
     for (const run of ['feed', 'holding-tube', 'product', 'divert']) expect(after[run], run).toBeGreaterThan(before[run]);
-    for (const run of ['silo-manifold', 'filler-a']) expect(after[run], run).toBe(before[run]);
+    for (const run of ['silo-manifold', 'fillers']) expect(after[run], run).toBe(before[run]);
     pipes.dispose();
   });
 
@@ -226,7 +257,7 @@ describe('createPipes', () => {
     expect(material('y-divert').emissiveIntensity).toBeGreaterThan(0);
     expect(material('y-divert').emissive.getHex()).toBe(LAMP_GLOW_HEX.bad);
     expect(material('divert').emissiveIntensity).toBe(0);
-    for (const run of ['y-holding-cell', 'y-ferment']) expect(material(run), run).not.toBe(material('y-divert'));
+    for (const run of ['y-holding-cell', 'thin-lines']) expect(material(run), run).not.toBe(material('y-divert'));
     // The UHT plant's divert leaves the yogurt route dark.
     pipes.update(line, 0.016, true, null, false);
     expect(pipes.state()).toMatchObject({ divertLit: true, yogurtDivertLit: false });

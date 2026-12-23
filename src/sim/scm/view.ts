@@ -22,7 +22,7 @@ export function feedingTank(scm: ScmSnapshot): ScmSnapshot['tanks'][number] | nu
 
 const rejected = ({ rejects }: ScmSnapshot['canning']): number => rejects.underFill + rejects.overFill + rejects.seamHold;
 /** The lowest reading of the last teardown's seams, the one that counts. */
-const lowest = (scm: ScmSnapshot, key: 'overlapPct' | 'tightnessPct'): number => Math.min(...scm.canning.seamer.seams.map((seam) => seam[key]));
+const lowest = (scm: ScmSnapshot, key: 'overlapPct' | 'tightnessPct'): number => scm.canning.seamer.seams.reduce((low, seam) => Math.min(low, seam[key]), Number.POSITIVE_INFINITY);
 
 /** The values of stages 17–22, from the snapshot and the live set points. */
 export function scmStageValues(config: PlantConfig, setpoints: Readonly<Setpoints>, scm: ScmSnapshot): ScmStageValues {
