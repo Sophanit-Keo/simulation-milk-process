@@ -22,6 +22,9 @@ export const defaultSetpoints = (config: PlantConfig): Setpoints => ({
   yogurtHeatC: config.yogurt.heat.setpointC,
   fermentTempC: config.yogurt.ferment.tempC,
   p8RateCupsPerH: config.yogurt.p8.rateCupsPerH,
+  scmSolidsPct: config.scm.evaporator.solidsPct,
+  scmSeedPct: config.scm.cooling.seedPct,
+  scmRateCansPerH: config.scm.filler.rateCansPerH,
 });
 
 /** The shipped config with no display noise, for checks against noise-free hand values. */

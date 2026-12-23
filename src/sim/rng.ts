@@ -31,3 +31,20 @@ export function createRng(seed: number): Rng {
     chance: (probability) => next() < probability,
   };
 }
+
+/** Standard normal draws from `rng` (Box–Muller; the pair's second is kept for the next call): fill weights, seams. */
+export function createNormal(rng: Rng): () => number {
+  let spare: number | null = null;
+  return () => {
+    if (spare !== null) {
+      const z = spare;
+      spare = null;
+      return z;
+    }
+    const u = 1 - rng.next(); // in (0, 1], so the log never sees 0
+    const v = rng.next();
+    const r = Math.sqrt(-2 * Math.log(u));
+    spare = r * Math.sin(2 * Math.PI * v);
+    return r * Math.cos(2 * Math.PI * v);
+  };
+}

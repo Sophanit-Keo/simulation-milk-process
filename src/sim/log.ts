@@ -30,7 +30,8 @@ export type LogTopic =
   | 'truckLeft'
   | 'trucksArrived'
   | 'scenario'
-  | 'yogurt';
+  | 'yogurt'
+  | 'scm';
 
 export interface LogTag {
   topic: LogTopic;
@@ -45,7 +46,7 @@ export interface LogTag {
   scenario?: ScenarioId;
   run?: number;
   why?: string;
-  /** The yogurt line's entries say so (contracts v9), so the UHT line's log reads as it did without them. */
+  /** The yogurt line's entries say so (contracts v9), and the condensed milk line's (v13), so the UHT line's log reads as it did without them. */
   line?: LineId;
   /** What a yogurt line entry reports, where a fault scenario may claim it (phase 20, D30); with `tank` for a tank's. */
   event?: YogurtLogEvent;

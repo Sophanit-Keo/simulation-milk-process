@@ -169,7 +169,7 @@ export function staticLiquid(config: PlantConfig): LiquidSnapshot {
 export const fillerDrawLph = (config: PlantConfig, runningFillers: number, ratePacksPerH: number): number =>
   runningFillers * ratePacksPerH * config.product.packVolumeL;
 
-/** Every stage's snapshot, 1–16, from both lines' values. */
+/** Every stage's snapshot, 1–22, from the three lines' values. */
 export function toStages(values: Record<StageId, Record<string, number>>, statusOf: (id: StageId) => Status = () => 'ok'): Record<StageId, StageSnapshot> {
   const stages = {} as Record<StageId, StageSnapshot>;
   for (const id of STAGE_IDS) stages[id] = { id, status: statusOf(id), values: values[id] };

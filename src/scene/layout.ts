@@ -7,8 +7,8 @@ import { ZONE_NAMES, type StageId, type ZoneId } from '../contracts';
  *
  * Positions are three.js world units, 1 unit = 1 m, hence the `M` suffix (units rule R8).
  * Axes: x runs along the milk flow, silos at -x and fillers at +x; y is up; z runs from the yogurt wing (phase 16:
- * the row north of the milk row, the far -z) over the milk row (-z, top of the floor plan) to the pallet row and
- * the truck docks (+z, bottom).
+ * the row north of the milk row, the far -z) over the milk row (-z, top of the floor plan) to the pallet row, the
+ * truck docks and the condensed milk row beside them (phase 32; +z, bottom).
  *
  * Machine positions live with each machine (equipment/), and the pipe routes that join them in pipes.ts.
  */
@@ -47,6 +47,9 @@ export interface Zone {
  * to right like the milk: mix room, process hall, the P8 cup filling room and the incubation and cold store, whose
  * dock faces north onto a reefer yard of its own. Its near edges alternate between z −32 and −38.5, so the four names,
  * longer together than the wing is wide at that distance from the overview camera, stand on two lines.
+ * Then the condensed milk line's three (phase 32, plan 13, D34), a row south of the quarantine and the packaging hall,
+ * running left to right too: the process hall, the canning hall and the can store, whose dock faces east. It ends where
+ * the overview's narrowest view does (x 32), so its names stand on two lines as well.
  */
 export const ZONES: readonly Zone[] = [
   { id: 'silo', label: ZONE_NAMES.silo, stages: [1], colorVar: '--zone-proc', rect: { xMinM: -63, xMaxM: -38, zMinM: -23, zMaxM: -5 }, labelAlign: 'left' },
@@ -64,6 +67,11 @@ export const ZONES: readonly Zone[] = [
   // Since phase 29 it reaches 3 m further east than the halls south of it: the transfer aisle from the blast chiller's
   // east mouth round the end of the pallet line to the cold room, the only way across the line.
   { id: 'coldChain', label: ZONE_NAMES.coldChain, stages: [16], colorVar: '--zone-cold', rect: { xMinM: 19, xMaxM: 40, zMinM: -56, zMaxM: -32 }, labelAlign: 'right' },
+  // The condensed milk row (equipment/scm/layout.ts). The canning hall ends 3 m short of the other two, so its name
+  // stands on a line of its own; the store keeps its south-west corner clear in front of it.
+  { id: 'scmProcess', label: ZONE_NAMES.scmProcess, stages: [17, 18, 19, 20], colorVar: '--zone-proc', rect: { xMinM: -11, xMaxM: 11.5, zMinM: 22, zMaxM: 37 }, labelAlign: 'left' },
+  { id: 'scmCanning', label: ZONE_NAMES.scmCanning, stages: [21], colorVar: '--zone-clean', rect: { xMinM: 12.5, xMaxM: 23, zMinM: 22, zMaxM: 34 }, labelAlign: 'left' },
+  { id: 'scmStore', label: ZONE_NAMES.scmStore, stages: [22], colorVar: '--zone-ware', rect: { xMinM: 24, xMaxM: 32, zMinM: 22, zMaxM: 37 }, labelAlign: 'right' },
 ];
 
 /**
@@ -101,7 +109,7 @@ export interface StageView {
   ringRadiusM: number;
 }
 
-/** Every stage's stop: the UHT line's from the preview, the yogurt wing's from phase 16. */
+/** Every stage's stop: the UHT line's from the preview, the yogurt wing's from phase 16, the condensed milk row's from phase 32. */
 export const STAGE_VIEWS: Readonly<Record<StageId, StageView>> = {
   1: { focusM: [-50, 1.5, -14], cameraOffsetM: [3, 15, 21], badgeM: [-50.5, 3.6, -14], ringRadiusM: 10.5 },
   2: { focusM: [-28, 1.5, -14], cameraOffsetM: [1, 7.5, 12], badgeM: [-28.9, 3.0, -14], ringRadiusM: 4.4 },
@@ -120,6 +128,13 @@ export const STAGE_VIEWS: Readonly<Record<StageId, StageView>> = {
   14: { focusM: [-8, 1.0, -49], cameraOffsetM: [1, 7.5, 12], badgeM: [-5.5, 3.4, -47], ringRadiusM: 5 },
   15: { focusM: [8.3, 1.2, -47.5], cameraOffsetM: [1, 9, 15], badgeM: [6.5, 3.1, -47], ringRadiusM: 8.5 },
   16: { focusM: [28, 1.5, -46], cameraOffsetM: [2, 20, 25], badgeM: [28, 4.5, -46], ringRadiusM: 10.5 },
+  // The condensed milk row (phase 32), seen from the lane south of it.
+  17: { focusM: [-7.2, 2.6, 33.6], cameraOffsetM: [1.5, 9, 15], badgeM: [-7.2, 9.6, 32.6], ringRadiusM: 4.6 },
+  18: { focusM: [0.5, 3.4, 33], cameraOffsetM: [1, 7.5, 15], badgeM: [0.7, 9.4, 32.1], ringRadiusM: 4.2 },
+  19: { focusM: [3.7, 1.7, 35.4], cameraOffsetM: [0.6, 4.2, 8.5], badgeM: [4.6, 5, 35.4], ringRadiusM: 2.2 },
+  20: { focusM: [8.5, 2.4, 32.7], cameraOffsetM: [1, 8.5, 12.5], badgeM: [8.5, 6.6, 32.7], ringRadiusM: 4 },
+  21: { focusM: [17.6, 1, 30.4], cameraOffsetM: [0.5, 6.4, 8.6], badgeM: [17.4, 3.2, 31], ringRadiusM: 5.2 },
+  22: { focusM: [28.6, 1.6, 29.2], cameraOffsetM: [2, 10.5, 15], badgeM: [30, 4.8, 26], ringRadiusM: 6.8 },
 };
 
 /** Smallest rectangle around the given ones. */

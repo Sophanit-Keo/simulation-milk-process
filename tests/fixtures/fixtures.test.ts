@@ -1,7 +1,8 @@
 // The recorded snapshot fixtures (tests/fixtures/record.ts): each one still matches what createSim
 // records now, keeps every contracts v3 shape rule, and shows the state it is named for. With
 // RECORD_FIXTURES=1 the files are written first, so the comparison then passes and git shows the diff.
-// Re-recorded at contracts v8 (phase 15): outside the yogurt line, every value is what it was at v7.
+// Re-recorded at contracts v8 (phase 15): outside the yogurt line, every value is what it was at v7. And at v13 (phase
+// 32): outside the condensed milk line, every value is what it was at v12.
 import { describe, expect, it } from 'vitest';
 import {
   CONTRACT_VERSION,
@@ -19,6 +20,7 @@ import { expectWithin } from '../helpers/expectWithin';
 import { expectPacksMatchKpis, expectWellFormedPacks } from '../helpers/packsShape';
 import { expectWellFormedScenarios } from '../helpers/scenariosShape';
 import { plantConfig } from '../helpers/plantConfig';
+import { expectWellFormedScm } from '../helpers/scmShape';
 import { expectWellFormedYogurt } from '../helpers/yogurtShape';
 import { FIXTURES, loadFixture, recordFixture, writeFixture, type FixtureName } from './record';
 import { uhtFingerprint } from './uhtPart';
@@ -88,7 +90,7 @@ const PHASE_4_KEYS: Readonly<Record<7 | 8 | 9 | 10, readonly string[]>> = {
 /** Every shape rule of contracts v4 (src/contracts/snapshot.ts, packs.ts, scenarios.ts) that a consumer may rely on. */
 function expectContracts(snap: Snapshot, where: string): void {
   expect(snap.version, `${where}: version`).toBe(CONTRACT_VERSION);
-  expect(CONTRACT_VERSION).toBe(12);
+  expect(CONTRACT_VERSION).toBe(13);
   expect(Number.isFinite(snap.timeS), `${where}: timeS`).toBe(true);
   expect(isSpeed(snap.speed), `${where}: speed ${snap.speed}`).toBe(true);
   expect(typeof snap.paused, `${where}: paused`).toBe('boolean');
@@ -109,6 +111,7 @@ function expectContracts(snap: Snapshot, where: string): void {
   expectWellFormedPacks(snap, plantConfig, where);
   expectWellFormedScenarios(snap, where);
   expectWellFormedYogurt(snap, plantConfig, where);
+  expectWellFormedScm(snap, plantConfig, where);
   // Every row the info panel shows (stages.json) has its value in the snapshot.
   for (const stage of parseStages(stagesJson)) {
     for (const { key } of stage.values) expect(snap.stages[stage.id].values, `${where}: stage ${stage.id} row`).toHaveProperty([key]);
@@ -197,8 +200,8 @@ describe.each(NAMES)('fixture snapshot-%s.json', (name) => {
     expect(differences(recorded, stored)).toEqual([]);
   });
 
-  it('outside the yogurt line, keeps every value it had at contracts v7 (D25: the UHT line is unchanged)', () => {
-    // On a failure, re-record and read the JSON diff: only `yogurt`, stages 11–16 and the y* and p8* line points may differ.
+  it('outside the other two lines, keeps every value it had at contracts v7 (D25, D34: the UHT line is unchanged)', () => {
+    // On a failure, re-record and read the JSON diff: only `yogurt`, `scm`, stages 11–22 and the y*, p8* and s* line points may differ.
     expect(uhtFingerprint(stored)).toBe(V7_UHT_FINGERPRINTS[name]);
   });
 
@@ -218,6 +221,15 @@ describe.each(NAMES)('fixture snapshot-%s.json', (name) => {
       const { tempC, flowLph } = stored.line[id];
       if (!(Number.isFinite(tempC) && flowLph >= 0)) expect.fail(`line.${id} is ${tempC} °C, ${flowLph} L/h`);
     }
+  });
+
+  it('the condensed milk line runs as it opens (phase 32): the evaporator in production, the Elmar filler fed from a ready tank, the store full of held batches', () => {
+    const { scm } = stored;
+    expect(scm.evaporator.mode).toBe('production');
+    expect(scm.canning).toMatchObject({ state: 'running', cansPerH: plantConfig.scm.filler.rateCansPerH });
+    expect(scm.canning.seamer.ok).toBe(true);
+    expect(scm.store.palletsHeld).toBeGreaterThanOrEqual(5 * (44 + 44 + 39));
+    for (const id of [17, 18, 19, 20, 21, 22] as const) expect(stored.stages[id].status, `stage ${id}`).toBe('ok');
   });
 
   it('keeps every contracts v3 shape rule, and its tanks, stage values and KPIs agree', () => {

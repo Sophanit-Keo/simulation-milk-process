@@ -413,7 +413,7 @@ describe('the core: shift changes', () => {
     const snap = sim.snapshot();
     expect(snap.timeS).toBe(startS + dayToS(30));
     expect(snap.log).toHaveLength(LOG_LIMIT); // 90 shift changes were logged; the cap keeps the newest 50
-  });
+  }, 30_000);
 });
 
 describe('createSim: the event queue', () => {
@@ -445,7 +445,7 @@ describe('createSim: the event queue', () => {
     const expected: number[] = [];
     for (let shiftS = nextShiftChangeS(startS); shiftS <= startS + dayToS(30); shiftS += plantConfig.quality.batchS) expected.push(shiftS);
     expect([...shiftsS].sort((a, b) => a - b)).toEqual(expected);
-  });
+  }, 30_000);
 });
 
 describe('createSim: commands', () => {

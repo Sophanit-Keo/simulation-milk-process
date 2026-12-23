@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "timeS": 627000,
   "speed": 10,
   "paused": false,
@@ -219,6 +219,81 @@
         "reefersShipped": 0,
         "cupsPerPallet": 2880
       }
+    },
+    "17": {
+      "id": 17,
+      "status": "ok",
+      "values": {
+        "milkKgPerH": 14000,
+        "milkFatPct": 3.514285714285714,
+        "siloTempC": 4,
+        "siloLevelPct": 56.058641975309,
+        "sugarKgPerH": 2730,
+        "syrupPct": 65,
+        "sugarLevelPct": 59.2416666666686
+      }
+    },
+    "18": {
+      "id": 18,
+      "status": "ok",
+      "values": {
+        "forewarmC": 115,
+        "forewarmHoldS": 90,
+        "waterKgPerH": 12200,
+        "scmKgPerH": 6000,
+        "solidsPct": 74,
+        "setpointPct": 74,
+        "sugarRatioPct": 63.63636363636363,
+        "steamKgPerH": 1710.090909090909
+      }
+    },
+    "19": {
+      "id": 19,
+      "status": "ok",
+      "values": {
+        "inletC": 60,
+        "outletC": 30,
+        "lactoseGPer100G": 40.20961538461539,
+        "seedPct": 0.05,
+        "seedKgPerH": 3,
+        "crystalUm": 9.349629784407687
+      }
+    },
+    "20": {
+      "id": 20,
+      "status": "ok",
+      "values": {
+        "crystallizingCount": 1,
+        "readyCount": 0,
+        "storedKg": 70664.15641577847,
+        "coldC": 18,
+        "crystalUm": 9.32343557752532
+      }
+    },
+    "21": {
+      "id": 21,
+      "status": "ok",
+      "values": {
+        "cansPerH": 12600,
+        "setRateCansPerH": 12600,
+        "cansMade": 2100,
+        "cansRejected": 0,
+        "fillTargetG": 398,
+        "overlapPct": 60.757570567728955,
+        "tightnessPct": 81.43147895191791
+      }
+    },
+    "22": {
+      "id": 22,
+      "status": "ok",
+      "values": {
+        "palletsHeld": 635,
+        "palletsReleased": 39,
+        "tempC": 20,
+        "holdDays": 5,
+        "trucksShipped": 0,
+        "cansPerPallet": 2304
+      }
     }
   },
   "line": {
@@ -305,6 +380,38 @@
     "p8Filler": {
       "tempC": 18,
       "flowLph": 5497.225373331139
+    },
+    "sSilo": {
+      "tempC": 4,
+      "flowLph": 14188.888888888889
+    },
+    "sMilkTank": {
+      "tempC": 4,
+      "flowLph": 14000
+    },
+    "sForewarmer": {
+      "tempC": 70,
+      "flowLph": 14000
+    },
+    "sSyrup": {
+      "tempC": 85,
+      "flowLph": 3230.7692307692305
+    },
+    "sEvaporator": {
+      "tempC": 60,
+      "flowLph": 4615.384615384615
+    },
+    "sFlashCooler": {
+      "tempC": 30,
+      "flowLph": 4615.384615384615
+    },
+    "sTank": {
+      "tempC": 18.00104211484476,
+      "flowLph": 3857.538461538461
+    },
+    "sFiller": {
+      "tempC": 18.00104211484476,
+      "flowLph": 3857.538461538461
     }
   },
   "liquid": {
@@ -4841,6 +4948,402 @@
       "gasKwh": 0
     }
   },
+  "scm": {
+    "milk": {
+      "rawLph": 14188.888888888889,
+      "milkKgPerH": 14000,
+      "fatPct": 3.514285714285714,
+      "snfPct": 8.7,
+      "silo": {
+        "levelL": 33635.1851851854,
+        "capacityL": 60000
+      }
+    },
+    "sugar": {
+      "sugarKgPerH": 2730,
+      "syrupKgPerH": 4200,
+      "syrupPct": 65,
+      "syrupC": 85,
+      "silo": {
+        "levelKg": 35545.000000001164,
+        "capacityKg": 60000
+      }
+    },
+    "evaporator": {
+      "mode": "production",
+      "modeRemainingS": 0,
+      "forewarmC": 115,
+      "forewarmHoldS": 90,
+      "milkKgPerH": 14000,
+      "syrupKgPerH": 4200,
+      "waterKgPerH": 12200,
+      "scmKgPerH": 6000,
+      "solidsPct": 74,
+      "sugarRatioPct": 63.63636363636363,
+      "inLimits": true,
+      "effects": [
+        {
+          "boilC": 70,
+          "solidsPct": 17.214765100671137
+        },
+        {
+          "boilC": 65,
+          "solidsPct": 44.105960264900645
+        },
+        {
+          "boilC": 60,
+          "solidsPct": 73.99999999999993
+        }
+      ],
+      "runSinceCleanS": 29400,
+      "runLimitS": 72000
+    },
+    "cooling": {
+      "flowKgPerH": 6000,
+      "inletC": 60,
+      "outletC": 30,
+      "lactoseGPer100G": 40.20961538461539,
+      "finalLactoseGPer100G": 10,
+      "seedPct": 0.05,
+      "seedKgPerH": 3,
+      "crystalUm": 9.349629784407687,
+      "smoothMaxUm": 10
+    },
+    "tanks": [
+      {
+        "state": "emptying",
+        "levelKg": 17164.156415777747,
+        "capacityKg": 30000,
+        "tempC": 18.00104211484476,
+        "solidsPct": 74.00000000000003,
+        "crystallizedPct": 99.1567947227245,
+        "crystalUm": 9.32343557752532,
+        "readyAtS": 607776.1862457808
+      },
+      {
+        "state": "crystallizing",
+        "levelKg": 30000,
+        "capacityKg": 30000,
+        "tempC": 18.13091987388045,
+        "solidsPct": 74,
+        "crystallizedPct": 90.54898801548572,
+        "crystalUm": 9.047176882779873,
+        "readyAtS": 633876.186245781
+      },
+      {
+        "state": "filling",
+        "levelKg": 23500.000000000728,
+        "capacityKg": 30000,
+        "tempC": 22.258218730112347,
+        "solidsPct": 73.99999999999832,
+        "crystallizedPct": 44.16318988985857,
+        "crystalUm": 7.138012504794148,
+        "readyAtS": null
+      },
+      {
+        "state": "empty",
+        "levelKg": 0,
+        "capacityKg": 30000,
+        "tempC": 18,
+        "solidsPct": 0,
+        "crystallizedPct": 0,
+        "crystalUm": 0,
+        "readyAtS": null
+      }
+    ],
+    "energy": {
+      "steamKgPerH": 1710.090909090909,
+      "gasKw": 1325.375883396391,
+      "steamKg": 285.01515151515304,
+      "gasKwh": 220.89598056606636
+    },
+    "canning": {
+      "state": "running",
+      "stopReason": null,
+      "remainingS": 0,
+      "cansPerH": 12600,
+      "cansMade": 2100,
+      "rejects": {
+        "underFill": 0,
+        "overFill": 0,
+        "seamHold": 0
+      },
+      "cansTaken": 0,
+      "filler": {
+        "rpm": 15,
+        "pistons": 14,
+        "strokeMm": 79.8945247118336,
+        "densityKgPerL": 1.3000000000000003,
+        "lastFillG": 401.20435659041806,
+        "meanFillG": 398.0207543915508
+      },
+      "fillHistogram": {
+        "fromG": 382,
+        "binG": 1,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          19,
+          112,
+          312,
+          581,
+          614,
+          330,
+          113,
+          18,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "seamer": {
+        "rpm": 35,
+        "heads": 6,
+        "seams": [
+          {
+            "head": 1,
+            "thicknessMm": 1.1242805180473738,
+            "heightMm": 2.9396725935934445,
+            "bodyHookMm": 2.1182266187768675,
+            "coverHookMm": 2.172969742075268,
+            "overlapPct": 67.0276060057903,
+            "tightnessPct": 81.43147895191791
+          },
+          {
+            "head": 2,
+            "thicknessMm": 1.1371393807871393,
+            "heightMm": 2.924497353006616,
+            "bodyHookMm": 2.1754987654443494,
+            "coverHookMm": 2.104193454212887,
+            "overlapPct": 67.6256926635658,
+            "tightnessPct": 87.77837370880738
+          },
+          {
+            "head": 3,
+            "thicknessMm": 1.1116087856862589,
+            "heightMm": 2.9596376391354857,
+            "bodyHookMm": 2.0842469548802183,
+            "coverHookMm": 2.0929734309389314,
+            "overlapPct": 60.757570567728955,
+            "tightnessPct": 83.43012029716753
+          },
+          {
+            "head": 4,
+            "thicknessMm": 1.1251712827889475,
+            "heightMm": 2.9332239062239265,
+            "bodyHookMm": 2.168226336260209,
+            "coverHookMm": 2.0871621287483313,
+            "overlapPct": 65.94993081295084,
+            "tightnessPct": 91.81315160521339
+          },
+          {
+            "head": 5,
+            "thicknessMm": 1.155415619321053,
+            "heightMm": 2.959515802640676,
+            "bodyHookMm": 2.1815486407021787,
+            "coverHookMm": 2.1258529539098245,
+            "overlapPct": 66.30667434627946,
+            "tightnessPct": 86.16661558591859
+          },
+          {
+            "head": 6,
+            "thicknessMm": 1.1764284158885518,
+            "heightMm": 2.963051553128111,
+            "bodyHookMm": 2.195427635448022,
+            "coverHookMm": 2.1064908966666853,
+            "overlapPct": 65.8237588091751,
+            "tightnessPct": 86.60614966021706
+          }
+        ],
+        "ok": true,
+        "lastTeardownS": 626400,
+        "nextVisualS": 628200,
+        "nextTeardownS": 640800,
+        "visualChecks": 0,
+        "teardowns": {
+          "passed": 0,
+          "failed": 0
+        }
+      },
+      "supply": {
+        "cansPct": 78.125,
+        "lidsPct": 65
+      },
+      "currentBatch": {
+        "code": "SCM-008-1",
+        "madeS": 626404,
+        "expiresS": 32162404,
+        "cans": 2100
+      }
+    },
+    "store": {
+      "tempC": 20,
+      "batches": [
+        {
+          "code": "SCM-002-3",
+          "state": "released",
+          "cans": 88144,
+          "pallets": 39,
+          "releaseS": 626400
+        },
+        {
+          "code": "SCM-003-1",
+          "state": "hold",
+          "cans": 100738,
+          "pallets": 44,
+          "releaseS": 655200
+        },
+        {
+          "code": "SCM-003-2",
+          "state": "hold",
+          "cans": 100738,
+          "pallets": 44,
+          "releaseS": 684000
+        },
+        {
+          "code": "SCM-003-3",
+          "state": "hold",
+          "cans": 88144,
+          "pallets": 39,
+          "releaseS": 712800
+        },
+        {
+          "code": "SCM-004-1",
+          "state": "hold",
+          "cans": 100738,
+          "pallets": 44,
+          "releaseS": 741600
+        },
+        {
+          "code": "SCM-004-2",
+          "state": "hold",
+          "cans": 100738,
+          "pallets": 44,
+          "releaseS": 770400
+        },
+        {
+          "code": "SCM-004-3",
+          "state": "hold",
+          "cans": 88144,
+          "pallets": 39,
+          "releaseS": 799200
+        },
+        {
+          "code": "SCM-005-1",
+          "state": "hold",
+          "cans": 100738,
+          "pallets": 44,
+          "releaseS": 828000
+        },
+        {
+          "code": "SCM-005-2",
+          "state": "hold",
+          "cans": 100738,
+          "pallets": 44,
+          "releaseS": 856800
+        },
+        {
+          "code": "SCM-005-3",
+          "state": "hold",
+          "cans": 88144,
+          "pallets": 39,
+          "releaseS": 885600
+        },
+        {
+          "code": "SCM-006-1",
+          "state": "hold",
+          "cans": 100738,
+          "pallets": 44,
+          "releaseS": 914400
+        },
+        {
+          "code": "SCM-006-2",
+          "state": "hold",
+          "cans": 100738,
+          "pallets": 44,
+          "releaseS": 943200
+        },
+        {
+          "code": "SCM-006-3",
+          "state": "hold",
+          "cans": 88144,
+          "pallets": 39,
+          "releaseS": 972000
+        },
+        {
+          "code": "SCM-007-1",
+          "state": "hold",
+          "cans": 100738,
+          "pallets": 44,
+          "releaseS": 1000800
+        },
+        {
+          "code": "SCM-007-2",
+          "state": "hold",
+          "cans": 100738,
+          "pallets": 44,
+          "releaseS": 1029600
+        },
+        {
+          "code": "SCM-007-3",
+          "state": "hold",
+          "cans": 88144,
+          "pallets": 39,
+          "releaseS": 1058400
+        },
+        {
+          "code": "SCM-008-1",
+          "state": "open",
+          "cans": 2100,
+          "pallets": 0,
+          "releaseS": null
+        }
+      ],
+      "palletsHeld": 635,
+      "palletsReleased": 39,
+      "positions": 800,
+      "openTrays": 87,
+      "traysMade": 87,
+      "palletsMade": 0,
+      "truck": {
+        "id": 1,
+        "state": "arriving",
+        "pallets": 0,
+        "load": 22,
+        "untilS": 628201
+      },
+      "trucksShipped": 0,
+      "palletsShipped": 0
+    },
+    "kpis": {
+      "scmKgPerH": 6000,
+      "sugarRatioPct": 63.63636363636363,
+      "crystalUm": 9.32343557752532,
+      "cansPerH": 12600,
+      "cansMade": 2100,
+      "palletsHeld": 635,
+      "trucksShipped": 0
+    }
+  },
   "kpis": {
     "uhtFlowLph": 16000,
     "f0Min": 4.9088803309145,
@@ -4860,6 +5363,12 @@
     "trucksShipped": 0
   },
   "log": [
+    {
+      "timeS": 626404,
+      "kind": "info",
+      "message": "Canning line: batch SCM-008-1 started, best before day 373",
+      "line": "scm"
+    },
     {
       "timeS": 626402,
       "kind": "info",

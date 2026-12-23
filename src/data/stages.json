@@ -883,5 +883,317 @@
       "Cups go into trays and onto pallets; set yogurt first sets in a warm room.",
       "Every pallet is chilled to 4 °C and rests a day in the cold room before dispatch."
     ]
+  },
+  {
+    "id": 17,
+    "name": "Milk Standardization & Sugar Syrup",
+    "shortName": "Milk & sugar",
+    "zone": "scmProcess",
+    "description": "Raw milk from the line's own silo is standardized to about 3.5% fat, so the finished milk has 8.2%. Sugar from its silo is dissolved into a 65% syrup at 85 °C, which joins the milk in the evaporator.",
+    "values": [
+      {
+        "key": "milkKgPerH",
+        "label": "Milk to the evaporator",
+        "unit": "kg/h",
+        "decimals": 0
+      },
+      {
+        "key": "milkFatPct",
+        "label": "Milk fat",
+        "unit": "%",
+        "decimals": 2
+      },
+      {
+        "key": "sugarKgPerH",
+        "label": "Sugar dissolved",
+        "unit": "kg/h",
+        "decimals": 0
+      },
+      {
+        "key": "syrupPct",
+        "label": "Syrup strength",
+        "unit": "%",
+        "decimals": 0
+      },
+      {
+        "key": "siloLevelPct",
+        "label": "Milk silo",
+        "unit": "%",
+        "decimals": 0
+      },
+      {
+        "key": "siloTempC",
+        "label": "Milk silo temperature",
+        "unit": "°C",
+        "decimals": 0
+      },
+      {
+        "key": "sugarLevelPct",
+        "label": "Sugar silo",
+        "unit": "%",
+        "decimals": 0
+      }
+    ],
+    "tourCaption": [
+      "Milk is standardized to 3.5% fat: concentrated, it must carry 8% or more.",
+      "Beside it, sugar is dissolved into a hot syrup for the evaporator."
+    ]
+  },
+  {
+    "id": 18,
+    "name": "Forewarming & Evaporation",
+    "shortName": "Evaporator",
+    "zone": "scmProcess",
+    "description": "The milk is held at 115 °C for 90 s, then boiled under vacuum at 70 °C and below in a three-effect falling-film evaporator, which draws in the syrup at its second effect. At 74% total solids, the sugar in the little water left keeps yeasts from growing.",
+    "values": [
+      {
+        "key": "solidsPct",
+        "label": "Total solids",
+        "unit": "%",
+        "decimals": 1
+      },
+      {
+        "key": "setpointPct",
+        "label": "Set point",
+        "unit": "%",
+        "decimals": 1
+      },
+      {
+        "key": "sugarRatioPct",
+        "label": "Sugar in its water",
+        "unit": "%",
+        "decimals": 1
+      },
+      {
+        "key": "scmKgPerH",
+        "label": "Condensed milk made",
+        "unit": "kg/h",
+        "decimals": 0
+      },
+      {
+        "key": "waterKgPerH",
+        "label": "Water boiled off",
+        "unit": "kg/h",
+        "decimals": 0
+      },
+      {
+        "key": "forewarmC",
+        "label": "Forewarming",
+        "unit": "°C",
+        "decimals": 0
+      },
+      {
+        "key": "forewarmHoldS",
+        "label": "Forewarming hold",
+        "unit": "s",
+        "decimals": 0
+      },
+      {
+        "key": "steamKgPerH",
+        "label": "Steam used",
+        "unit": "kg/h",
+        "decimals": 0
+      }
+    ],
+    "tourCaption": [
+      "Three effects boil the milk under vacuum, each heated by the last one's vapour.",
+      "Syrup joins in the second; condensed milk of 74% total solids comes out."
+    ]
+  },
+  {
+    "id": 19,
+    "name": "Flash Cooling & Lactose Seeding",
+    "shortName": "Flash cooler",
+    "zone": "scmProcess",
+    "description": "Flashed from 60 to 30 °C under vacuum, the milk holds four times the lactose its water can keep dissolved. A dose of 0.05% powdered lactose gives it countless small crystals to settle on, so that none grows large enough to feel sandy.",
+    "values": [
+      {
+        "key": "inletC",
+        "label": "From the evaporator",
+        "unit": "°C",
+        "decimals": 0
+      },
+      {
+        "key": "outletC",
+        "label": "Cooled to",
+        "unit": "°C",
+        "decimals": 0
+      },
+      {
+        "key": "lactoseGPer100G",
+        "label": "Lactose per 100 g of water",
+        "unit": "g",
+        "decimals": 1
+      },
+      {
+        "key": "seedPct",
+        "label": "Lactose seed",
+        "unit": "%",
+        "decimals": 2
+      },
+      {
+        "key": "seedKgPerH",
+        "label": "Seed dosed",
+        "unit": "kg/h",
+        "decimals": 1
+      },
+      {
+        "key": "crystalUm",
+        "label": "Crystals this seed gives",
+        "unit": "µm",
+        "decimals": 1
+      }
+    ],
+    "tourCaption": [
+      "Flashed to 30 °C, the milk holds more lactose than its water can dissolve.",
+      "A little powdered lactose makes it settle as crystals too fine to feel."
+    ]
+  },
+  {
+    "id": 20,
+    "name": "Lactose Crystallization",
+    "shortName": "Crystallizers",
+    "zone": "scmProcess",
+    "description": "Slow agitators keep the milk moving in four 30,000 kg tanks while it cools to 18 °C and three quarters of its lactose settles as crystals. A tank may feed the filler once 95% of that has happened, about 7 h after it is full.",
+    "values": [
+      {
+        "key": "crystallizingCount",
+        "label": "Tanks crystallizing",
+        "unit": "",
+        "decimals": 0
+      },
+      {
+        "key": "readyCount",
+        "label": "Tanks ready",
+        "unit": "",
+        "decimals": 0
+      },
+      {
+        "key": "storedKg",
+        "label": "Condensed milk in the tanks",
+        "unit": "kg",
+        "decimals": 0
+      },
+      {
+        "key": "coldC",
+        "label": "Cooled to",
+        "unit": "°C",
+        "decimals": 0
+      },
+      {
+        "key": "crystalUm",
+        "label": "Crystals in the filler's milk",
+        "unit": "µm",
+        "decimals": 1
+      }
+    ],
+    "tourCaption": [
+      "Slow agitators keep four tanks moving while the lactose crystallizes.",
+      "A full tank needs about 7 hours before it may feed the filler."
+    ]
+  },
+  {
+    "id": 21,
+    "name": "Canning: Elmar Filler & Angelus Seamer",
+    "shortName": "Can filler & seamer",
+    "zone": "scmCanning",
+    "description": "Empty cans are sterilized, then the Elmar rotary filler's 14 pistons put 398 g in each and the Angelus seamer rolls a lid onto it, airtight. Every can is weighed; every 4 h, six are cut open to measure their seams.",
+    "values": [
+      {
+        "key": "cansPerH",
+        "label": "Cans per hour",
+        "unit": "",
+        "decimals": 0
+      },
+      {
+        "key": "setRateCansPerH",
+        "label": "Rate set point",
+        "unit": "cans/h",
+        "decimals": 0
+      },
+      {
+        "key": "cansMade",
+        "label": "Cans made since opening",
+        "unit": "",
+        "decimals": 0
+      },
+      {
+        "key": "cansRejected",
+        "label": "Cans rejected since opening",
+        "unit": "",
+        "decimals": 0
+      },
+      {
+        "key": "fillTargetG",
+        "label": "Fill target",
+        "unit": "g",
+        "decimals": 0
+      },
+      {
+        "key": "overlapPct",
+        "label": "Lowest seam overlap",
+        "unit": "%",
+        "decimals": 0
+      },
+      {
+        "key": "tightnessPct",
+        "label": "Lowest seam tightness",
+        "unit": "%",
+        "decimals": 0
+      }
+    ],
+    "tourCaption": [
+      "At each turn, the Elmar filler's 14 pistons fill 14 cans.",
+      "The Angelus seamer then folds and presses a lid onto each, airtight."
+    ]
+  },
+  {
+    "id": 22,
+    "name": "Trays, Pallets & the Can Store",
+    "shortName": "Can store",
+    "zone": "scmStore",
+    "description": "Labelled cans go 24 to a tray and 96 trays to a pallet, and are stored at 20 °C. Nothing heats the milk once it is canned, so a batch is held 5 days until its yeast and mould plates are read; then it ships, oldest first.",
+    "values": [
+      {
+        "key": "palletsHeld",
+        "label": "Pallets on hold",
+        "unit": "",
+        "decimals": 0
+      },
+      {
+        "key": "palletsReleased",
+        "label": "Pallets released",
+        "unit": "",
+        "decimals": 0
+      },
+      {
+        "key": "holdDays",
+        "label": "Hold for the plates",
+        "unit": "days",
+        "decimals": 0
+      },
+      {
+        "key": "tempC",
+        "label": "Storage temperature",
+        "unit": "°C",
+        "decimals": 0
+      },
+      {
+        "key": "trucksShipped",
+        "label": "Trucks shipped since opening",
+        "unit": "",
+        "decimals": 0
+      },
+      {
+        "key": "cansPerPallet",
+        "label": "Cans per pallet",
+        "unit": "",
+        "decimals": 0
+      }
+    ],
+    "tourCaption": [
+      "Cans go 24 to a tray and 2,304 to a pallet, then wait at room temperature.",
+      "Yeast and mould plates take 5 days; a clear batch leaves by truck."
+    ]
   }
 ]

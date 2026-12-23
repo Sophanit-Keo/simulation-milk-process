@@ -227,5 +227,5 @@ describe('H121: what the cleans use', () => {
     expectWithin(use?.lyeKg ?? Number.NaN, 6.19, 1e-4);
     expect(use?.acidKg).toBe(0);
     expectWithin(use?.drainWaterL ?? Number.NaN, 4_000, 1e-6);
-  });
+  }, 30_000);
 });

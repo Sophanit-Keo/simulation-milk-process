@@ -5,6 +5,7 @@
 // divert (divert, CIP, sterilize, back to production) or an intermediate clean, so
 // every liquid-line mode shows. Everything is seeded and depends only on sim time and
 // the commands, so two runs with the same input match. Stages 11–16, the yogurt line, come from mockYogurt.ts.
+// Stages 17–22, the condensed milk line, are the live model itself (scm/scmLine.ts), which needs nothing of the other lines'.
 import {
   dayToS,
   fracToPct,
@@ -49,6 +50,7 @@ import {
 import { mockPacks } from './mockPacks';
 import { createMockYogurt } from './mockYogurt';
 import { createRng, mulberry32 } from './rng';
+import { createScmLine } from './scm/scmLine';
 import { fillerDrawLph, linePoints, staticLiquid, staticPlant, toStages, type StageValues } from './staticPlant';
 
 /** A stage keeps its random status this long before it may change. */
@@ -388,6 +390,7 @@ export function createMockSim(config: PlantConfig): Sim {
 
   let lastStatuses: Record<UhtStageId, Status> | undefined;
   const yogurt = createMockYogurt(config);
+  const scm = createScmLine(config, config.clock.startTimeS);
   let lastEpisode: UhtMode = 'production';
   let lastDiverting = false;
 
@@ -409,6 +412,8 @@ export function createMockSim(config: PlantConfig): Sim {
       if (episode !== lastEpisode) core.log(timeS, ...EPISODE_LOG[episode]);
       lastEpisode = episode;
       yogurt.step(dtS, timeS, core.setpoints);
+      // Like the yogurt's, it writes nothing to the mock's log.
+      scm.step(dtS, timeS, core.setpoints, () => {});
       for (const id of UHT_STAGE_IDS) {
         const status = statuses[id];
         if (!lastStatuses || status === lastStatuses[id]) continue;
@@ -431,15 +436,17 @@ export function createMockSim(config: PlantConfig): Sim {
     snapshot() {
       const { values, kpis, shown, line, liquid, packs } = stateAt(core.timeS);
       const wing = yogurt.view(core.setpoints, core.timeS);
-      const statuses = { ...shown, ...wing.statuses };
+      const condensed = scm.view(core.setpoints, core.timeS);
+      const statuses = { ...shown, ...wing.statuses, ...condensed.statuses };
       return core.snapshot(
-        toStages({ ...values, ...wing.values }, (id) => statuses[id]),
+        toStages({ ...values, ...wing.values, ...condensed.values }, (id) => statuses[id]),
         kpis,
-        { ...line, ...wing.line },
+        { ...line, ...wing.line, ...condensed.line },
         liquid,
         packs,
         mockScenarios(),
         wing.yogurt,
+        condensed.scm,
       );
     },
   };
