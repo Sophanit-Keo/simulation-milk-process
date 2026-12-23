@@ -462,6 +462,17 @@ Read on 12 November 2026 from `window.__scene.drawCalls()` on the dev server (16
 
 Read on 12 November 2026 as phase 30's. **The overview:** **350** draw calls, as before. The gates' 12 new parts are instances in the shared box mesh, and the five name tags are labels without a mesh.
 
+### Phase 32: the condensed milk line
+
+Measured on 23 December 2026 the same way as phase 29, with no console errors. `measure.mjs` now opens whichever group of the rail holds a stage: at 1440 × 900 the third one is folded.
+
+- **The overview:** **350** draw calls and **556,410** triangles, within the budget. Without this phase the same overview reads 350 and 395,374.
+  - **Three calls more:** the hall's still parts are one mesh, its shadow is the second call, and everything that moves is one instanced mesh without a shadow, 686 instances of 68 triangles as the plant opens.
+  - **Three calls fewer:** the two fillers' pipes now share a mesh and its shadow, and two of the yogurt wing's pipe runs share another. The new line's pipes are in that one too.
+- **The stops of stages 1–16** read within 2 of phase 29's: 160 (1), 145 (2), 144 (3), 148 (4), 149 (5), 165 (6), 153 (7), 154 (8), 171 (9), 165 (10), 130 (11), 132 (12), 133 (13), 127 (14), 132 (15) and 143 (16) draw calls.
+- **The new stops:** 282 (17), 280 (18), 228 (19), 140 (20), 132 (21) and 156 (22). The first three look north over the whole plant, so they draw the most.
+- **Not measured:** the frame rate on a real GPU.
+
 ## To do on a real GPU
 
 G1 asks for 60 fps on the grey-box plant on a mid-range laptop. Only the developer can sign that, on real hardware:

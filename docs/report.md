@@ -2,7 +2,7 @@
 
 # UHT milk plant simulation: report
 
-A browser-based 3D simulation of one UHT milk plant, from the raw-milk silo to the truck, built over twelve weeks in six phases ([roadmap](../plan/09-development-roadmap.md)), and since then a yogurt wing beside it, Line P8, built in phases 15–21 ([chapter 2.6](#26-the-yogurt-line-line-p8)). This report gathers what was built, how it works, how it was checked and what it leaves out. Its technical chapter is `process`'s ([phase 6](../plan/agent-plan/phase-6-polish-and-present.md)); `lead` assembled the rest.
+A browser-based 3D simulation of one UHT milk plant, from the raw-milk silo to the truck, built over twelve weeks in six phases ([roadmap](../plan/09-development-roadmap.md)), and since then a yogurt wing beside it, Line P8, built in phases 15–21 ([chapter 2.6](#26-the-yogurt-line-line-p8)), and a sweetened condensed milk line, built in phase 32 ([chapter 2.7](#27-the-sweetened-condensed-milk-line)). This report gathers what was built, how it works, how it was checked and what it leaves out. Its technical chapter is `process`'s ([phase 6](../plan/agent-plan/phase-6-polish-and-present.md)); `lead` assembled the rest.
 
 ## 1. Goal and scope
 
@@ -72,6 +72,7 @@ Every expected value is worked by hand first, then tested. `process` writes the 
 | Steam and energy | The boiler's figures, the steam, gas and electricity in production, cleaning and re-sterilizing, a divert's cost and a day's energy per tonne (H115–H119), and the totals at four step sizes | `tests/sim/energy.test.ts` |
 | Demo script | The live demo's sequence replayed, every number the presenter quotes | `tests/sim/demoScript.test.ts` |
 | The yogurt line | Its formulas and runs (H122–H133), the 7-day run's cup conservation, its five faults (H134–H138), the yogurt demo replayed, and the UHT line's fingerprint unchanged | `tests/sim/yogurt/*.test.ts`, `tests/sim/yogurtDemoScript.test.ts` |
+| The condensed milk line | Its formulas (H139–H146), its first day event by event (H147), a ten-day run's conservation of milk, sugar and cans, and the other two lines' recorded numbers unchanged | `tests/sim/scm/*.test.ts`, `tests/fixtures/fixtures.test.ts` |
 | Assets | Every model's size, nodes, budget, licence, and the committed files byte for byte | `assets/scripts/*.test.mjs` |
 | Browser | The app in Chromium: stages and camera, controls, KPIs, the liquid line and divert, the cleaning steps, the steam and energy, silo to truck, scenarios, tour, About, loading and error states, no console errors | `e2e/*.spec.ts` |
 
@@ -94,7 +95,7 @@ The final number check (phase 6) compared what the screen shows with the review'
 
 ### 2.4 Performance
 
-The budget is 60 fps on a mid-range laptop with one shadow-casting light. At G3 the plant drew 222 draw calls and 244,266 triangles at the overview; with the yogurt wing, its heroes and its cold chain it draws 350 draw calls and about 367,000 triangles (budget about 350 draw calls), and 128 to 171 at the stage stops ([perf baseline](../tests/perf/baseline.md)). Packs, trays and pallets are instanced meshes, and the 3D view moves a sample of them, not every pack. Static parts are merged into one mesh per material, and the hero models carry their ambient occlusion in their vertex colours. The gate G3 check drives a fixed camera path for 60 s at ×1 and ×10,000 and records the average and the 1% low (`node tests/perf/measure.mjs --path 60 --headed --channel chrome`). It needs the target laptop's GPU: the build machines only have software rendering, at about 4 fps.
+The budget is 60 fps on a mid-range laptop with one shadow-casting light. At G3 the plant drew 222 draw calls and 244,266 triangles at the overview; with the yogurt wing, its heroes and its cold chain it drew 350 draw calls and about 367,000 triangles, and with the condensed milk line it draws 350 and about 556,000 (budget about 350 draw calls), and 127 to 282 at the stage stops ([perf baseline](../tests/perf/baseline.md)). Packs, trays and pallets are instanced meshes, and the 3D view moves a sample of them, not every pack. Static parts are merged into one mesh per material, and the hero models carry their ambient occlusion in their vertex colours. The gate G3 check drives a fixed camera path for 60 s at ×1 and ×10,000 and records the average and the 1% low (`node tests/perf/measure.mjs --path 60 --headed --channel chrome`). It needs the target laptop's GPU: the build machines only have software rendering, at about 4 fps.
 
 ### 2.5 3D assets
 
@@ -120,6 +121,17 @@ Its five faults ([D30](../plan/DECISIONS.md#d30-the-yogurt-lines-fault-scenarios
 | Cold-room excursion | The cooling fails for 3 h; the air heads for 10 °C | After 2 h over 6 °C the room's pallets are held; QA destroys them, as their cores passed 8 °C |
 
 The wing has its own hero models, Line P8 (15,288 triangles) and the fermentation tank (5,216), and its own guided tour of stages 11–16. The cup, tray and reefer-unit models of the phase-16 specs are left out: the 1,400-odd cups are instanced at 16 triangles, and the wing's reefers are boxes ([hero specs](../assets/hero-specs.md#phase-20-the-yogurt-wings-models-as-built)).
+
+### 2.7 The sweetened condensed milk line
+
+Phase 32 adds a third line in a hall of its own: stages 17–22, from its own milk silo to its own truck ([plan 13](../plan/13-condensed-milk-line.md), [D34](../plan/DECISIONS.md#d34-the-sweetened-condensed-milk-line)–[D38](../plan/DECISIONS.md#d38-the-condensed-milk-lines-opening-state-and-simplifications)). It shows a third way to keep milk: not sterile and sealed, nor acid and cold, but with sugar. It runs last in the step and draws from a stream of its own, so the other two lines' numbers are unchanged.
+
+- **Milk, sugar and the evaporator (17–18):** 14,000 kg/h of standardized milk is held at 115 °C for 90 s and boiled down in three effects at 70, 65 and 60 °C, the sugar syrup joining in the second: 6,000 kg/h at 74% total solids (H139). What lets it forward is the sugar ratio, 62.5–64.5% sugar in the sugar and water together: under it microbes may grow, over it the sugar may crystallize (H140). Outside it the milk goes round again.
+- **Cooling, seed and crystals (19–20):** the milk is cooled to 30 °C at once and seeded with 0.05% of fine lactose. Three quarters of its lactose settles on the seed in four stirred tanks, as crystals of 9.3 µm, too small to feel (H141–H142).
+- **Canning (21):** an Elmar filler's 14 pistons and an Angelus seamer's six heads put 12,600 cans of 397 g an hour. Nothing sterilizes the milk after that, so a can from each head is cut open every 4 h and its double seam measured; a seam that overlaps under 55% stops the line and holds its cans (H143–H144).
+- **The can store (22):** 24 cans a tray, 96 trays a pallet. A shift's batch waits 5 days for its yeast and mould plates, then leaves on trucks of 22 pallets (H145).
+
+It has no fault scenarios yet, and its machines are simplified shapes sized from the makers' data sheets, not hero models.
 
 ## 3. Limitations
 
