@@ -1,4 +1,5 @@
 import type { StageId } from './stages';
+import type { WalkCamera, WalkSample } from './walk';
 
 /** UI ↔ 3D view. View events never reach the sim. */
 export type ViewEvent =
@@ -6,7 +7,20 @@ export type ViewEvent =
   /** Back to the whole plant: no stage selected, the camera at the overview (the preview's "Whole plant"). */
   | { type: 'overview' }
   | { type: 'selectBatch'; batchId: number }
-  | { type: 'tour'; on: boolean };
+  | { type: 'tour'; on: boolean }
+  /**
+   * The QA walk (phase 33, D39): the inspector comes into the plant, a few steps from the machine `by`, or leaves it.
+   * Without `by` they come in where they were left, and the first time by the milk reception.
+   */
+  | { type: 'walk'; on: true; by?: string }
+  | { type: 'walk'; on: false }
+  | { type: 'walkCamera'; camera: WalkCamera }
+  /** The machine the way leads to, or null for none; with `go` the inspector walks there without a key held. */
+  | { type: 'walkGoal'; machine: string | null; go: boolean }
+  /** From the 3D view: the inspector has walked up to the machine by themselves, or the viewer clicked one in reach. */
+  | { type: 'walkArrived'; machine: string }
+  /** The inspector looks at a machine, with a sample in the hand for a check on a product; null when they are done. */
+  | { type: 'inspect'; machine: string | null; sample: WalkSample | null };
 
 export type ViewListener = (event: ViewEvent) => void;
 

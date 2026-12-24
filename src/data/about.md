@@ -83,6 +83,14 @@ Nothing sterilizes the milk in its can: its sugar keeps it. The sugar must make 
 
 The line runs day and night. The evaporator is cleaned for 3 h after every 20 h of production, and the canning line from 05:00 to 06:00; the crystallizing tanks between them let one stand while the other runs. The line has no fault scenarios of its own. Its three sliders show what goes wrong: total solids of 72% (stage 18) hold the milk back, a seed of 0.02% (stage 19) gives sandy crystals, and 18,000 cans an hour (stage 21) are more than the evaporator can feed.
 
+## Walking through the plant
+
+Walk the plant, at the top right of the 3D view, puts you into the plant as its quality inspector. W A S D or the arrow keys walk, or a stick on a touch screen, and arrows on the floor lead round 27 checks, at least one at each stage: live readings against their limits, why each matters, and a verdict to write down. H lists the keys.
+
+The inspector only looks, but for one thing the stage 9 panel can do too: they may pass or fail the batch the laboratory reads next. They walk in real time, whatever speed the clock runs at. A plant that runs as it should fails none of the checks. Start a fault that spoils milk, yogurt or packs, and the check beside it shows it.
+
+Two of the limits are law: raw milk is kept at 6 °C or colder until it is processed ([Regulation (EC) No 853/2004](https://www.legislation.gov.uk/eur/2004/853/annex/III/section/IX)), and whole milk has at least 3.5% fat ([Regulation (EU) No 1308/2013](https://www.legislation.gov.uk/eur/2013/1308/annex/VII/part/IV/division/III)). Most others are the ones the model itself diverts, holds and throws out by. The rest come from the P8 line's procedure and the Dairy Processing Handbook, or are sim assumptions ([D41](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/plan/DECISIONS.md#d41-the-qa-round-and-its-limits)).
+
 ## Why it opens on day 8
 
 A plant that started empty would release nothing for a week: the first batch would leave quarantine on day 8, and every truck until then would find no stock. So the model opens on day 8 at 06:00 with a week of history: 42 batches on hold and 634 pallets in stock, two days of cover ([D11](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/plan/DECISIONS.md#d11-opening-state)). The can store opens the same way, with 15 batches on hold and one released ([D38](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/plan/DECISIONS.md#d38-the-condensed-milk-lines-opening-state-and-simplifications)).
@@ -141,7 +149,8 @@ Process and regulation:
 
 - Tetra Pak Dairy Processing Handbook: [Long-life milk](https://dairyprocessinghandbook.tetrapak.com/chapter/long-life-milk), [Centrifugal separators and milk standardization](https://dairyprocessinghandbook.tetrapak.com/chapter/centrifugal-separators-and-milk-standardization), [Deaerators](https://dairyprocessinghandbook.tetrapak.com/chapter/deaerators), [Homogenizers](https://dairyprocessinghandbook.tetrapak.com/chapter/homogenizers), [Tanks](https://dairyprocessinghandbook.tetrapak.com/chapter/tanks), [Mixers](https://dairyprocessinghandbook.tetrapak.com/chapter/mixers) and [Cleaning of dairy equipment](https://dairyprocessinghandbook.tetrapak.com/chapter/cleaning-dairy-equipment)
 - [UHT milk and milk products](https://ebooks.inflibnet.ac.in/ftp04/chapter/uht-milk-and-milk-products/), INFLIBNET e-PG Pathshala: F0, B* and the microbial failure rate
-- [Regulation (EC) No 853/2004, Annex III, Section IX](https://www.legislation.gov.uk/eur/2004/853/annex/III/section/IX): the UHT minimum and the incubation checks
+- [Regulation (EC) No 853/2004, Annex III, Section IX](https://www.legislation.gov.uk/eur/2004/853/annex/III/section/IX): the UHT minimum, the incubation checks, and raw milk's 6 °C
+- [Regulation (EU) No 1308/2013, Annex VII, Part IV](https://www.legislation.gov.uk/eur/2013/1308/annex/VII/part/IV/division/III): the fat in whole milk
 - [FDA: Aseptic Processing and Packaging for the Food Industry](https://www.fda.gov/inspections-compliance-enforcement-and-criminal-investigations/inspection-guides/aseptic-processing-and-packaging-food-industry)
 - [Reinheimer and Demkow (1990), Comparison of rapid tests for assessing UHT milk sterility](https://www.cambridge.org/core/journals/journal-of-dairy-research/article/abs/comparison-of-rapid-tests-for-assessing-uht-milk-sterility/4614AE5B275AC91DE2AA432FE6E1E919), Journal of Dairy Research
 - [GEA: Shelf-stable milk](https://www.gea.com/en/stories/shelf-stable-milk-conscientious-convenience/): shelf life

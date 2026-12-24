@@ -1,5 +1,6 @@
 // What the main bundle carries: lil-gui only behind ?debug (a dynamic import), and Chart.js not at all: it
-// comes in a chunk of its own when a trend chart is first shown, with only the parts the trends register.
+// comes in a chunk of its own when a trend chart is first shown, with only the parts the trends register. The QA walk
+// (phase 33) comes in two chunks when the viewer first goes in: its 3D side and its screen.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,5 +47,14 @@ describe('the main bundle', () => {
     expect(specs.filter(({ spec }) => /trendCanvas$/.test(spec))).toEqual([]);
     const chart = sources.find((file) => file.path === join('src', 'ui', 'trendChart.ts'))?.text ?? '';
     expect(chart).toMatch(/import\('\.\/trendCanvas'\)/);
+  });
+
+  it('leaves the QA walk out: only its own parts and two import() calls name them', () => {
+    // What the start page needs of the walk: the link, the machines' ids in it, nothing of src/{scene,ui}/walk.
+    const walk = /^src[\\/](?:scene|ui)[\\/]walk[\\/]/;
+    const named = sources.filter(({ path }) => !walk.test(path)).flatMap((file) => staticImports(file.text).filter((spec) => /\/walk\//.test(spec)).map((spec) => `${file.path} ${spec}`));
+    expect(named).toEqual([]);
+    expect(sources.find((file) => file.path === join('src', 'scene', 'world.ts'))?.text).toMatch(/import\('\.\/walk\/walkMode'\)/);
+    expect(sources.find((file) => file.path === join('src', 'ui', 'viewTools.ts'))?.text).toMatch(/import\('\.\/walk\/walkHud'\)/);
   });
 });

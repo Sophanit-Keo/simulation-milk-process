@@ -25,6 +25,8 @@ export interface CameraFlight {
   flyHome(toPosition: THREE.Vector3, toTarget: THREE.Vector3): void;
   /** Stops a fly where it is, because the viewer took the camera. */
   cancel(): void;
+  /** Lets go of the camera and takes the ring off the floor: the QA walk has the camera now (phase 33). */
+  release(): void;
   /** Every frame, before the orbit controls update. */
   update(realDtS: number): void;
   /** The stage the last finished fly landed on; null before the first and while flying. */
@@ -94,6 +96,12 @@ export function createCameraFlight(
     host.dataset.flying = 'true';
   };
 
+  const cancel = (): void => {
+    if (!fly) return;
+    fly = null;
+    delete host.dataset.flying;
+  };
+
   const applyTheme = (): void => {
     ringMaterial.color.set(readSceneColor('--accent'));
   };
@@ -113,10 +121,12 @@ export function createCameraFlight(
       ring.visible = false;
       start(null, toPosition.clone(), toTarget.clone());
     },
-    cancel() {
-      if (!fly) return;
-      fly = null;
-      delete host.dataset.flying;
+    cancel,
+    release() {
+      cancel();
+      ring.visible = false;
+      focusStage = null;
+      delete host.dataset.focusStage;
     },
     update(realDtS) {
       clockS += realDtS;

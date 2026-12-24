@@ -44,6 +44,9 @@ This log settles the numbers and rules that the plan left open or that the [revi
 | [D36](#d36-the-elmar-filler-and-the-angelus-seamer) | "Anglus Elmar" read as an Elmar rotary piston filler coupled to an Angelus can seamer; the double seam and its checks | — | Proposed |
 | [D37](#d37-trays-pallets-and-the-can-store) | Condensed milk's trays and pallets, the 5-day hold and the can store's trucks | — | Proposed |
 | [D38](#d38-the-condensed-milk-lines-opening-state-and-simplifications) | How the condensed milk line opens, and what its model leaves out | — | Proposed |
+| [D39](#d39-the-qa-inspector-and-the-walk-through-the-plant) | The QA inspector: a person in the plant whom the viewer steers from machine to machine; view only, loaded when asked for | — | Proposed |
+| [D40](#d40-walking-the-cameras-and-the-full-view) | How they walk and what stops them, the two cameras, the keys and the thumb stick, the full view | — | Proposed |
+| [D41](#d41-the-qa-round-and-its-limits) | The QA round: 27 checks along the three lines, and what each limit rests on (schema 16) | — | Proposed |
 
 ## D1. Batch size
 
@@ -1009,6 +1012,137 @@ The keys `sim` added (schema 4), with the formulas in `src/sim/liquid/stageModel
   - The can store counts cans, not pallets: a pallet's place in the rack is the 3D view's.
 - **Why:** a line that started empty would can nothing for half a day and ship nothing for five. Opened running, every machine moves from the first second, and the first truck leaves within the first hour.
 - **What it changes:** `OPENING` in `src/sim/scm/process.ts` and the opening batches in `store.ts`; H142 and H147.
+
+## D39. The QA inspector and the walk through the plant
+
+- **Status:** Proposed
+- **Date:** 2026-12-24
+- **Review note:** none (the developer asked for "the 3D QA character and simulator add we can control walking to inspect the products, processing and add the full view mode like playing game"; [phase 33](agent-plan/phase-33-qa-walk.md))
+- **Decision:**
+  - **What it is:** "Walk the plant", at the top right of the 3D view, puts a person into the plant, its quality inspector. The viewer steers them from hall to hall ([D40](#d40-walking-the-cameras-and-the-full-view)), up to the machines of all three lines, and checks the milk, the products and the settings there against their limits ([D41](#d41-the-qa-round-and-its-limits)).
+  - **The character** is the project's own model, made in code as the machines are. They wear what a dairy asks of whoever comes near the product: a hair net, a mask, safety glasses, a white coat with "QA" on its back, gloves and safety shoes. The left hand carries a tablet. For a check on a product the right hand holds it up: a sample bottle, a 1 L pack, a yogurt cup or a can, each at its real size.
+  - **How they move is worked out, not recorded.** The stride runs on the metres walked, so a foot on the floor stays where it is at any speed (H148). The legs are solved from the hips to the feet, the arms from the shoulders to what the hands hold.
+  - **A building** stands round the plant during the walk: walls, columns, roof beams, lamps and marked lanes. The whole-plant view looks down into the halls, which a roof would close; at eye level the halls without walls would end in the page's background.
+  - **Pipe bridges.** Six product pipes crossed the walkways between the halls at knee or hip height. They now rise to 2.6 m and cross overhead; the condensed milk's pipe to its filler, which was overhead already, rises on the near side of its walkway. The whole-plant view shows them too.
+- **Rules:**
+  - **View only.** The walk reads the snapshot and moves nothing in the plant, but for the doors that open for them ([D40](#d40-walking-the-cameras-and-the-full-view)). The one thing it can change is a batch's test result, through the command the quarantine panel already has. So the contracts stay at version 13 and no recorded number changes.
+  - **Nothing until it is asked for.** The walk's 3D side and its screen are two chunks that load with the first walk, under 50 KB compressed together. The figure, the building and the marks on the floor are in the scene only while somebody walks: the whole-plant view stays at its 350 draw calls.
+  - **The machines are where the 3D view has them.** What stands in the way is read from the meshes, so no second table of footprints has to be kept in step.
+  - **It never starts a fault.** Faults come from the Scenarios menu, as before; the walk finds them.
+- **Why:**
+  - From above the plant is a diagram that moves. Beside an 11 m silo, or a seamer that closes three and a half cans a second, a visitor sees how large and how fast it is.
+  - A check with its limit and its reason teaches what a gauge alone does not: which number a dairy's laboratory looks at, and what goes wrong beyond it.
+- **What it changes:**
+  - new `src/contracts/walk.ts` (what `ui` and `scene` share, frame by frame) and five view events in `view.ts`;
+  - new `src/scene/walk/`; `world.ts` lends it the camera, the light and the shadows' reach;
+  - new `src/ui/walk/`, `viewTools.ts` and `fullView.ts`;
+  - the pipes' routes in `pipes.ts`, `yogurtPipes.ts` and `scmPipes.ts`.
+
+## D40. Walking, the cameras and the full view
+
+- **Status:** Proposed
+- **Date:** 2026-12-24
+- **Review note:** none ([D39](#d39-the-qa-inspector-and-the-walk-through-the-plant))
+- **Decision:**
+  - **Walking.** 1.5 m/s, and 3.8 m/s with Shift held. By themselves they run while it is more than 7 m to go and walk the rest.
+  - **What stops them.** The floor is a grid of 0.2 m cells, each of which knows what fills it, quarter metre by quarter metre. A person is a circle of 0.28 m radius and takes the room from 0.12 to 1.87 m over the floor: a kerb is stepped on, a pipe bridge is walked under, a machine is walked round. What moves (forklifts, trucks, pallets, the cranes) is read again twice a second.
+  - **The way.** They find their own way to a machine or to a point on the floor, half a metre off the machines where there is room. They stop an arm's length off the machine, as near its label as they can get; if that is on its far side, they look at it from this side, unless the way round is less than 6 m longer. Arrows on the floor show the way to the next check, and a light shows where they will stand. If something moves into the way they look for another, and after three tries say so.
+  - **Doors.** The yogurt wing's four rapid doors (the warm room's, the chilling tunnel's two and the cold room's) roll up for a person within 3.5 m of them, and stay up until they are gone (H149). They open in real time, also while the clock stands.
+  - **Two cameras.** Behind the shoulder, 3.4 m off (1.6 to 7 m with the wheel), or through their eyes. The camera never enters a machine or a wall: with none of its room behind them it looks from a side, and closer than 0.75 m it leaves the figure out.
+  - **The full view.** F, or its button, gives the 3D view the whole window, and the whole screen where the browser allows it. The clock and the scenarios stay; the rail, the log and the KPI strip are put away, and a picked stage's panel floats over the plant. In a small window the bar gives up what it can do without, and the buttons go under it; on a phone the tour's caption, the panel and a scenario's banner show one at a time. The walk always runs in the full view, and leaves it as it found it.
+- **The keys** during the walk:
+
+| Key | What it does |
+|---|---|
+| W A S D, ↑ ↓ | Walk as the view looks; by the keys' place, so also on a French keyboard |
+| ← →, or a drag | Turn the view |
+| Shift, held | Run |
+| L | The mouse turns the view without a button held; L or Esc gives it back |
+| The wheel | The camera nearer or further off |
+| E or Enter | Inspect the machine in reach; write the check down; close its card |
+| G | Go to the next check by themselves |
+| A click | On a machine: go there and inspect it. On the floor: go there |
+| M | The round: the map, the 27 checks and what was found |
+| V | Through the inspector's eyes, or from behind |
+| F | The browser's full screen, on or off |
+| H | This list |
+| Esc | Closes what is open; with nothing open, leaves the plant |
+| Space, 1–5 | The clock's, as ever |
+
+- **Rules:**
+  - **On a touch screen** a stick at the bottom left walks, and runs beyond its rim; a drag turns the view; buttons do the rest.
+  - **For a viewer who asks for less motion** the camera cuts instead of flying, the head does not sway, and the arrows on the floor stand still.
+  - **Everything on the walk's screen has a button and a name**, and what a card or a check says is spoken to a screen reader.
+  - **Text over the 3D view** lies on glass that is 93% surface: its small text keeps 4.5:1 and its lamps 3:1 in both themes, whatever moves behind it.
+  - **The plant goes on** meanwhile, at the speed the clock is set to. The inspector moves in real time at every speed.
+- **Why:** W A S D, a mouse look and a camera behind the shoulder are what people know from games, so nobody has to learn the walk. One who would rather not steer can press G and E all the way round.
+- **What it changes:** `Equipment.openFor` for the doors (`stackers.ts`) and `Equipment.atEyeLevel` for the quarantine's lamps, which are drawn large for the overview. Belts, racks and plates are drawn as copies, as packs and pallets are, but never move: they now say so (`equipment/still.ts`).
+
+## D41. The QA round and its limits
+
+- **Status:** Proposed
+- **Date:** 2026-12-24
+- **Review note:** none ([D39](#d39-the-qa-inspector-and-the-walk-through-the-plant))
+- **Decision:** a round of 27 checks, at least one at each of the 22 stages, in the order the milk takes. At each the inspector reads live values off the plant against their limits and writes the result down.
+
+| # | Stage | Check, and where | What must hold | The limit is |
+|---|---|---|---|---|
+| 1 | 1 | Raw milk, at silo B | At most 6 °C | law: `rawMilkMaxC` |
+| 2 | 1 | Fat in the milk, at the mixing tank | At least 3.5% fat | law: `wholeMilkMinFatPct` |
+| 3 | 2 | Preheating, at the plate heat exchanger | 75–85 °C leaving the plates | `preheatTolC` round the set 80 °C |
+| 4 | 3 | Fat globules, at the homogenizer | 1 µm on average at most | the model's ([D13](#d13-phase-3-liquid-line-defaults)) |
+| 5 | 4 | UHT treatment, at the holding tube | Milk going forward, over the divert limit, B\* 1 or more | the model's ([D4](#d4-divert-rule-and-display-noise)) |
+| 6 | 5 | Cooling before the tank, at the tubular cooler | At most 25 °C | `coolerMaxC` |
+| 7 | 6 | Sterile air on the tank, at the aseptic tank | 2–3 bar over the milk, the filter intact | the model's ([D9](#d9-other-open-values), [D13](#d13-phase-3-liquid-line-defaults)) |
+| 8 | 7 | Pack seals, at filler A | At most 0.5% of each filler's packs thrown out | `packRejectMaxFrac`, from `packsJudgedFrom` packs on |
+| 9 | 8 | Pallet label, at the stretch wrapper | The check digit adds up, and the plant knows the batch | GS1's rule |
+| 10 | 9 | Batches on hold, in quarantine | 7 days each, none under investigation | the model's ([D9](#d9-other-open-values)) |
+| 11 | 9 | Incubated samples, in the QA lab | None spoiled; the inspector passes or fails the next batch | the model's |
+| 12 | 10 | First expired, first out, at the racks | No older date behind the next pick | the model's |
+| 13 | 11 | Yogurt mix, at the mix tank | Fat 2.9–3.1%, solids-not-fat 10.9–11.1% | `yogurtMixTolPct` round the recipe |
+| 14 | 12 | Yogurt heat treatment, at the holding cell | Mix going forward, 85 °C or more, 3 min or longer, 85% of the whey protein unfolded | the model's ([D26](#d26-the-yogurt-lines-defaults)) |
+| 15 | 13 | Souring, at tank 2 | 41–43 °C; a stirred tank ends at pH 4.50–4.65, and none stalls on the way | SOP: `fermentMinC`, `fermentMaxC`, `stirredPhMin`, `stirredPhMax` |
+| 16 | 14 | Cooling the yogurt, at its cooler | 15–20 °C; set yogurt waits 45 min at most | SOP: `yogurtCoolerMinC`, `yogurtCoolerMaxC`; the model's |
+| 17 | 15 | Cup weight, at the checkweigher | The batch's average not under 125 g; the last cup 120.5–135 g, or thrown out | the average rule, from `fillsJudgedFrom` cups on; the model's |
+| 18 | 15 | Cup seals, at the QA bench | 180–220 °C, 0.8–1.2 s, 4–6 bar | the model's ([D28](#d28-line-p8-live-stage-15)) |
+| 19 | 15 | Clean air round the cups, at the air unit | +15 Pa or more; sterilized; the swab under 10 RLU | the model's |
+| 20 | 16 | Cold room | 2–4 °C, no pallet held after a warm spell | the model's ([D29](#d29-the-yogurt-cold-chain-live-stage-16)) |
+| 21 | 17 | Sugar syrup, at its tank | At least 80 °C | `syrupMinC` |
+| 22 | 18 | Sugar ratio, at the density meter | 62.5–64.5% | the model's ([D35](#d35-the-condensed-milk-lines-process-defaults)) |
+| 23 | 19 | Seeding, at the flash cooler | 30–35 °C; crystals of 10 µm at most | handbook: `seedMinC`, `seedMaxC`; the model's |
+| 24 | 20 | Lactose crystals, at tank 1 | 10 µm at most; 95% settled in the tank that feeds the cans | the model's |
+| 25 | 21 | Can weight, at the checkweigher | The batch's average not under 397 g; the last can 385–411 g, or thrown out | the average rule, from `fillsJudgedFrom` cans on; the model's |
+| 26 | 21 | Can seams, at the seam bench | Overlap 55%, tightness 70% or more, the least of the six heads | the model's ([D36](#d36-the-elmar-filler-and-the-angelus-seamer)) |
+| 27 | 22 | Release of the cans, at the release bench | 5 days on hold; the store at 15–25 °C | the model's; handbook: `canStoreMinC`, `canStoreMaxC` |
+
+- **The limits no model had** go into `plant.json`'s new `qa` block (schema 16). Keys are under `qa`:
+
+| Limit | Default | `plant.json` key | Basis |
+|---|---|---|---|
+| Raw milk, at the warmest | 6 °C | `rawMilkMaxC` | [Regulation (EC) 853/2004, Annex III, Section IX](https://www.legislation.gov.uk/eur/2004/853/annex/III/section/IX): on arrival at the plant milk is quickly cooled to not more than 6 °C and kept there until it is processed |
+| Whole milk's fat, at the least | 3.5% | `wholeMilkMinFatPct` | [Regulation (EU) 1308/2013, Annex VII, Part IV](https://www.legislation.gov.uk/eur/2013/1308/annex/VII/part/IV/division/III): standardized whole milk has at least 3.50% fat |
+| Preheating, off its set point | ± 5 °C | `preheatTolC` | Sim assumption |
+| Milk into the aseptic tank, at the warmest | 25 °C | `coolerMaxC` | Sim assumption: no warmer than the warehouse the packs stand in |
+| Packs thrown out for a faulty seal | 0.5% | `packRejectMaxFrac` | Sim assumption: the model throws out 0.2% |
+| Packs before a filler is judged | 1,000 | `packsJudgedFrom` | Sim assumption: H151 |
+| Cups or cans before an average is judged | 100 | `fillsJudgedFrom` | Sim assumption: H151 |
+| Yogurt mix, off its recipe | ± 0.1% | `yogurtMixTolPct` | Sim assumption |
+| Fermenting | 41–43 °C | `fermentMinC`, `fermentMaxC` | [The P8 SOP](yogurt-sop-p8.md), step 5 |
+| Stirred yogurt's end | pH 4.50–4.65 | `stirredPhMin`, `stirredPhMax` | The P8 SOP, step 6 |
+| Yogurt leaving its cooler | 15–20 °C | `yogurtCoolerMinC`, `yogurtCoolerMaxC` | The P8 SOP, step 6B |
+| Sugar syrup, at the coolest | 80 °C | `syrupMinC` | Sim assumption, under the 85 °C of [D35](#d35-the-condensed-milk-lines-process-defaults): hot enough to kill the yeasts that sugar brings along |
+| Condensed milk as it is seeded | 30–35 °C | `seedMinC`, `seedMaxC` | [Dairy Processing Handbook, Condensed milk](https://dairyprocessinghandbook.tetrapak.com/chapter/condensed-milk) |
+| The can store's air | 15–25 °C | `canStoreMinC`, `canStoreMaxC` | The same chapter |
+
+- **Rules:**
+  - **A reading is judged as it is shown:** 6.04 °C reads 6.0 °C and passes "at most 6 °C", 6.06 reads 6.1 and does not.
+  - **A check is out of its limits** if one reading is, **within them** if one could be judged and none is out, and else **not judged yet**. A plant that stands or is being cleaned, or a batch that has only begun, is not a fault. The check can be written down so and made again later.
+  - **The weights follow the EU's average rule** ([76/211/EEC](https://eur-lex.europa.eu/eli/dir/1976/211)): one cup or can may be a little light, and the checkweigher throws out what is far too light; the batch's average may not be under the label.
+  - **The lab's word counts.** At check 11 the inspector passes or fails the batch that is next to be read: the same command, with the same result, as the buttons in the quarantine panel.
+  - **A plant that runs as it should fails none of the 27** over a day, and every one of them can be judged at some time in it. Each fault scenario fails the checks it should and no other; the filler breakdown and the demand spike or late truck spoil no product, and fail none.
+  - **Machines without a check** have a card too: what the machine does, in two or three lines, and up to three of its live values. 69 have one, so all 96 that can be walked up to say something.
+- **Why:** where the model already diverts, holds or throws out by a limit, the check reads that same number, so the two cannot drift apart. Only what no model decides on needed a number of its own, and the two that are law are taken from the law.
+- **What it changes:** `plant.json` schema 16 (`qa`, typed and checked in `src/contracts/qaConfig.ts`), new `src/data/walkMachines.json`, `src/ui/walk/checks.ts` and `round.ts`.
 
 ---
 

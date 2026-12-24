@@ -9,6 +9,7 @@ import {
   formatSimTime,
   formatSpeed,
   formatValue,
+  glueUnits,
   KPI_IDS,
   KPI_SUB_IDS,
   kpiSubText,
@@ -82,6 +83,15 @@ describe('formatNumber', () => {
 
   it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])('shows a dash for %s', (value) => {
     expect(formatNumber(value, 1)).toBe('—');
+  });
+});
+
+describe('glueUnits', () => {
+  it('keeps a number with its unit, and leaves the rest of a sentence to break where it likes', () => {
+    expect(glueUnits('Heat at 121 °C for 20 min keeps 84 % of it.')).toBe('Heat at 121\u00a0°C for 20\u00a0min keeps 84\u00a0% of it.');
+    expect(glueUnits('a can of 397 g, 14 pistons, 5 days')).toBe('a can of 397\u00a0g, 14 pistons, 5\u00a0days');
+    // A word that only begins like a unit is no unit.
+    expect(glueUnits('4 germs, 2 machines, 7 to 9')).toBe('4 germs, 2 machines, 7 to 9');
   });
 });
 

@@ -345,6 +345,17 @@ The condensed milk line's expected values ([D35](DECISIONS.md#d35-the-condensed-
 
 Over ten days the evaporator produces for 193.45 h, cleans for 30, starts for 3.28 and stands by for 13.27, for want of an empty tank. The filler never waits for milk, 57 trucks leave, and no entry in the log is a warning. At 18,000 cans/h, 7,164 kg/h, the filler outruns the evaporator and waits more than 3 h of the first day.
 
+## Phase 33: the QA walk
+
+What the inspector's walk ([D39](DECISIONS.md#d39-the-qa-inspector-and-the-walk-through-the-plant), [D40](DECISIONS.md#d40-walking-the-cameras-and-the-full-view)) and the limits of the round ([D41](DECISIONS.md#d41-the-qa-round-and-its-limits)) rest on. `tests/scene/walk/inspector.test.ts` checks H148, `tests/scene/stackers.test.ts` H149, and `tests/config/qaConfig.test.ts` H150 and H151. The walk reads the model and changes nothing in it, so no other number of this page moves.
+
+| # | What | How | Expected | Tolerance | Source |
+|---|---|---|---|---|---|
+| H148 | A person's stride | `strideM` in `src/scene/walk/pose.ts` | A stride is two steps: 0.75 m, and 0.5 m more for every m/s up to 1.5 m/s, 0.44 m beyond. Walking at 1.5 m/s: 0.75 + 0.75 = **1.500 m**, 1 stride a second, **120 steps/min**. Running at 3.8 m/s: 1.5 + 0.44 × 2.3 = **2.512 m**, 1.5127 strides a second, **181.5 steps/min**. The model turns the legs by the metres walked over this length, so the foot that bears does not slide | ±0.001 m | Sim assumption: people take about 100–130 steps a minute walking and 150–190 running |
+| H149 | A rapid door in front of a runner | `DOOR` in `src/scene/equipment/yogurt/stackers.ts` | It starts up when they are 3.5 m off and takes 1.2 s. At 3.8 m/s they are there after 3.5 ÷ 3.8 = **0.921 s**, and it is 0.921 ÷ 1.2 = **76.8%** up: **2.303 m** clear under the cold room's 3 m door, **1.996 m** under the warm room's 2.6 m and **1.804 m** under the chilling tunnel's 2.35 m, all over the inspector's head, 1.76 m with the hair net. At a walk they need 2.33 s, and it is all the way up | exact | D40 |
+| H150 | The plant's own settings against the round's limits | `qa`, and each setting's own block | Raw milk 4 °C (at most 6); fat 3.5% (at least 3.5); UHT cooler 20 °C (at most 25); packs thrown out 0.2% (at most 0.5); fermenting at 43 °C (41–43) to pH 4.55 (4.50–4.65); yogurt cooled to 18 °C (15–20); syrup 85 °C (at least 80); seeded at 30 °C (30–35); cans stored at 20 °C (15–25). Each lies within its limit, and `checkPlantConfig` refuses a `plant.json` in which one does not | exact | D41 |
+| H151 | How many it takes to judge | qa.packsJudgedFrom, qa.fillsJudgedFrom; fillers.rejectFrac; yogurt.p8.fill, scm.filler.fill | **Packs:** 1,000 at 0.2% have 2 faulty ones on average. More than 5 of them, over the 0.5%, come by chance alone in **1.65%** of cases (binomial); among 500 packs more than 2 would in 8.0%. **Weights:** the average of 100 strays by σ ÷ 10. Cups: 0.1 g, so the 127 g they are filled to stand 2 g, **20** standard errors, over the lid's 125 g. Cans: 0.128 g, so 398 g stand 1 g, **7.8** standard errors, over the label's 397 g | ±0.01 points; exact | D41; σ from D26 and D36 |
+
 ## Checks against the plan and the review
 
 Every value in the review's [Checked and correct](REVIEW.md#checked-and-correct) list reproduces. The R4, R6 and R10 values agree up to rounding: B\* 2.37 (review: 2.4), F0 10.35 min (10.3), limit 136.06 °C (136.1), F0 5.81 min (5.8), margin 1.28 °C (1.3), and a blocked batch every 52 days (about 50). Five points needed a decision or a note:

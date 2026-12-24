@@ -97,6 +97,12 @@ export const REEFER_YARD: { colorVar: ZoneColorVar; rect: RectM } = {
   rect: { xMinM: -4, xMaxM: 40, zMinM: -86, zMaxM: -56 },
 };
 
+/**
+ * How high the product pipes cross the walkways between the halls (phase 33, D39): over a person's head, on a pipe
+ * bridge, so the QA inspector can walk from hall to hall. Beside the machines they stay at their own height.
+ */
+export const PIPE_BRIDGE_Y_M = 2.6;
+
 /** Where the camera and the labels go for each stage. One table, so the guided tour can reuse it (phase 2, "Watch for"). */
 export interface StageView {
   /** What the camera looks at when the stage is selected (preview FOCUS). */
@@ -169,7 +175,7 @@ export const PLANT_HEIGHT_M = 12;
  * At the width-fitted distance (123 m at 1280 × 720, 134 m at 1440 × 900) the reefer yard's far edge then still shows
  * below the view's top, and the can store's name, the row's nearest, above the legend at the view's bottom. A wide
  * window (1920 × 1080) would come closer than that name allows, so the least distance is 114 m since phase 32 (105
- * before).
+ * before). The full view of a phone held upright takes 345–354 m, so the greatest is 360 m since phase 33 (290 before).
  */
 export const OVERVIEW = {
   targetM: [-13, 0, 0] as PointM,
@@ -178,7 +184,7 @@ export const OVERVIEW = {
   /** Half the width that must fit across the view: the plant is 100 m wide, plus a little room. */
   halfWidthM: 58,
   minDistanceM: 114,
-  maxDistanceM: 290,
+  maxDistanceM: 360,
 };
 
 /**

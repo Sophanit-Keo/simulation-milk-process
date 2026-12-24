@@ -70,10 +70,13 @@
 .equipment-value:empty {
   display: none;
 }
-/* the selected stage's tags: the accent outline, and its glow in the dark theme (--glow-accent, none in light) */
+/* the selected stage's tags, and on the QA walk the machine the inspector means: the accent outline, and its glow in the
+   dark theme (--glow-accent, none in light) */
+.equipment-label.is-meant,
 .equipment-label.is-selected {
   border-color: var(--accent);
 }
+.equipment-label.is-meant::after,
 .equipment-label.is-selected::after {
   content: '';
   position: absolute;
@@ -81,6 +84,7 @@
   border-radius: inherit;
   box-shadow: var(--glow-accent);
 }
+.equipment-label.is-meant .equipment-name,
 .equipment-label.is-selected .equipment-name {
   color: var(--ink);
 }

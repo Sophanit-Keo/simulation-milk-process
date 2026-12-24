@@ -72,6 +72,7 @@ import {
   type TruckNode,
   type VehicleSizeM,
 } from './packs/vehicles';
+import { standsStill } from './still';
 import type { Equipment, EquipmentContext, EquipmentFactory } from './types';
 
 // Grey-box motion. It shows what runs, so it stays on under prefers-reduced-motion, but it is slower than
@@ -157,6 +158,7 @@ interface MachineSpec {
   batchPointM?: Equipment['batchPointM'];
   labelAnchorNowM?: Equipment['labelAnchorNowM'];
   applyTheme?: Equipment['applyTheme'];
+  atEyeLevel?: Equipment['atEyeLevel'];
 }
 
 function machine(fixture: BuiltFixture, spec: MachineSpec, life: Lifetime = lifetime()): Equipment {
@@ -182,6 +184,7 @@ function machine(fixture: BuiltFixture, spec: MachineSpec, life: Lifetime = life
   if (spec.batchPointM) equipment.batchPointM = spec.batchPointM;
   if (spec.labelAnchorNowM) equipment.labelAnchorNowM = spec.labelAnchorNowM;
   if (spec.applyTheme) equipment.applyTheme = spec.applyTheme;
+  if (spec.atEyeLevel) equipment.atEyeLevel = spec.atEyeLevel;
   return equipment;
 }
 
@@ -761,6 +764,7 @@ function quarantine(kit: Kit, blocks: QuarantineBlocks): Equipment {
       batchAt: (object, instanceId) => blocks.batchAt(object, instanceId),
       selectBatch: (batchId) => blocks.select(batchId),
       applyTheme: () => blocks.applyTheme(),
+      atEyeLevel: (on) => blocks.atEyeLevel(on),
       // Just under the top of its block's pallets, where a click lands on a pallet of the batch.
       batchPointM: (batchId) => {
         const [xM, yM, zM] = blocks.blockTopM(batchId);
@@ -849,8 +853,8 @@ function racks(kit: Kit): Equipment {
       for (const yM of at.RACK_BEAM_Y_M) beams.push({ atM: [midXM, yM, zM + sideM], sizeM: [at.RACK_BAYS * at.RACK_BAY_M, 0.12, 0.07] });
     }
   }
-  b.instanced('uprights', 'box', 'steelDark', uprights, { castShadow: true });
-  b.instanced('beams', 'box', 'rack', beams, { castShadow: true });
+  standsStill(b.instanced('uprights', 'box', 'steelDark', uprights, { castShadow: true }));
+  standsStill(b.instanced('beams', 'box', 'rack', beams, { castShadow: true }));
 
   // A pallet and its load in every place, in fill order; the counts show the snapshot's stock.
   const slots = at.rackSlots();

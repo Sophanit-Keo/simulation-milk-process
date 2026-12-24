@@ -109,6 +109,17 @@ What could follow, in order:
 2. the filler and the seamer as hero models;
 3. a second can size.
 
+## The QA walk (phase 33)
+
+The viewer can now go into the plant: a quality inspector in 3D, whom they steer past the machines of all three lines, checking milk, packs, cups and cans against their limits, in a full view like a game's ([D39](DECISIONS.md#d39-the-qa-inspector-and-the-walk-through-the-plant)–[D41](DECISIONS.md#d41-the-qa-round-and-its-limits)). The developer asked for it after the condensed milk line. The simulation itself is unchanged: the walk only looks.
+
+- [ ] The inspector walks from hall to hall without passing through a machine; 27 checks, one or more at each of the 22 stages; every fault that spoils milk, yogurt or packs can be found on foot. *Built in [phase 33](agent-plan/phase-33-qa-walk.md#status); waits for the developer to walk a round and approve D39–D41.*
+
+What could follow, in order:
+1. a hidden fault: the game starts one, and the inspector has to find it;
+2. sound: the machines' hum, louder as one walks up;
+3. other people at work in the halls.
+
 ---
 
 ← [8. User interface](08-user-interface.md) · [10. Risks & simplifications](10-risks-and-simplifications.md) →

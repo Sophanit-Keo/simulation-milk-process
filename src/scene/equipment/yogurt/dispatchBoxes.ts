@@ -89,6 +89,7 @@ const BEACON_HZ = 2;
 export interface Transfers extends SharedBoxes {
   readonly stackers: Stackers;
   advance(snapshot: Snapshot, realDtS: number): void;
+  openFor: Stackers['openFor'];
   adjust: Stackers['adjust'];
   state(): ReturnType<Stackers['state']> & { stacker1Beacon: boolean; stacker2Beacon: boolean };
 }
@@ -187,10 +188,13 @@ export function createTransfers(line: LineView): Transfers {
       const waiting = first + 2 * PER_TRUCK;
       target.setColorAt(waiting, color.setHex(HEX.palletBase));
       target.setColorAt(waiting + 1, color.setHex(HEX.load));
-      // The doors' housings stand; their curtains are draw()'s.
+      // The doors' housings stand; their curtains are draw()'s, and never in the way of someone on foot: they open for them.
+      const opens = new Set<number>();
+      target.userData.opensForWalkers = opens;
       DOOR_IDS.forEach((id, i) => {
         const door = DOOR_AT[id];
         const at_ = waiting + 2 + i * PER_DOOR;
+        opens.add(at_);
         target.setColorAt(at_, color.setHex(id === 'warm' ? HEX.curtainWarm : HEX.curtainCold));
         const yM = door.heightM + 0.13;
         if (door.along === 'x') box(at_ + 1, door.xM, yM, door.zM, door.widthM + 0.1, 0.26, 0.28, HEX.housing);
@@ -206,6 +210,7 @@ export function createTransfers(line: LineView): Transfers {
       stackers.advance(snapshot, realDtS);
       draw();
     },
+    openFor: (points) => stackers.openFor(points),
     adjust: () => stackers.adjust(),
     state: () => ({ ...stackers.state(), stacker1Beacon: beaconLit(stackers.trucks[0]), stacker2Beacon: beaconLit(stackers.trucks[1]) }),
   };

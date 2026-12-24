@@ -1,5 +1,5 @@
 import './styles/app.css';
-import { checkPlantConfig, createViewBus, msToS, parseStages, type Command, type PlantConfig } from './contracts';
+import { checkPlantConfig, createViewBus, createWalkLink, msToS, parseStages, type Command, type PlantConfig } from './contracts';
 import plantJson from './data/plant.json';
 import stagesJson from './data/stages.json';
 import { createWorld } from './scene/world';
@@ -32,8 +32,10 @@ function start(): void {
   };
   // Rail clicks and 3D clicks both select a stage through this bus, so the panel and the camera agree.
   const bus = createViewBus();
+  // The QA walk's keys and position, which the HUD and the 3D view share frame by frame (phase 33).
+  const walk = createWalkLink();
   // The separator, homogenizer, fillers and palletizer load their hero models over their grey boxes; ?greybox keeps the boxes.
-  const world = createWorld(viewport, bus, { heroModels: !params.has('greybox') });
+  const world = createWorld(viewport, bus, { heroModels: !params.has('greybox'), walk });
   const hud = createHud(appRoot, dispatch, bus, stages, {
     setpoints: {
       uhtSetpointC: config.uht.setpointC,
@@ -47,6 +49,7 @@ function start(): void {
       scmRateCansPerH: config.scm.filler.rateCansPerH,
     },
     setpointMax: { fillerRatePacksPerH: config.fillers.maxRatePacksPerH },
+    walk,
   });
 
   // ?debug adds the lil-gui panel, loaded on demand so neither it nor lil-gui is in the main bundle.
@@ -72,9 +75,10 @@ function start(): void {
       for (const command of pending.splice(0)) sim.dispatch(command); // 1. UI input → commands
       sim.step(realDtS); // 2. continuous steps, then due events
       const snapshot = sim.snapshot(); // 3. one plain-object snapshot
-      world.update(snapshot, realDtS); // 4. 3D scene from the snapshot
+      hud.frame(); // 4. what the HUD must do every frame: the QA walk's keys and map
+      world.update(snapshot, realDtS); // 5. 3D scene from the snapshot
 
-      // 5. HUD and charts, throttled on real time, not the clamped frame time: slow frames don't slow them down.
+      // 6. HUD and charts, throttled on real time, not the clamped frame time: slow frames don't slow them down.
       sinceHudS += elapsedS;
       if (sinceHudS >= HUD_INTERVAL_S) {
         hud.update(snapshot);
@@ -82,7 +86,7 @@ function start(): void {
         sinceHudS = 0;
       }
 
-      world.render(); // 6. render
+      world.render(); // 7. render
     } catch (error) {
       // The loop stops where it failed; the view says so, rather than freezing without a word.
       showStopped(error);

@@ -23,6 +23,8 @@ The stage rail and the info panel stay in sync: clicking a machine in 3D selects
 - Free explore: orbit, pan and zoom; double-click a machine to focus on it.
 - Guided tour: the camera visits stages 1–10 in order with a two-line caption each, about 3 minutes in total.
 - Scenario: pick a fault, watch the plant react, then read a short log of what happened and why.
+- QA walk (phase 33): the viewer walks a quality inspector through the halls and checks machines and products against their limits. The keys, the cameras and the marks on the floor are in [D40](DECISIONS.md#d40-walking-the-cameras-and-the-full-view), the 27 checks in [D41](DECISIONS.md#d41-the-qa-round-and-its-limits).
+- Full view (phase 33): F, or the button at the top right of the 3D view, gives the plant the whole window, and the whole screen where the browser allows it. The clock and the scenarios stay, the rail, the log and the KPI strip are put away, and a picked stage's panel floats over the plant.
 
 ## Colour rules
 

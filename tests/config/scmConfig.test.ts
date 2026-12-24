@@ -19,8 +19,8 @@ function withScm(path: string, value: unknown): PlantConfig {
 const problemsWith = (path: string, value: unknown): string[] => checkPlantConfig(withScm(path, value));
 
 describe('plant.json schema 15', () => {
-  it('is at schema 15 (phase 32 added the condensed milk line\'s block) and passes checkPlantConfig', () => {
-    expect(plantConfig.schemaVersion).toBe(15);
+  it('is at schema 15 or later (phase 32 added the condensed milk line\'s block, phase 33\'s schema 16 the QA walk\'s limits) and passes checkPlantConfig', () => {
+    expect(plantConfig.schemaVersion).toBe(16);
     expect(checkPlantConfig(plantConfig)).toEqual([]);
   });
 

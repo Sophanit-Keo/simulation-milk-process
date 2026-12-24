@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 15,
+  "schemaVersion": 16,
   "seed": 81006,
   "clock": {
     "startTimeS": 626400,
@@ -336,5 +336,26 @@
       "truckArriveS": 1800,
       "truckLoadS": 1200
     }
+  },
+  "qa": {
+    "rawMilkMaxC": 6,
+    "wholeMilkMinFatPct": 3.5,
+    "preheatTolC": 5,
+    "coolerMaxC": 25,
+    "packRejectMaxFrac": 0.005,
+    "packsJudgedFrom": 1000,
+    "fillsJudgedFrom": 100,
+    "yogurtMixTolPct": 0.1,
+    "fermentMinC": 41,
+    "fermentMaxC": 43,
+    "stirredPhMin": 4.5,
+    "stirredPhMax": 4.65,
+    "yogurtCoolerMinC": 15,
+    "yogurtCoolerMaxC": 20,
+    "syrupMinC": 80,
+    "seedMinC": 30,
+    "seedMaxC": 35,
+    "canStoreMinC": 15,
+    "canStoreMaxC": 25
   }
 }

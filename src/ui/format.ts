@@ -92,6 +92,10 @@ export function withUnit(number: string, unit: string): string {
   return unit && number !== NO_VALUE ? `${number} ${unit}` : number;
 }
 
+/** Keeps each number in a sentence on one line with its unit: "121 °C for 20 min" breaks only after "°C". */
+export const glueUnits = (text: string): string =>
+  text.replace(/(\d) (?=%|°C|(?:µm|mm|m|km|kg|g|t|L|h|min|s|bar|rpm|Pa|RLU|days?|hours?|packs?|cups?|cans?)\b)/g, '$1\u00a0');
+
 /**
  * A live stage value as the info panel shows it, from its stages.json entry: times `scale`
  * (e.g. 100 to show a fraction as %), rounded to `decimals`, then the unit. Missing reads "—".

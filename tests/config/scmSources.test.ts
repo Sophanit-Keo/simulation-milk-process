@@ -12,7 +12,7 @@ const section = (from: string, to?: string): string => decisions.slice(decisions
 const named = (text: string): Set<string> =>
   new Set([...text.matchAll(/`([^`]+)`/g)].flatMap((match) => (match[1] ?? '').split(/[,\s/]+/).map((part) => part.trim())));
 
-const scmNames = named(section('\n## D34.'));
+const scmNames = named(section('\n## D34.', '\n## D39.'));
 const storeNames = named(section('\n## D37.', '\n## D38.'));
 
 describe('the scm block\'s sources (D34–D38)', () => {

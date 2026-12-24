@@ -1,0 +1,875 @@
+/*
+ * The QA walk's screen (phase 33, D40 and D41; src/ui/walk/), over the full view (full-view.css): where to go at the top
+ * left, the clock's bar in the middle, the tools at the top right, the map at the bottom left, the machine in reach at
+ * the bottom, the card on the right. It comes with the walk's own chunk, the first time the walk is asked for.
+ */
+.walk {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+  font-size: 14px;
+}
+.walk > * {
+  position: absolute;
+  margin: 0;
+  pointer-events: auto;
+}
+.walk-glass {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 var(--edge),
+    0 10px 30px rgba(0, 0, 0, 0.25);
+  color: var(--ink);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .walk-glass {
+    background: var(--surface);
+  }
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.walk kbd {
+  background: var(--bg);
+}
+
+/* What belongs to the view from above: its hint and legend, the buttons that led here, the picked stage's panel. The
+   clock's bar moves to the middle, without what the walk can do without. */
+.app[data-walk] :is(.overlay-hint, .overlay-legend, .view-tools, .overlay-tour),
+.app[data-walk] .panel,
+.app[data-walk] .bar .run {
+  display: none;
+}
+.app[data-walk] .bar {
+  left: 50%;
+  width: max-content;
+  max-width: none;
+  flex-wrap: nowrap;
+  transform: translateX(-50%);
+}
+.app[data-walk] .overlay-scenario {
+  right: 0;
+  left: 0;
+  max-width: min(420px, calc(100% - 20px));
+  margin-inline: auto;
+}
+.app[data-walk] .view:has(.walk[data-board='true']) .overlay-scenario {
+  display: none;
+}
+@media (max-width: 1500px) {
+  .app[data-walk] .bar > .btn {
+    display: none; /* "Next event" */
+  }
+}
+
+/* The left edge: where to go at its top, the small map at its foot. */
+.walk-side {
+  top: var(--full-top);
+  bottom: var(--full-bottom);
+  left: var(--full-left);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  width: 290px;
+  pointer-events: none;
+}
+
+/* where to go */
+.walk-aim {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px 12px 12px;
+  pointer-events: auto;
+}
+.walk-hall {
+  margin: 0;
+  overflow: hidden;
+  font: 600 12.5px/1.2 var(--font-label);
+  letter-spacing: 0.1em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.walk-goal-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.walk-arrow {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--accent);
+}
+.walk-arrow .icon {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  stroke-width: 1;
+}
+.walk-goal {
+  margin: 3px 0 0;
+  font: 700 18px/1.15 var(--font-label);
+  letter-spacing: 0.02em;
+  text-wrap: balance;
+}
+.walk-aim .eyebrow {
+  font-size: 12px;
+}
+/* As wide as "188 m", so the name does not move while the metres run down. */
+.walk-goal-m {
+  min-width: 6ch;
+  font: 500 14px/1.2 var(--font-data);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.walk-note {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--warn);
+  font-size: 13px;
+}
+.walk-progress {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+.walk-progress i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transition: width 250ms ease;
+}
+/* A button that names its key: the label, then the key at its end. */
+.walk .btn:has(> kbd) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.walk .btn > kbd {
+  flex: none;
+  font-size: 11.5px;
+}
+/* What to do next stands out, once on the screen. */
+.walk .walk-do {
+  border-color: var(--accent);
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)) var(--surface);
+}
+.walk .walk-do:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 24%, var(--surface));
+}
+
+/* the tools */
+.walk-tools {
+  top: var(--full-top);
+  right: var(--full-right);
+  display: flex;
+  gap: 6px;
+}
+.walk .btn.walk-tool {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 42px;
+  padding: 7px 6px 6px;
+}
+.walk .btn.walk-tool > kbd {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1;
+}
+.walk .btn.walk-tool:hover:not(:disabled),
+.walk .btn.walk-tool[aria-pressed='true'] {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)) color-mix(in srgb, var(--surface) 93%, transparent);
+}
+
+/* the maps */
+.walk-map {
+  width: 240px;
+  aspect-ratio: 60 / 41;
+  overflow: hidden; /* it gets smaller where the objective leaves it less room */
+}
+.plant-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.map-hall {
+  fill: color-mix(in srgb, var(--ink) 7%, transparent);
+  stroke: var(--muted);
+  stroke-width: 0.35;
+}
+.map-name {
+  fill: var(--muted);
+  font: 600 2.1px var(--font-label);
+  letter-spacing: 0.05px;
+}
+.map-machine {
+  fill: var(--muted);
+  opacity: 0.55;
+}
+.map-check > circle {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 0.4;
+}
+.map-check[data-verdict='ok'] > circle {
+  fill: var(--ok);
+  stroke: var(--ok);
+}
+.map-check[data-verdict='bad'] > circle {
+  fill: var(--bad);
+  stroke: var(--bad);
+}
+.map-check[data-verdict='wait'] > circle {
+  fill: var(--muted);
+  stroke: var(--muted);
+}
+.map-check > text {
+  fill: var(--ink);
+  font: 600 2px var(--font-data);
+  text-anchor: middle;
+}
+.map-check:not([data-verdict='open']) > text {
+  fill: var(--surface);
+}
+.map-goal-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.7;
+}
+.map-cone {
+  fill: var(--accent);
+  opacity: 0.2;
+}
+.map-arrow {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 0.35;
+}
+
+/* the machine in reach */
+.walk-prompt {
+  bottom: calc(var(--full-bottom) + 14px);
+  left: 50%;
+  max-width: min(520px, calc(100% - 540px));
+  padding: 11px 14px;
+  border-color: var(--accent);
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: left;
+  white-space: normal;
+  transform: translateX(-50%);
+}
+.walk .btn.walk-prompt:hover:not(:disabled) {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)) color-mix(in srgb, var(--surface) 93%, transparent);
+}
+
+/* the keys */
+.walk-hints {
+  right: var(--full-right);
+  bottom: var(--full-bottom);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.walk-hints > div {
+  display: grid;
+  grid-template-columns: 96px auto;
+  align-items: center;
+  gap: 10px;
+}
+.walk-hints dt {
+  display: flex;
+  justify-content: flex-end;
+  gap: 3px;
+}
+.walk-hints dd {
+  margin: 0;
+  color: var(--muted);
+}
+.walk[data-card='true'] .walk-hints {
+  right: calc(var(--full-right) + 374px);
+}
+/* The board lies over the plant and what is said about it. */
+.walk[data-board='true'] :is(.walk-aim, .walk-map, .walk-hints, .walk-stick) {
+  display: none;
+}
+
+/* the card */
+.walk-card {
+  top: calc(var(--full-top) + 66px);
+  right: var(--full-right);
+  display: flex;
+  flex-direction: column;
+  width: 364px;
+  max-height: calc(100% - var(--full-top) - var(--full-bottom) - 66px);
+  animation: walk-in 200ms ease-out;
+}
+@keyframes walk-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.walk-card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 14px 0 16px;
+}
+.walk-card h2,
+.walk-board h2 {
+  margin: 4px 0 0;
+  font: 700 22px/1.1 var(--font-label);
+  letter-spacing: 0.02em;
+  text-wrap: balance;
+}
+.walk-close {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin: -4px -4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  font: 400 22px/1 var(--font-ui);
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+.walk-close:hover {
+  color: var(--ink);
+}
+.walk-body {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-height: 0;
+  padding: 8px 16px 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.walk-body p {
+  margin: 0;
+}
+.walk-readings {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 2px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+}
+/* A reading comes in after the one above it, as they are taken. */
+.walk-reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 7px 0;
+  animation: walk-in 180ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.walk-reading + .walk-reading {
+  border-top: 1px solid var(--line);
+}
+.walk-reading dt {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.walk-reading .lamp {
+  width: 9px;
+  height: 9px;
+}
+.walk-reading dd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 210px;
+  margin: 0;
+  text-align: right;
+}
+.walk-value {
+  font: 500 14px/1.35 var(--font-data);
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+.walk-limit {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+.walk-why {
+  padding-left: 11px;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.walk-more summary {
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.walk-more h3 {
+  margin: 10px 0 2px;
+  font: 600 14px/1.3 var(--font-ui);
+}
+.walk-more p {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.walk-card > footer {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 16px 14px;
+  border-top: 1px solid var(--line);
+}
+.walk-done {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+.walk-tip {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.walk-decide {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.walk-card .walk-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* A button's line is as high as its letters; the padding keeps the tails of g, j and y in the box that cuts a long name. */
+.walk-card .btn > span {
+  margin-block: -3px;
+  padding-block: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* the board */
+.walk-board {
+  z-index: 2;
+  top: calc(var(--full-top) + 60px);
+  right: var(--full-right);
+  bottom: var(--full-bottom);
+  left: var(--full-left);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px 18px;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 13px 16px 14px;
+  background: color-mix(in srgb, var(--surface) 95%, transparent);
+  animation: walk-in 200ms ease-out;
+}
+.walk-board:focus {
+  outline: none;
+}
+.walk-board > header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.walk-board h2 {
+  margin: 0;
+}
+.walk-board > header p {
+  margin: 2px 0 0;
+}
+.walk-dist {
+  color: var(--muted);
+  font-size: 13px;
+}
+.walk-board .walk-buttons {
+  display: flex;
+  gap: 8px;
+}
+.walk-plan {
+  min-height: 0;
+}
+.walk-lists {
+  columns: 2;
+  column-gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.walk-line {
+  break-inside: avoid;
+  margin-bottom: 12px;
+}
+.walk-line ol {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.walk-row {
+  display: grid;
+  grid-template-columns: 2.2ch auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 1px 8px;
+  width: 100%;
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.walk-row:hover {
+  background: var(--accent-soft);
+}
+.walk-row[aria-current] {
+  border-color: var(--accent);
+}
+.walk-row .lamp {
+  width: 9px;
+  height: 9px;
+}
+.walk-no {
+  color: var(--muted);
+  font: 500 12px/1 var(--font-data);
+  text-align: right;
+}
+.walk-verdict {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.walk-row[data-verdict='bad'] .walk-verdict {
+  color: var(--ink);
+  font-weight: 600;
+}
+.walk-found {
+  grid-column: 3 / -1;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.walk-found:empty {
+  display: none;
+}
+
+/* The stick, for a thumb: only where there is no mouse to look round with. */
+.walk-stick {
+  display: none;
+  bottom: calc(var(--full-bottom) + 14px);
+  left: calc(var(--full-left) + 8px);
+  width: 124px;
+  height: 124px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  touch-action: none;
+}
+.walk-stick[data-run='true'] {
+  border-color: var(--accent);
+}
+.walk-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)) var(--surface);
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .walk-stick {
+    display: block;
+  }
+  /* The thumb's place is the lower left: the map goes under the objective. The keys are of no use. */
+  .walk-side {
+    bottom: calc(var(--full-bottom) + 148px);
+    justify-content: flex-start;
+  }
+  .walk-map {
+    width: 190px;
+  }
+  .walk .btn > kbd,
+  .walk-hints,
+  .walk .btn[data-testid='walk-hints-open'] {
+    display: none;
+  }
+  .walk .btn.walk-tool {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .walk .btn:not(.walk-tool, .walk-row) {
+    min-height: 44px;
+  }
+}
+
+/* A tablet or a small window: no room for the speeds between the objective and the tools; Pause stays. A scenario's banner
+   lies between the objective and the card, and where that is too narrow, where the card goes while none is open. */
+@media (max-width: 1269px) {
+  .app[data-walk] .bar .seg > .btn:not(.btn-pause) {
+    display: none;
+  }
+  .app[data-walk] .bar .btn-pause {
+    margin-right: 0;
+  }
+  .app[data-walk] .bar .btn-pause::after {
+    content: none;
+  }
+  .app[data-walk] .overlay-scenario {
+    right: calc(var(--full-right) + 372px);
+    left: calc(var(--full-left) + 298px);
+  }
+}
+@media (max-width: 1119px) {
+  .app[data-walk] .overlay-scenario {
+    right: var(--full-right);
+  }
+  .app[data-walk] .view:has(.walk[data-card='true']) .overlay-scenario {
+    display: none;
+  }
+}
+/* Narrower still, as a tablet held upright: the objective goes under the clock. */
+@media (max-width: 1000px) {
+  .app[data-walk] .bar {
+    left: var(--full-left);
+    transform: none;
+  }
+  .walk-side {
+    top: calc(var(--full-top) + 58px);
+  }
+  .walk[data-card='true'] .walk-hints {
+    display: none;
+  }
+  .walk-board {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    overflow-y: auto;
+  }
+  .walk-plan {
+    height: min(46vh, 90vw);
+  }
+  .walk-lists {
+    overflow: visible;
+  }
+}
+
+/* A phone, upright or on its side, or a window as small: the clock and Pause are all the bar has room for. */
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) {
+  .app[data-walk] .bar {
+    gap: 6px;
+    padding: 5px;
+    transform: none;
+  }
+  .app[data-walk] .bar > .menu-wrap,
+  .walk .btn[data-testid='walk-screen'],
+  .walk-map {
+    display: none;
+  }
+  .app[data-walk] .bar .clock {
+    min-width: 0;
+    padding: 8px 6px;
+    font-size: 12.5px;
+    letter-spacing: 0;
+  }
+  .walk-tools {
+    gap: 5px;
+  }
+  .walk-aim {
+    gap: 6px 10px;
+    padding: 8px 10px;
+  }
+  .walk-goal {
+    font-size: 16px;
+  }
+  .walk-aim:has(.walk-note:not([hidden])) .btn {
+    display: none; /* the note goes, and the button comes back, once they are led round what stands in the way */
+  }
+  .walk-board {
+    top: calc(var(--full-top) + 56px);
+    padding: 12px;
+  }
+  .walk-lists {
+    columns: 1;
+  }
+}
+/* Upright: the objective is a strip across the screen, the card a sheet from below. */
+@media (max-width: 720px) and (orientation: portrait), (max-width: 720px) and (min-height: 501px) {
+  .app[data-walk] .bar {
+    right: auto;
+    left: var(--full-left);
+  }
+  .app[data-walk] .overlay-scenario {
+    top: auto;
+    bottom: calc(var(--full-bottom) + 148px); /* over the stick and the machine in reach */
+    left: var(--full-left);
+  }
+  .walk-side {
+    right: var(--full-right);
+    width: auto;
+  }
+  .walk-aim {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .walk-hall,
+  .walk-note,
+  .walk-progress {
+    grid-column: 1 / -1;
+  }
+  .walk-prompt {
+    right: var(--full-right);
+    left: calc(var(--full-left) + 148px);
+    bottom: calc(var(--full-bottom) + 46px);
+    max-width: none;
+    transform: none;
+  }
+  .walk .btn.walk-prompt {
+    justify-content: center;
+  }
+  .walk-card {
+    top: auto;
+    left: var(--full-left);
+    bottom: var(--full-bottom);
+    width: auto;
+    max-height: 56%;
+  }
+  .walk[data-card='true'] .walk-stick {
+    display: none;
+  }
+}
+/* On its side: the objective and the card stand left and right, the round's list beside its map. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .app[data-walk] {
+    --bar: 212px; /* the clock and Pause, and the gap beside them */
+    --tools: 195px; /* four buttons, and the gap beside them */
+  }
+  .app[data-walk] .bar {
+    right: calc(var(--full-right) + var(--tools));
+    left: auto;
+  }
+  .app[data-walk] .overlay-scenario {
+    top: calc(var(--full-top) + 54px);
+    right: var(--full-right);
+    left: calc(var(--full-left) + 244px);
+  }
+  .app[data-walk] .view:has(.walk[data-card='true']) .overlay-scenario {
+    display: none;
+  }
+  .walk-side {
+    top: var(--full-top);
+    width: min(236px, calc(100% - var(--full-left) - var(--full-right) - var(--tools) - var(--bar)));
+  }
+  .walk-prompt {
+    max-width: 300px;
+  }
+  .walk-card {
+    top: calc(var(--full-top) + 54px);
+    width: min(340px, calc(100% - var(--full-left) - var(--full-right) - 244px));
+    max-height: calc(100% - var(--full-top) - var(--full-bottom) - 54px);
+  }
+  .walk-board {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .walk-plan {
+    height: auto;
+  }
+  .walk-lists {
+    overflow-y: auto;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .app[data-walk] {
+    --tools: 154px; /* three: the keys are of no use */
+  }
+}
+/* The smallest phones: of the bar only Pause. */
+@media (max-width: 350px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .app[data-walk] {
+    --bar: 102px;
+  }
+  .app[data-walk] .bar .clock {
+    display: none;
+  }
+}
+/* So small a window with a keyboard: the machine in reach is named beside the list of keys, upright above it, and a
+   scenario's banner comes once the list has gone. */
+@media (max-width: 720px) and (pointer: fine), (max-height: 500px) and (orientation: landscape) and (pointer: fine) {
+  .walk:has(.walk-hints:not([hidden])) .walk-prompt {
+    right: calc(var(--full-right) + 252px);
+    left: var(--full-left);
+    width: fit-content;
+    margin-inline: auto;
+    transform: none;
+  }
+  .app[data-walk] .view:has(.walk-hints:not([hidden])) .overlay-scenario {
+    display: none;
+  }
+}
+@media (max-width: 720px) and (orientation: portrait) and (pointer: fine) {
+  .walk:has(.walk-hints:not([hidden])) .walk-prompt {
+    right: var(--full-right);
+    bottom: calc(var(--full-bottom) + 293px);
+  }
+}

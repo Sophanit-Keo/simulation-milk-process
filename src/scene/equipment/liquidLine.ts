@@ -30,6 +30,7 @@ import {
   vapourFrac,
   type TankId,
 } from './liquid/visuals';
+import { standsStill } from './still';
 import type { Equipment, EquipmentContext, EquipmentFactory } from './types';
 
 // Grey-box motion. It shows what runs, so it stays on under prefers-reduced-motion, but it is slower
@@ -317,7 +318,7 @@ function plateHeatExchanger(kit: Kit): Equipment {
   for (const xM of [-30.2, -27.6]) b.part('box', 'paint', [xM, 1.15, -14], [0.26, 2.1, 1.15], { castShadow: true }); // frame and pressure plate
   for (const zM of [-14.45, -13.55]) b.part('box', 'steelDark', [-28.9, 2.25, zM], [3.0, 0.1, 0.1]); // carrying bars
   const plates = Array.from({ length: 18 }, (_, i) => ({ atM: [-29.95 + i * 0.122, 1.1, -14] as PointM, sizeM: [0.055, 1.75, 0.95] as const }));
-  const plateMesh = b.instanced('plates', 'box', 'steel', plates, true);
+  const plateMesh = standsStill(b.instanced('plates', 'box', 'steel', plates, true));
   // The plates glow with the milk's heat. They get their own copy of the steel, which takes the shared
   // steel's themed colour each frame and adds the glow: still one draw call for the whole pack.
   const steel = kit.material('steel');

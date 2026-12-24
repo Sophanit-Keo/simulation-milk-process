@@ -49,8 +49,11 @@ const W = -Math.PI / 2;
 
 export type DoorId = 'warm' | 'chillerIn' | 'chillerOut' | 'cold';
 export const DOOR_IDS: readonly DoorId[] = ['warm', 'chillerIn', 'chillerOut', 'cold'];
-/** A rapid door: seconds to roll up or down; it opens for a stacker within NEAR_M, and stays up within HOLD_M. */
-export const DOOR = { openS: 1.2, nearM: 3, holdM: 1.4 } as const;
+/**
+ * A rapid door: seconds to roll up or down; it opens for a stacker within NEAR_M, and stays up within HOLD_M. For someone on
+ * foot (the QA walk, D40) it opens from ON_FOOT_M: far enough that one who runs at it at 3.8 m/s finds it above their head.
+ */
+export const DOOR = { openS: 1.2, nearM: 3, holdM: 1.4, onFootM: 3.5 } as const;
 
 const chillerZM = (at.BLAST_CHILLER.zMinM + at.BLAST_CHILLER.zMaxM) / 2;
 /** Each door's middle on the floor, and whether its opening lies along x (the cold room's) or along z. */
@@ -222,6 +225,8 @@ export interface Stackers {
   readonly unseen: number;
   /** Moves the trucks on with the sim's pallets: once a frame. */
   advance(snapshot: Snapshot, realDtS: number): void;
+  /** Who is on foot in the wing (Equipment.openFor): the doors open for them as well, whether the sim's clock runs or not. */
+  openFor(points: readonly { readonly xM: number; readonly zM: number }[]): void;
   /**
    * Pallets to add to what each room shows: a pallet the sim already counts in its new room stands where it was until
    * its stacker lifts it, and shows in the new room once it is set down.
@@ -265,6 +270,7 @@ export function createStackers(line: LineView = { rider: null }): Stackers {
   let lastTimeS = -Infinity;
   let last: Snapshot | null = null;
   let unseen = 0;
+  let onFoot: readonly { readonly xM: number; readonly zM: number }[] = [];
   const adjustment = { staging: 0, warmRoom: 0, chiller: 0, coldRoom: 0 };
 
   function reset(): void {
@@ -445,11 +451,13 @@ export function createStackers(line: LineView = { rider: null }): Stackers {
     }
   }
 
-  /** Each door rolls up for a stacker near it on a trip through it, and down behind it. */
-  function moveDoors(dtS: number): void {
+  /** Each door rolls up for a stacker near it on a trip through it or for someone on foot, and down behind them. */
+  function moveDoors(dtS: number, realDtS: number): void {
     for (const id of DOOR_IDS) {
       const door = DOOR_AT[id];
-      let wanted = false;
+      let walkedTo = false;
+      for (const at_ of onFoot) if (Math.hypot(at_.xM - door.xM, at_.zM - door.zM) <= DOOR.onFootM) walkedTo = true;
+      let wanted = walkedTo;
       for (const truck of trucks) {
         const i = (truck.id - 1) as 0 | 1;
         if (stepAt[i] >= plans[i].length) continue;
@@ -460,7 +468,8 @@ export function createStackers(line: LineView = { rider: null }): Stackers {
         const inIt = awayM <= DOOR.holdM && (doorsNow.pick === id || doorsNow.drop === id);
         if ((toIt && awayM <= DOOR.nearM) || inIt) wanted = true;
       }
-      const stepFrac = dtS / DOOR.openS;
+      // They walk in real time, the trucks by the sim's clock.
+      const stepFrac = (walkedTo ? realDtS : dtS) / DOOR.openS;
       doors[id] = wanted ? Math.min(1, doors[id] + stepFrac) : Math.max(0, doors[id] - stepFrac);
     }
   }
@@ -497,7 +506,10 @@ export function createStackers(line: LineView = { rider: null }): Stackers {
       return unseen;
     },
     advance(snapshot, realDtS) {
-      if (snapshot === last) return;
+      if (snapshot === last) {
+        if (onFoot.length > 0) moveDoors(0, realDtS);
+        return;
+      }
       last = snapshot;
       // The clock went back (a restart): everything stands where it began.
       if (snapshot.timeS < lastTimeS - 1) reset();
@@ -510,11 +522,14 @@ export function createStackers(line: LineView = { rider: null }): Stackers {
           run(truck, dtS);
           if (truck.job !== 'parked') truck.workS += dtS;
         }
-        moveDoors(dtS);
       }
+      if (dtS > 0 || onFoot.length > 0) moveDoors(dtS, realDtS);
       const placeOf = new Map<number, YogurtPalletPlace>();
       for (const pallet of pallets) placeOf.set(pallet.id, pallet.place);
       countAdjustment(placeOf);
+    },
+    openFor(points) {
+      onFoot = points;
     },
     adjust: () => adjustment,
     state() {

@@ -60,4 +60,28 @@ describe('quarantine blocks', () => {
     expect(blocks.state().investigated).toBe(0);
     expect(lampHex(blocks, 54)).toBe('c63a2b');
   });
+
+  it('have lamps the size of a signal lamp beside the QA inspector, and the overview’s own again when the walk is over', () => {
+    const blocks = make();
+    const held = [batch(12, 'hold'), batch(54, 'filling', 20)];
+    blocks.update(held);
+    const lamp = (id: number): { radiusM: number; yM: number } => {
+      const matrix = new THREE.Matrix4();
+      blocks.lamps.getMatrixAt(blockPlaceOf(id), matrix);
+      return { radiusM: matrix.getMaxScaleOnAxis(), yM: new THREE.Vector3().setFromMatrixPosition(matrix).y };
+    };
+    const fromOverview = [12, 54].map(lamp);
+    blocks.atEyeLevel(true);
+    for (const [i, id] of [12, 54].entries()) {
+      expect(lamp(id).radiusM).toBeLessThan(0.1);
+      expect(lamp(id).radiusM).toBeLessThan(fromOverview[i].radiusM / 2);
+      expect(lamp(id).yM, 'nearer to the pallets').toBeLessThan(fromOverview[i].yM);
+    }
+    // A batch that comes in during the walk gets one of that size too, and an empty place none.
+    blocks.update([...held, batch(13, 'hold')]);
+    expect(lamp(13).radiusM).toBeCloseTo(lamp(12).radiusM, 9);
+    expect(lamp(14).radiusM).toBeLessThan(0.001);
+    blocks.atEyeLevel(false);
+    expect([12, 54].map(lamp)).toEqual(fromOverview);
+  });
 });

@@ -473,6 +473,19 @@ Measured on 23 December 2026 the same way as phase 29, with no console errors. `
 - **The new stops:** 282 (17), 280 (18), 228 (19), 140 (20), 132 (21) and 156 (22). The first three look north over the whole plant, so they draw the most.
 - **Not measured:** the frame rate on a real GPU.
 
+### Phase 33: the QA walk
+
+Measured on 24 December 2026 the same way as phase 32, with no console errors.
+
+- **The overview:** **350** draw calls and **561,270** triangles (556,410 before). The 4,860 more are the bends of the pipe bridges over the walkways. Nothing of the walk is in the scene until it begins, and no file of it is downloaded.
+- **On the walk,** at 1440 × 900, beside 22 machines with at least one at each stage, looking north, east, south and west from each: **37 to 262** draw calls and at most **513,288** triangles. At eye level most of the plant is behind the camera or beyond the halls' far walls, so the walk draws less than the overview.
+- **What the walk adds to the scene:** the inspector is one skinned mesh of 7,694 triangles on 25 bones, one call and its shadow; a sample in the hand is one; the building two, without shadows; the marks on the floor at most three.
+- **Shadows** cover 30 m round the inspector in place of the whole plant, with the same map, so a person's shadow has an edge. No new light.
+- **What loads with the first walk:** two chunks, 53.4 kB (22.5 kB gzipped) for the 3D side and 71.6 kB (25.8 kB) for the screen, styles included.
+- **The walk's own work on the CPU,** from a profile in the same headless Chromium (a sample every 0.2 ms, 1440 × 900): about 0.2 s once, as the first walk begins, of which 0.09 s reads what stands where out of the meshes; then about 0.5 ms a frame for the inspector, the camera and the screen, and 1 to 2 ms twice a second for what moves.
+- **The way to the next check** is worked out when the check changes, and anew when they leave it: every few seconds for someone who wanders about. In Node on the same machine that takes about 15 ms to a machine in the same hall, 30 ms to the next line, and 0.1 to 0.2 s from the reception to the cold room, the farthest there is.
+- **Not measured:** the frame rate on a real GPU, and on a phone.
+
 ## To do on a real GPU
 
 G1 asks for 60 fps on the grey-box plant on a mid-range laptop. Only the developer can sign that, on real hardware:

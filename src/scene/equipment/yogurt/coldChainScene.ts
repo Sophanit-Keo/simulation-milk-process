@@ -117,6 +117,8 @@ export interface Dispatch {
     state(): Readonly<Record<string, number | string | boolean>>;
     /** Pallets to add to what each room shows, while a stacker has yet to lift one or to set it down. */
     adjust(): Readonly<Record<'staging' | 'warmRoom' | 'chiller' | 'coldRoom', number>>;
+    /** Someone on foot: the rooms' rapid doors open for them too. */
+    openFor: NonNullable<Equipment['openFor']>;
   };
 }
 
@@ -242,6 +244,7 @@ export function coldChainTokens(kit: Kit, shared: readonly SharedBoxes[] = [], d
       place(snapshot);
       dispatch.yard?.advance(snapshot, realDtS);
     },
+    openFor: (points) => dispatch.transfers?.openFor(points),
     // `reefers` is the yard's: the reefers the 3D view shows, on the yard or at a door.
     debugState: () => ({ ...state, reefers: 0, ...(dispatch.yard?.state() ?? {}), ...(dispatch.transfers?.state() ?? {}) }),
     dispose() {

@@ -51,13 +51,15 @@ export interface PickerOptions {
   canvas: HTMLCanvasElement;
   camera: THREE.Camera;
   targets: readonly PickTarget[];
+  /** Optional: gets a click before it picks a machine, in normalised device coordinates; true if it took it (the QA walk). */
+  takeClick?(ndc: THREE.Vector2): boolean;
   /** A click landed on a machine; batchId is the batch when it landed on a quarantine block, else null. */
   onPick(stage: StageId, batchId: number | null): void;
   /** The viewer started to orbit, pan or zoom. */
   onTakeCamera(): void;
 }
 
-export function createPicker({ canvas, camera, targets, onPick, onTakeCamera }: PickerOptions): Picker {
+export function createPicker({ canvas, camera, targets, takeClick, onPick, onTakeCamera }: PickerOptions): Picker {
   const targetOf = new Map<THREE.Object3D, PickTarget>(targets.map((target) => [target.object, target]));
   const roots = targets.map(({ object }) => object);
   const raycaster = new THREE.Raycaster();
@@ -137,6 +139,8 @@ export function createPicker({ canvas, camera, targets, onPick, onTakeCamera }: 
     hover = { x: event.clientX, y: event.clientY };
     hoverDirty = true;
     if (!clicked) return;
+    const point = toNdc(event.clientX, event.clientY);
+    if (point && takeClick?.(ndc.set(...point))) return;
     const pick = pickAt(event.clientX, event.clientY);
     if (pick) onPick(pick.stage, pick.batchId);
   };

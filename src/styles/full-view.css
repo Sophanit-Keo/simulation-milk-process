@@ -1,0 +1,203 @@
+/*
+ * The buttons over the 3D view and the full view (phase 33, D40; src/ui/viewTools.ts, fullView.ts). In the full view the
+ * 3D view takes the whole window: the clock's bar floats over it, the picked stage's panel too, and the rail, the event
+ * log and the KPI strip are put away. The QA walk (walk.css) always runs in it, with a screen of its own.
+ */
+.view-tools {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: calc(100% - 20px);
+}
+.view-tool {
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+}
+/* The tint lies over the glass: alone it would let the plant through behind the label. */
+.view-tool:hover:not(:disabled),
+.view-tool[aria-pressed='true'] {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)) color-mix(in srgb, var(--surface) 93%, transparent);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .view-tool {
+    background: var(--surface);
+  }
+}
+.view-note {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--bad);
+  font-size: 13px;
+}
+
+/* The walk is on its way in: said once it takes longer than a moment. */
+.view .view-wait {
+  bottom: auto;
+  z-index: 4;
+  color: var(--ink);
+  animation: view-wait 200ms 250ms both;
+}
+@keyframes view-wait {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The scenario's banner and the tour's caption share the view's top edge with the buttons: beside them where the view
+   has the width, else a row lower. The hint for the mouse goes where it would lie under the legend. (Two classes each:
+   app.css, which places them first, comes after this file.) */
+.view {
+  container: view / inline-size;
+}
+.view .overlay-scenario {
+  max-width: min(460px, calc(100% - 262px));
+}
+@container view (max-width: 650px) {
+  .view .overlay-scenario {
+    top: 54px;
+    max-width: calc(100% - 20px);
+  }
+  .view .overlay-hint {
+    display: none;
+  }
+}
+@container view (max-width: 1120px) {
+  .view .overlay-tour {
+    top: 54px;
+  }
+}
+
+/* the full view (--bar-high: fullView.ts) */
+.app[data-full] {
+  --full-top: max(10px, env(safe-area-inset-top));
+  --full-right: max(10px, env(safe-area-inset-right));
+  --full-bottom: max(10px, env(safe-area-inset-bottom));
+  --full-left: max(10px, env(safe-area-inset-left));
+  --under-bar: calc(var(--full-top) + var(--bar-high, 50px) + 10px);
+  --tools-top: var(--full-top);
+  --notes-top: var(--under-bar);
+  position: fixed;
+  inset: 0;
+  display: block;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.app[data-full] :is(.rail, .log-card, .kpis, .brand) {
+  display: none;
+}
+.app[data-full] .view {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+.app[data-full] :is(.bar, .panel) {
+  position: absolute;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 var(--edge),
+    0 10px 30px rgba(0, 0, 0, 0.25);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app[data-full] :is(.bar, .panel) {
+    background: var(--surface);
+  }
+}
+.app[data-full] .bar {
+  z-index: 6;
+  top: var(--full-top);
+  left: var(--full-left);
+  max-width: calc(100% - 300px);
+  padding: 7px 8px;
+  gap: 8px 10px;
+}
+/* The picked stage's panel, on the right under the buttons; with none picked there is nothing to say. */
+.app[data-full] .panel {
+  z-index: 4;
+  top: calc(var(--tools-top) + 44px);
+  right: var(--full-right);
+  width: min(320px, calc(100% - 20px));
+  max-height: calc(100% - var(--tools-top) - 44px - 56px);
+}
+.app[data-full] .panel:has(> .how:not([hidden])) {
+  display: none;
+}
+.app[data-full] .view-tools {
+  top: var(--tools-top);
+  right: var(--full-right);
+}
+.app[data-full] .overlay-scenario {
+  top: var(--notes-top);
+  left: var(--full-left);
+  max-width: min(460px, calc(100% - 360px));
+}
+.app[data-full] .overlay-tour {
+  top: var(--notes-top);
+}
+
+/* The tour's caption goes to the left, beside the panel. */
+@media (max-width: 1260px) {
+  .app[data-full] .overlay-tour {
+    left: var(--full-left);
+    width: min(560px, calc(100% - 360px));
+    transform: none;
+  }
+}
+@media (max-width: 1150px) {
+  .app[data-full] .bar .run {
+    display: none;
+  }
+}
+/* No room for the bar beside the buttons: they go under it. */
+@media (max-width: 1040px) {
+  .app[data-full] {
+    --tools-top: var(--under-bar);
+  }
+  .app[data-full] .bar {
+    max-width: calc(100% - var(--full-left) - var(--full-right));
+  }
+}
+/* A phone: the bar in two rows, the scenario's banner under the buttons, the panel a sheet from below. */
+@media (max-width: 720px) {
+  .app[data-full] {
+    --notes-top: calc(var(--tools-top) + 44px);
+  }
+  .app[data-full] .bar > .btn {
+    display: none; /* "Next event" */
+  }
+  .app[data-full] .bar > .seg {
+    order: 1;
+  }
+  .app[data-full] .panel {
+    top: auto;
+    left: var(--full-left);
+    bottom: var(--full-bottom);
+    width: auto;
+    max-height: 46%;
+  }
+  .app[data-full] :is(.overlay-scenario, .overlay-tour) {
+    width: auto;
+    max-width: calc(100% - 20px);
+  }
+  /* One at a time: the tour's caption, else the picked stage's panel, else the banner. */
+  .app[data-full]:has(.overlay-tour:not([hidden])) .panel,
+  .app[data-full]:not([data-walk]):has(.panel > .how[hidden]) :is(.overlay-scenario, .overlay-legend) {
+    display: none;
+  }
+}
