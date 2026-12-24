@@ -118,6 +118,8 @@ const told = (label: string, value: string): CheckReading => ({ label, value, li
 const waits = (label: string, value: string, limit = ''): CheckReading => ({ label, value, limit, verdict: 'wait' });
 /** Something that is as it should be, or is not. */
 const holds = (label: string, value: string, limit: string, ok: boolean): CheckReading => ({ label, value, limit, verdict: ok ? 'ok' : 'bad' });
+/** The limit of what is counted or listed though there should be nothing to count. */
+const SHOULD_BE_NONE = 'should be none';
 
 const C0: Scale = { unit: '°C', decimals: 0 };
 const C1: Scale = { unit: '°C', decimals: 1 };
@@ -147,7 +149,7 @@ export function meanFillG(histogram: { fromG: number; binG: number; counts: read
 /** The average against the weight on the label; over too few it says how many there are. */
 function averageWeight(fill: { meanG: number; cups: number } | null, declaredG: number, what: string): CheckReading {
   const label = 'Average of the batch';
-  if (!fill || fill.cups < QA.fillsJudgedFrom) return waits(label, `${counted(fill?.cups ?? 0, what)} so far`, limitText({ min: declaredG }, G1));
+  if (!fill || fill.cups < QA.fillsJudgedFrom) return waits(label, `${counted(fill?.cups ?? 0, what)} filled`, limitText({ min: declaredG }, G1));
   return measured(label, fill.meanG, G1, { min: declaredG });
 }
 
@@ -182,7 +184,7 @@ function sealRejects(snapshot: Snapshot, index: number, name: string): CheckRead
   if (!filler) return [waits(label, NO_VALUE, limitText(limits, scale))];
   const readings =
     filler.packsMade < QA.packsJudgedFrom
-      ? [waits(label, `${counted(filler.packsMade, 'pack')} so far`, limitText(limits, scale))]
+      ? [waits(label, `${counted(filler.packsMade, 'pack')} made`, limitText(limits, scale))]
       : [measured(label, (100 * filler.packsRejected) / filler.packsMade, scale, limits)];
   if (filler.state !== 'running') readings.push(waits(`Filler ${name}`, fillerText(filler).text));
   return readings;
@@ -280,7 +282,7 @@ function coldRoom(snapshot: Snapshot): CheckReading[] {
   const held = chain?.coldRoom.excursion?.palletsHeld ?? 0;
   return [
     measured('Air in the room', chain?.coldRoom.tempC, C1, { min: Y.coldChain.roomMinC, max: Y.coldChain.roomMaxC }),
-    chain ? holds('Held after a warm spell', held > 0 ? counted(held, 'pallet') : 'None', 'none', held === 0) : waits('Held after a warm spell', NO_VALUE, 'none'),
+    chain ? holds('Held after a warm spell', held > 0 ? counted(held, 'pallet') : 'None', SHOULD_BE_NONE, held === 0) : waits('Held after a warm spell', NO_VALUE, SHOULD_BE_NONE),
     told('Next release', releaseText(chain, snapshot.timeS).text),
   ];
 }
@@ -388,7 +390,7 @@ export const CHECKS: readonly Check[] = [
     title: 'Preheating',
     todo: 'Read the thermometer where the milk leaves the plates.',
     sample: null,
-    why: 'The milk must reach the steam at about 80 °C: cooler, the steam has more to do, and more water has to boil off again behind it. More than half of that heat comes back from the plant\'s own hot streams.',
+    why: 'The milk must reach the steam at about 80 °C: cooler, the steam has more to do, and more water has to boil off again after it. More than half of that heat comes back from the plant\'s own hot streams.',
     read: (snapshot) => {
       const { preheatTempC } = PLANT.preheating;
       return ofMilkInUht(snapshot, [
@@ -402,7 +404,7 @@ export const CHECKS: readonly Check[] = [
     stage: 3,
     machine: 'homogenizer',
     title: 'Fat globules',
-    todo: 'Take a sample behind the homogenizer and measure its fat globules under the microscope.',
+    todo: 'Take a sample after the homogenizer and measure its fat globules under the microscope.',
     sample: 'bottle',
     why: 'Fat floats. Pressed through a narrow gap, its globules break from 3.5 µm to under 1 µm, too small to rise, so no cream layer forms in a pack that stands for months.',
     read: (snapshot) =>
@@ -502,7 +504,7 @@ export const CHECKS: readonly Check[] = [
         next
           ? holds('Next to go', `Batch ${next.id} · in ${formatLongDuration(next.releaseAtS - snapshot.timeS)}`, limit, early.length === 0)
           : waits('Next to go', 'None on hold', limit),
-        holds('Under investigation', flagged.length > 0 ? flagged.map((batch) => `Batch ${batch.id}: ${investigationText(batch)}`).join(' · ') : 'None', 'none', flagged.length === 0),
+        holds('Under investigation', flagged.length > 0 ? flagged.map((batch) => `Batch ${batch.id}: ${investigationText(batch)}`).join(' · ') : 'None', SHOULD_BE_NONE, flagged.length === 0),
         told('Waiting here', counted(batches.filter((batch) => batch.status === 'hold').length, 'batch', 'batches')),
       ];
     },
@@ -524,7 +526,7 @@ export const CHECKS: readonly Check[] = [
         !next || next.qaResult === 'pending'
           ? waits('Its packs', next ? `${formatLongDuration(next.releaseAtS - snapshot.timeS)} more to stand` : NO_VALUE, result)
           : holds('Its packs', next.qaResult === 'pass' ? 'Passed by you' : 'Failed', result, next.qaResult === 'pass'),
-        holds('Blocked for a spoiled pack', blocked.length > 0 ? blocked.map((batch) => `Batch ${batch.id}`).join(', ') : 'None', 'none', blocked.length === 0),
+        holds('Blocked for a spoiled pack', blocked.length > 0 ? blocked.map((batch) => `Batch ${batch.id}`).join(', ') : 'None', SHOULD_BE_NONE, blocked.length === 0),
       ];
     },
     decides: (snapshot) => {
@@ -656,7 +658,7 @@ export const CHECKS: readonly Check[] = [
     stage: 18,
     machine: 'scm-density-meter',
     title: 'Sugar ratio',
-    todo: 'Take a sample behind the evaporator and read the density meter.',
+    todo: 'Take a sample after the evaporator and read the density meter.',
     sample: 'bottle',
     why: 'Nothing sterilizes this milk in its can: its sugar keeps it. Of the sugar and the water together, at least 62.5% must be sugar, or germs can grow; over 64.5% the sugar itself turns to crystals.',
     read: sugarRatio,
@@ -666,7 +668,7 @@ export const CHECKS: readonly Check[] = [
     stage: 19,
     machine: 'scm-flash-cooler',
     title: 'Seeding',
-    todo: 'Read the thermometer behind the flash cooler and the dose of fine lactose.',
+    todo: 'Read the thermometer after the flash cooler and the dose of fine lactose.',
     sample: null,
     why: 'Cooled at once, the milk holds more lactose than it can keep dissolved. Each grain of the seed grows into one crystal: the more grains, the smaller every crystal stays.',
     read: seeding,

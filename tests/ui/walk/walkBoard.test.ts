@@ -7,7 +7,7 @@ import { foundText, roundText, walkText } from '../../../src/ui/walk/walkBoard';
 
 const ok: CheckReading = { label: 'Milk', value: '4.0 °C', limit: 'at most 6 °C', verdict: 'ok' };
 const bad: CheckReading = { label: 'Milk', value: '7.2 °C', limit: 'at most 6 °C', verdict: 'bad' };
-const wait: CheckReading = { label: 'Faulty seals', value: '254 packs so far', limit: 'at most 0.5 %', verdict: 'wait' };
+const wait: CheckReading = { label: 'Faulty seals', value: '254 packs made', limit: 'at most 0.5 %', verdict: 'wait' };
 
 describe('the round in one line', () => {
   it('says how many checks there are, then what they found', () => {
@@ -35,7 +35,7 @@ describe('what a check found', () => {
   it('is what was out of its limits with the limit, or what there was too little of', () => {
     expect(foundText({ found: [] })).toBe('');
     expect(foundText({ found: [bad] })).toBe('Milk 7.2 °C, at most 6 °C');
-    expect(foundText({ found: [wait] })).toBe('Faulty seals 254 packs so far');
+    expect(foundText({ found: [wait] })).toBe('Faulty seals 254 packs made');
     expect(foundText({ found: [bad, bad, bad] })).toBe('Milk 7.2 °C, at most 6 °C · 2 more');
   });
 });

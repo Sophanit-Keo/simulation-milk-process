@@ -482,7 +482,10 @@
   flex-direction: column;
   gap: 8px;
 }
+/* A button's line is as high as its letters; the padding keeps the tails of g, j and y in the box that cuts a long name. */
 .walk-card .btn > span {
+  margin-block: -3px;
+  padding-block: 3px;
   overflow: hidden;
   text-overflow: ellipsis;
 }

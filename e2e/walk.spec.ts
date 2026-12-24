@@ -357,23 +357,35 @@ const covered = (page: Page): Promise<string[]> =>
     return pairs;
   });
 
+/** Text on the walk's screen that its own box cuts: at the end, or the tails of its g, j and y. */
+const cutText = (page: Page): Promise<string[]> =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.walk :not(.visually-hidden, svg, svg *)')]
+      .filter((node) => getComputedStyle(node).overflowY !== 'visible' && [...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim()))
+      .filter((node) => node.clientHeight > 0 && (node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth))
+      .map((node) => node.textContent ?? ''),
+  );
+
 /** The walk's screen in each of its states: by a machine, with its card, written down. */
 async function expectNothingCovered(page: Page, size: string): Promise<void> {
   await placeSouthOf(page, 'homogenizer', 2.6);
   await expect(prompt(page)).toBeVisible({ timeout: 20_000 });
   expect(await covered(page), `${size}, by a machine`).toEqual([]);
+  expect(await cutText(page), `${size}, by a machine: text cut off`).toEqual([]);
   await prompt(page).click();
   await expect(card(page)).toBeVisible();
   await card(page).evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((one) => one.finished)));
   expect(await covered(page), `${size}, with a card`).toEqual([]);
+  expect(await cutText(page), `${size}, with a card: text cut off`).toEqual([]);
   await page.getByTestId('walk-record').click();
   await expect(page.getByTestId('walk-done')).toBeVisible();
   expect(await covered(page), `${size}, written down`).toEqual([]);
+  expect(await cutText(page), `${size}, written down: text cut off`).toEqual([]);
   await page.getByTestId('walk-card-close').click();
   await expect(card(page)).toBeHidden();
 }
 
-test('nothing on the walk’s screen covers anything else, in either theme, on a desk’s window or a small one', async ({ page }) => {
+test('nothing on the walk’s screen covers anything else or cuts its text, in either theme, on a desk’s window or a small one', async ({ page }) => {
   test.setTimeout(WALK_TIMEOUT_MS);
   await page.goto('/?debug');
   await waitForClock(page);
@@ -390,7 +402,7 @@ test('nothing on the walk’s screen covers anything else, in either theme, on a
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('a thumb on the stick walks while the other turns the view, a tap opens the card, and nothing is covered', async ({ page }) => {
+  test('a thumb on the stick walks while the other turns the view, a tap opens the card, and nothing is covered or cut', async ({ page }) => {
     test.setTimeout(WALK_TIMEOUT_MS);
     await enter(page);
     await expect(page.getByTestId('walk-hints'), 'no keys to tell of').toBeHidden();

@@ -1,7 +1,7 @@
 // The QA round's checks (phase 33, D41) against the live sim: a plant that runs as it should fails none of them over a
 // day, every fault scenario and every set point moved out of its limits fails the checks it should and no other.
 import { describe, expect, it } from 'vitest';
-import { hToS, STAGE_IDS, type Command, type ScenarioId, type Sim, type Snapshot } from '../../../src/contracts';
+import { hToS, STAGE_IDS, type Command, type ScenarioId, type ScenarioVariant, type Sim, type Snapshot } from '../../../src/contracts';
 import { createSim } from '../../../src/sim';
 import { CHECKS, checkAt, checkOf, checksOfStage, limitText, meanFillG, verdictOf, type CheckReading, type Verdict } from '../../../src/ui/walk/checks';
 import { copyConfig, plantConfig } from '../../helpers/plantConfig';
@@ -125,7 +125,7 @@ describe('a plant that runs as it should', () => {
   it('is read before it has made anything, too: what cannot be judged yet says so', () => {
     const snapshot = createSim(copyConfig()).snapshot();
     for (const id of ['pack-seal', 'pallet-label', 'cup-weight', 'can-weight']) expect(verdictOf(read(id, snapshot)), id).toBe('wait');
-    expect(read('pack-seal', snapshot)[0]).toMatchObject({ value: '0 packs so far', limit: 'at most 0.5 %' });
+    expect(read('pack-seal', snapshot)[0]).toMatchObject({ value: '0 packs made', limit: 'at most 0.5 %' });
     for (const id of ['raw-milk', 'uht', 'sterile-air', 'fefo', 'ferment', 'sugar-ratio', 'can-seam']) expect(verdictOf(read(id, snapshot)), id).toBe('ok');
   });
 
@@ -155,6 +155,17 @@ describe('a fault', () => {
     run(sim, after);
     sim.dispatch({ type: 'triggerScenario', id });
     expect(failing(sim, hours)).toEqual(checks);
+  });
+
+  it.each<[ScenarioId, ScenarioVariant | undefined]>([
+    ['fillerBreakdown', undefined],
+    ['demandSpikeOrLateTruck', 'demandSpike'],
+    ['demandSpikeOrLateTruck', 'lateTrucks'],
+  ])('%s (%s) spoils no product, and fails no check in the day after it', (id, variant) => {
+    const sim = start({ type: 'triggerScenario', id, variant });
+    const failed = failing(sim, 24);
+    expect(sim.snapshot().scenarios.runs.map((one) => one.id)).toEqual([id]); // it did strike
+    expect(failed).toEqual([]);
   });
 
   it('that has the UHT plant cleaned leaves its milk unjudged until some runs again', () => {
@@ -210,7 +221,7 @@ describe('what each check tells apart', () => {
   it('judges a batch\'s average only once there are enough cups in it', () => {
     const snapshot = structuredClone(createSim(copyConfig()).snapshot());
     snapshot.yogurt.p8.fillHistogram = { fromG: 120, binG: 1, counts: [0, 0, 0, qa.fillsJudgedFrom - 1] };
-    expect(reading('cup-weight', 'Average of the batch', snapshot)).toMatchObject({ value: '99 cups so far', verdict: 'wait' });
+    expect(reading('cup-weight', 'Average of the batch', snapshot)).toMatchObject({ value: '99 cups filled', verdict: 'wait' });
     snapshot.yogurt.p8.fillHistogram.counts[3] = qa.fillsJudgedFrom;
     expect(reading('cup-weight', 'Average of the batch', snapshot)).toMatchObject({ value: '123.5 g', limit: 'at least 125 g', verdict: 'bad' });
   });
