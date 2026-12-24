@@ -208,3 +208,20 @@ describe('truck apron', () => {
     }
   });
 });
+
+describe('the overview', () => {
+  it.each([
+    [390, 844],
+    [360, 800],
+    [820, 1180],
+  ])('has every zone across the full view of a phone or a tablet held upright, %i × %i', (widthPx, heightPx) => {
+    const camera = overviewCamera(widthPx, heightPx);
+    for (const { id, rect } of ZONES) {
+      for (const xM of [rect.xMinM, rect.xMaxM]) {
+        const { x } = toPx(camera, [xM, 0, rect.zMaxM], { widthPx, heightPx }); // the near edge, the wider one in view
+        expect(x, `${id}, x ${xM} m`).toBeGreaterThan(0);
+        expect(x, `${id}, x ${xM} m`).toBeLessThan(widthPx);
+      }
+    }
+  });
+});

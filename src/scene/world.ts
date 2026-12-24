@@ -25,7 +25,7 @@ const MAX_PIXEL_RATIO = 2;
 /** About 79°: the orbit stops short of the horizon, so the camera stays above the floor. */
 const MAX_POLAR_RAD = 1.38;
 const MIN_DISTANCE_M = 5;
-const MAX_DISTANCE_M = 320;
+const MAX_DISTANCE_M = 390;
 /** Used only when the host has no height of its own yet, so the view still shows. */
 const FALLBACK_ASPECT = 16 / 9;
 /**
