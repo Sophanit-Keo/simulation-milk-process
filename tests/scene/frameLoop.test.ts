@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { plantConfig } from '../helpers/plantConfig';
 
 // src/main.ts's frame loop (plan 07, "Every frame"): the sim and the 3D view step by the frame time, which
-// counts no frame as longer than plant.json's maxFrameS, and the HUD updates 4 times a second of real time.
+// counts no frame as longer than plant.json's maxFrameS, and the HUD updates 4 times a second of real time; what it must do
+// every frame, the QA walk's keys, it does before the 3D view moves (phase 33).
 // main.ts runs at import, so it is imported with the 3D view and the HUD stubbed out, and its frames are
 // driven by hand.
 
 const mocks = vi.hoisted(() => ({
   world: { update: vi.fn(), render: vi.fn(), dispose: vi.fn() },
-  hud: { update: vi.fn() },
+  hud: { update: vi.fn(), frame: vi.fn() },
 }));
 vi.mock('../../src/scene/world', () => ({ createWorld: () => mocks.world }));
 vi.mock('../../src/ui/hud', () => ({ createHud: () => mocks.hud }));
@@ -24,6 +25,7 @@ beforeEach(async () => {
   nextFrame = null;
   mocks.world.update.mockClear();
   mocks.hud.update.mockClear();
+  mocks.hud.frame.mockClear();
   vi.stubGlobal('document', { querySelector: () => ({}) });
   vi.stubGlobal('location', { search: '' });
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
@@ -67,5 +69,13 @@ describe('the frame loop', () => {
     runFrames(9, 300);
     expect(worldStepsS()).toEqual(Array(9).fill(MAX_FRAME_S));
     expect(mocks.hud.update, 'one HUD update per frame').toHaveBeenCalledTimes(9);
+  });
+
+  it('gives the HUD its turn every frame, before the view moves: a key pressed now moves the inspector now', () => {
+    runFrames(5, 1_000 / 60);
+    const { frame } = mocks.hud;
+    const { update } = mocks.world;
+    expect(frame).toHaveBeenCalledTimes(5);
+    update.mock.invocationCallOrder.forEach((order, i) => expect(frame.mock.invocationCallOrder[i]).toBeLessThan(order));
   });
 });

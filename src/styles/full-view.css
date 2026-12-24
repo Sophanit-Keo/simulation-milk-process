@@ -1,0 +1,159 @@
+/*
+ * The buttons over the 3D view and the full view (phase 33, D40; src/ui/viewTools.ts, fullView.ts). In the full view the
+ * 3D view takes the whole window: the clock's bar floats over it, the picked stage's panel too, and the rail, the event
+ * log and the KPI strip are put away. The QA walk (walk.css) always runs in it, with a screen of its own.
+ */
+.view-tools {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: calc(100% - 20px);
+}
+.view-tool {
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+}
+/* The tint lies over the glass: alone it would let the plant through behind the label. */
+.view-tool:hover:not(:disabled),
+.view-tool[aria-pressed='true'] {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)) color-mix(in srgb, var(--surface) 92%, transparent);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .view-tool {
+    background: var(--surface);
+  }
+}
+.view-note {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--bad);
+  font-size: 13px;
+}
+
+/* The scenario's banner and the tour's caption share the view's top edge with the buttons: beside them where the view
+   has the width, else a row lower. (Two classes each: app.css, which places them first, comes after this file.) */
+.view {
+  container: view / inline-size;
+}
+.view .overlay-scenario {
+  max-width: min(460px, calc(100% - 262px));
+}
+@container view (max-width: 640px) {
+  .view .overlay-scenario {
+    top: 54px;
+    max-width: calc(100% - 20px);
+  }
+}
+@container view (max-width: 1120px) {
+  .view .overlay-tour {
+    top: 54px;
+  }
+}
+
+/* the full view */
+.app[data-full] {
+  --full-top: max(10px, env(safe-area-inset-top));
+  --full-right: max(10px, env(safe-area-inset-right));
+  --full-bottom: max(10px, env(safe-area-inset-bottom));
+  --full-left: max(10px, env(safe-area-inset-left));
+  position: fixed;
+  inset: 0;
+  display: block;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.app[data-full] :is(.rail, .log-card, .kpis, .brand) {
+  display: none;
+}
+.app[data-full] .view {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+.app[data-full] :is(.bar, .panel) {
+  position: absolute;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 var(--edge),
+    0 10px 30px rgba(0, 0, 0, 0.25);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app[data-full] :is(.bar, .panel) {
+    background: var(--surface);
+  }
+}
+.app[data-full] .bar {
+  z-index: 6;
+  top: var(--full-top);
+  left: var(--full-left);
+  max-width: calc(100% - 300px);
+  padding: 7px 8px;
+  gap: 8px 10px;
+}
+/* The picked stage's panel, on the right under the buttons; with none picked there is nothing to say. */
+.app[data-full] .panel {
+  z-index: 4;
+  top: calc(var(--full-top) + 48px);
+  right: var(--full-right);
+  width: min(320px, calc(100% - 20px));
+  max-height: calc(100% - var(--full-top) - 48px - 56px);
+}
+.app[data-full] .panel:has(> .how:not([hidden])) {
+  display: none;
+}
+.app[data-full] .view-tools {
+  top: var(--full-top);
+  right: var(--full-right);
+}
+.app[data-full] .overlay-scenario {
+  top: calc(var(--full-top) + 62px);
+  left: var(--full-left);
+  max-width: min(460px, calc(100% - 360px));
+}
+.app[data-full] .overlay-tour {
+  top: calc(var(--full-top) + 62px);
+}
+
+@media (max-width: 1100px) {
+  .app[data-full] .bar .run {
+    display: none;
+  }
+}
+/* A phone: the bar across the top, the buttons under it, the panel a sheet from below. */
+@media (max-width: 720px) {
+  .app[data-full] .bar {
+    right: var(--full-right);
+    max-width: none;
+  }
+  .app[data-full] .view-tools {
+    top: calc(var(--full-top) + 104px);
+  }
+  .app[data-full] .panel {
+    top: auto;
+    left: var(--full-left);
+    bottom: var(--full-bottom);
+    width: auto;
+    max-height: 46%;
+  }
+  .app[data-full] :is(.overlay-scenario, .overlay-tour) {
+    top: calc(var(--full-top) + 148px);
+    max-width: calc(100% - 20px);
+  }
+}

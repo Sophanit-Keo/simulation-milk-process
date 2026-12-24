@@ -11,6 +11,7 @@ import {
   type Snapshot,
   type StageInfo,
   type ViewBus,
+  type WalkLink,
 } from '../contracts';
 import { createAbout } from './about';
 import { createBatchList } from './batchList';
@@ -33,6 +34,7 @@ import { createProcessFlow } from './processFlow';
 import { createTour, SCM_TOUR_STOP_S, YOGURT_TOUR_STOP_S, type Tour } from './tour';
 import { createTrendChart, TREND_CHARTS } from './trendChart';
 import { createTrendHistory } from './trends';
+import { createViewTools } from './viewTools';
 import { createYogurtBatchList } from './yogurtBatchList';
 
 export interface HudOptions {
@@ -46,6 +48,8 @@ export interface HudOptions {
    * (LINE_TOURS).
    */
   lines?: readonly LineId[];
+  /** What the QA walk shares with the 3D view (phase 33, D39): the same object createWorld is given. No walk without it. */
+  walk?: WalkLink;
 }
 
 /** The HUD, plus the way into the sim it uses, for other controls (the ?debug panel) to share. */
@@ -84,7 +88,9 @@ const TEXT_TAKERS = 'input:not([type="range"]), select, textarea, [contenteditab
  * Keys, anywhere on the page: Space pauses and resumes (unless the keyboard put focus on a button
  * or a form control, which use Space themselves; after a mouse click Space stays the clock's);
  * 1–5 pick the speeds ×1 to ×10,000; Escape goes back to the whole plant (the overview event,
- * like the rail's "Whole plant"); arrows move along the rail while it has focus.
+ * like the rail's "Whole plant"), and with nothing picked it leaves the full view; F fills the window with the 3D view
+ * (phase 33, viewTools.ts); arrows move along the rail while it has focus. On the QA walk the walk's own keys come first
+ * (walk/walkKeys.ts); Space and the digits stay the clock's there too.
  */
 export function createHud(
   root: HTMLElement,
@@ -167,6 +173,17 @@ export function createHud(
   const panel = createStagePanel(panelRoot, shownStages, panelParts);
   const kpis = createKpiStrip(kpiRoot);
   const legend = createPipeLegend(viewRoot);
+  const viewTools = createViewTools({
+    app: root,
+    view: viewRoot,
+    viewport: part('#viewport'),
+    bus,
+    walk: options.walk,
+    stages: shownStages,
+    dispatch: send,
+    stage: () => panel.stage,
+    signal,
+  });
 
   let lastSnapshot: Snapshot | null = null;
 
@@ -252,7 +269,12 @@ export function createHud(
       // An open dialog (About) keeps every key: Escape closes it, Space and digits do nothing to the sim.
       if (target?.closest('dialog[open]')) return;
       if (event.key === 'Escape') {
-        if (!target?.closest(TEXT_TAKERS)) bus.emit({ type: 'overview' });
+        if (target?.closest(TEXT_TAKERS)) return;
+        if (panel.stage !== null || !viewTools.leaveFull()) bus.emit({ type: 'overview' });
+        return;
+      }
+      if (event.key.toLowerCase() === 'f' && !target?.closest(TEXT_TAKERS)) {
+        if (!event.repeat) viewTools.toggleFull();
         return;
       }
       if (event.key === ' ') {
@@ -283,9 +305,9 @@ export function createHud(
       panel.update(snapshot);
       kpis.update(snapshot);
       legend.update(snapshot);
+      viewTools.update(snapshot);
     },
-    // Nothing of the HUD's own moves faster than its updates.
-    frame() {},
+    frame: () => viewTools.frame(),
     dispatch: send,
     sentSetpoints: () => ({ ...sentSetpoints }),
     dispose() {
@@ -302,6 +324,7 @@ export function createHud(
       panel.dispose();
       kpis.dispose();
       legend.dispose();
+      viewTools.dispose();
     },
   };
 }

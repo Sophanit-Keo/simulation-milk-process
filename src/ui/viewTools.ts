@@ -1,0 +1,147 @@
+// The two buttons over the 3D view (phase 33, D39 and D40): "Walk the plant", which brings the QA inspector in, and "Full
+// view". The walk's screen comes in a chunk of its own the first time it is asked for, so a viewer who only watches the
+// plant never loads it.
+import type { Command, Snapshot, StageId, StageInfo, ViewBus, WalkLink } from '../contracts';
+import { el, onPress, setAttr, setText } from './dom';
+import { createFullView } from './fullView';
+import type { WalkHud } from './walk/walkHud';
+
+export interface ViewToolsOptions {
+  app: HTMLElement;
+  /** The 3D view's box, over which the buttons and the walk's screen lie. */
+  view: HTMLElement;
+  viewport: HTMLElement;
+  bus: ViewBus;
+  /** What the walk shares with the 3D view; without it there is no walk, only the full view. */
+  walk: WalkLink | undefined;
+  stages: readonly StageInfo[];
+  dispatch(command: Command): void;
+  /** The stage on the panel, by whose machine the walk begins, or null. */
+  stage(): StageId | null;
+  signal: AbortSignal;
+}
+
+export interface ViewTools {
+  /** F, and Escape with nothing else to close. True if it did something. */
+  toggleFull(): void;
+  leaveFull(): boolean;
+  frame(): void;
+  update(snapshot: Snapshot): void;
+  dispose(): void;
+}
+
+const FAILED = 'The walk could not load. Check the connection and try again.';
+
+export function createViewTools({ app, view, viewport, bus, walk, stages, dispatch, stage, signal }: ViewToolsOptions): ViewTools {
+  const root = el('div', 'view-tools');
+  root.setAttribute('role', 'group');
+  root.setAttribute('aria-label', '3D view');
+  const button = (label: string, testId: string, title: string): HTMLButtonElement => {
+    const node = el('button', 'btn view-tool', label);
+    node.type = 'button';
+    node.dataset.testid = testId;
+    node.title = title;
+    return node;
+  };
+  const walkButton = button('Walk the plant', 'walk', 'Walk through the plant as its quality inspector, and check it');
+  const fullButton = button('Full view', 'full-view', 'The 3D view over the whole window (F)');
+  fullButton.setAttribute('aria-keyshortcuts', 'F');
+  const note = el('p', 'view-note');
+  note.setAttribute('role', 'status');
+  note.dataset.testid = 'view-note';
+  note.hidden = true;
+  if (walk) root.append(walkButton);
+  root.append(fullButton, note);
+  view.append(root);
+
+  let walkHud: WalkHud | null = null;
+  let loading = false;
+  let snapshot: Snapshot | null = null;
+  /** The view was full before the walk began, and stays so after it. */
+  let wasFull = false;
+  /** The walk was begun with the keyboard: its button gets the focus back. */
+  let byKeyboard = false;
+
+  const walking = (): boolean => app.dataset.walk !== undefined;
+  const full = createFullView({
+    app,
+    onChange: () => {
+      setText(fullButton, full.on ? 'Leave full view' : 'Full view');
+      setAttr(fullButton, 'title', full.on ? 'Back to the rail, the log and the KPIs (F or Esc)' : 'The 3D view over the whole window (F)');
+    },
+    staysInWindow: walking,
+    signal,
+  });
+
+  const over = (failed: boolean): void => {
+    delete app.dataset.walk;
+    if (!wasFull) full.leave();
+    note.hidden = !failed;
+    if (failed) setText(note, FAILED);
+    if (byKeyboard) walkButton.focus();
+  };
+  const start = (): void => {
+    if (!walk || loading || walking()) return;
+    note.hidden = true;
+    wasFull = full.on;
+    byKeyboard = walkButton.matches(':focus-visible');
+    // At once, while the browser still counts it as the viewer's click: later it would refuse the whole screen.
+    app.dataset.walk = 'coming';
+    full.enter();
+    if (walkHud) return walkHud.start(stage());
+    loading = true;
+    import('./walk/walkHud').then(
+      ({ createWalkHud }) => {
+        loading = false;
+        if (signal.aborted) return;
+        walkHud = createWalkHud({
+          view,
+          viewport,
+          bus,
+          link: walk,
+          stages,
+          fullView: full,
+          dispatch,
+          onPhase: (phase) => {
+            if (phase === 'on' || phase === 'coming') app.dataset.walk = phase;
+            else over(phase === 'failed');
+          },
+        });
+        if (snapshot) walkHud.update(snapshot);
+        walkHud.start(stage());
+      },
+      (error: unknown) => {
+        loading = false;
+        console.error('The walk could not load:', error);
+        over(true);
+      },
+    );
+  };
+
+  onPress(walkButton, start, signal);
+  const toggleFull = (): void => {
+    if (walking()) return;
+    if (full.on) full.leave();
+    else full.enter();
+  };
+  onPress(fullButton, toggleFull, signal);
+
+  return {
+    toggleFull,
+    leaveFull() {
+      if (!full.on || walking()) return false;
+      full.leave();
+      return true;
+    },
+    frame: () => walkHud?.frame(),
+    update(next) {
+      snapshot = next;
+      walkHud?.update(next);
+    },
+    dispose() {
+      walkHud?.dispose();
+      full.dispose();
+      root.remove();
+    },
+  };
+}
