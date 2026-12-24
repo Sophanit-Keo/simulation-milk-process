@@ -37,6 +37,9 @@ export function createDebugPanel(
     yogurtHeatC: sent.yogurtHeatC ?? 92,
     fermentTempC: sent.fermentTempC ?? 43,
     p8RateCupsPerH: sent.p8RateCupsPerH ?? 21_600,
+    scmSolidsPct: sent.scmSolidsPct ?? 74,
+    scmSeedPct: sent.scmSeedPct ?? 0.05,
+    scmRateCansPerH: sent.scmRateCansPerH ?? 12_600,
   };
   const setpointControls: Controller[] = [];
   for (const spec of Object.values(SETPOINT_SLIDERS)) {

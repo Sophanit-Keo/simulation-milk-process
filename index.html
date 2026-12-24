@@ -78,14 +78,22 @@
       <div class="kpi card" data-kpi="stock"><dt class="k-l">Stock <span class="unit">pallets</span></dt><dd class="k-v" data-kpi-value>—</dd><dd class="k-s" data-kpi-sub="cover">—</dd></div>
       <div class="kpi card" data-kpi="trucks"><dt class="k-l">Trucks <span class="unit">shipped</span></dt><dd class="k-v" data-kpi-value>—</dd><dd class="k-s" data-kpi-sub="fill">—</dd></div>
     </dl>
-    <!-- The yogurt line's group (phase 16): in place of the milk's while a stage of the yogurt line is selected. The two
-         share one grid cell and the other is made invisible, so the strip and the 3D view keep their heights
+    <!-- The yogurt line's group (phase 16): in place of the milk's while a stage of the yogurt line is selected. The
+         groups share one grid cell and the others are made invisible, so the strip and the 3D view keep their heights
          (src/ui/kpiStrip.ts, app.css). -->
     <dl class="kpi-grid kpi-grid-yogurt" data-line="yogurt" data-shown="false" aria-label="Yogurt P8" inert>
       <div class="kpi card" data-kpi="yogurtMix"><dt class="k-l">Yogurt mix</dt><dd class="k-v" data-kpi-value>—</dd><dd class="k-s" data-kpi-sub="yogurtDiverted">—</dd></div>
       <div class="kpi card" data-kpi="p8Cups"><dt class="k-l">Line P8 <span class="unit">cups</span></dt><dd class="k-v" data-kpi-value>—</dd><dd class="k-s" data-kpi-sub="cupsMade">—</dd></div>
       <div class="kpi card" data-kpi="coldRoom"><dt class="k-l">Cold room <span class="unit">pallets</span></dt><dd class="k-v" data-kpi-value>—</dd></div>
       <div class="kpi card" data-kpi="reefers"><dt class="k-l">Reefers <span class="unit">shipped</span></dt><dd class="k-v" data-kpi-value>—</dd></div>
+    </dl>
+    <!-- The condensed milk line's (phase 32), likewise. -->
+    <dl class="kpi-grid kpi-grid-scm" data-line="scm" data-shown="false" aria-label="Condensed milk" inert>
+      <div class="kpi card" data-kpi="scmMade"><dt class="k-l">Condensed milk</dt><dd class="k-v" data-kpi-value>—</dd><dd class="k-s" data-kpi-sub="scmSugar">—</dd></div>
+      <div class="kpi card" data-kpi="sugarRatio"><dt class="k-l">Sugar ratio</dt><dd class="k-v" data-kpi-value>—</dd><dd class="k-s" data-kpi-sub="scmSolids">—</dd></div>
+      <div class="kpi card" data-kpi="crystals"><dt class="k-l">Crystals</dt><dd class="k-v" data-kpi-value>—</dd><dd class="k-s" data-kpi-sub="smoothMax">—</dd></div>
+      <div class="kpi card" data-kpi="cans"><dt class="k-l">Cans</dt><dd class="k-v" data-kpi-value>—</dd><dd class="k-s" data-kpi-sub="cansMade">—</dd></div>
+      <div class="kpi card" data-kpi="canStore"><dt class="k-l">On hold <span class="unit">pallets</span></dt><dd class="k-v" data-kpi-value>—</dd><dd class="k-s" data-kpi-sub="canTrucks">—</dd></div>
     </dl>
   </section>
 </div>

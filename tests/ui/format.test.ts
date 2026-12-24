@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Kpis } from '../../src/contracts';
+import type { Kpis, ScmSnapshot } from '../../src/contracts';
 import {
   formatDuration,
   formatKpi,
   formatNumber,
+  formatScmKpi,
   formatSigned,
   formatSimTime,
   formatSpeed,
@@ -12,9 +13,14 @@ import {
   KPI_SUB_IDS,
   kpiSubText,
   kpiText,
+  SCM_KPI_IDS,
+  SCM_KPI_SUB_IDS,
+  scmKpiStatus,
+  scmKpiSubText,
   sterilityStatus,
   withUnit,
 } from '../../src/ui/format';
+import { startScm } from '../helpers/scmRun';
 
 describe('formatSimTime', () => {
   it.each([
@@ -333,5 +339,54 @@ describe('the KPI strip at the values a live run reaches', () => {
 
   it('groups a long run of diverted milk', () => {
     expect(kpiSubText('diverted', live)).toBe('1,234,567 L diverted');
+  });
+});
+
+describe('the condensed milk line\'s KPIs (phase 32)', () => {
+  const opening = startScm().scm();
+  const scmWith = (change: (scm: ScmSnapshot) => void): ScmSnapshot => {
+    const scm = structuredClone(opening);
+    change(scm);
+    return scm;
+  };
+  const texts = (scm: ScmSnapshot): string[] => SCM_KPI_IDS.map((id) => formatScmKpi(id, scm).map((run) => run.text).join(''));
+
+  it('reads what the line makes as it opens, a card each, in strip order', () => {
+    expect(SCM_KPI_IDS).toEqual(['scmMade', 'sugarRatio', 'crystals', 'cans', 'canStore']);
+    expect(texts(opening)).toEqual(['6,000 kg/h', '63.6 %', '9.3 µm', '12,600 /h', '635']);
+    expect(SCM_KPI_SUB_IDS.map((id) => scmKpiSubText(id, opening))).toEqual([
+      'with 2,730 kg/h of sugar',
+      '74.0 % total solids',
+      'smooth under 10 µm',
+      '0 cans made',
+      '0 trucks shipped',
+    ]);
+  });
+
+  it('shows a dash for the sugar ratio and the solids while the evaporator is cleaned: there is no milk to measure', () => {
+    const clean = scmWith((scm) => {
+      scm.evaporator.solidsPct = 0;
+      Object.assign(scm.kpis, { scmKgPerH: 0, sugarRatioPct: 0 });
+    });
+    expect(texts(clean).slice(0, 2)).toEqual(['0 kg/h', '—']);
+    expect(scmKpiSubText('scmSolids', clean)).toBe('— total solids');
+  });
+
+  it('counts one can and one truck in the singular', () => {
+    const one = scmWith((scm) => Object.assign(scm.kpis, { cansMade: 1, trucksShipped: 1 }));
+    expect(scmKpiSubText('cansMade', one)).toBe('1 can made');
+    expect(scmKpiSubText('canTrucks', one)).toBe('1 truck shipped');
+  });
+
+  it('turns the sugar ratio red while the milk is held back for it, and the crystals amber once the tongue would feel them', () => {
+    expect(SCM_KPI_IDS.map((id) => scmKpiStatus(id, opening))).toEqual([null, null, null, null, null]);
+    const held = scmWith((scm) => {
+      scm.evaporator.mode = 'recirculating';
+    });
+    expect(SCM_KPI_IDS.map((id) => scmKpiStatus(id, held))).toEqual([null, 'bad', null, null, null]);
+    const sandy = scmWith((scm) => {
+      scm.kpis.crystalUm = 12.7;
+    });
+    expect(SCM_KPI_IDS.map((id) => scmKpiStatus(id, sandy))).toEqual([null, null, 'warn', null, null]);
   });
 });

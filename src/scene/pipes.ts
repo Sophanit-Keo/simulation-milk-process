@@ -1,14 +1,16 @@
-// The liquid line's pipes (preview: "pipes: colour follows milk temperature"). Each run is one
-// TubeGeometry mesh along the preview's route, coloured per vertex from the temperatures in
-// snapshot.line, with a shared stripe texture that flows at the speed of the milk. The divert route to
-// the reject tank lights up red while the plant diverts. While the UHT plant cleans (phase 7), the CIP
-// circuit's pipes and the CIP station's lines carry the cleaning fluid's colour, flowing at its circulation.
+// The liquid line's pipes (preview: "pipes: colour follows milk temperature"), the yogurt wing's and the condensed milk
+// line's. Each run is one TubeGeometry mesh along the preview's route, or shares one with others that need nothing of
+// their own (SHARED_MESHES), coloured per vertex from the temperatures in snapshot.line, with a shared stripe texture that
+// flows at the speed of the milk. The divert route to the reject tank lights up red while the plant diverts. While the UHT
+// plant cleans (phase 7), the CIP circuit's pipes and the CIP station's lines carry the cleaning fluid's colour, flowing
+// at its circulation.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CLEANING_FLUIDS, degToRad, LINE_POINT_IDS, type CleaningFluid, type LinePoint, type LinePointId, type StageId } from '../contracts';
 import type { PointM } from './layout';
 import { advancePhase } from './motion';
 import { YOGURT_DIVERT_RUN_ID, YOGURT_RUNS, YOGURT_UTILITY_PATHS } from './yogurtPipes';
+import { SCM_RUNS, SCM_UTILITY_PATHS } from './scmPipes';
 import { createLampPalette } from './lamps';
 import { LAMP_GLOW_HEX, readSceneColor, type SceneColorVar } from './theme';
 
@@ -224,6 +226,32 @@ export const MILK_RUNS: readonly PipeRun[] = [
 ];
 
 /**
+ * Runs drawn as one mesh (phase 32), by that mesh's name. Every mesh is a draw call, and its shadow is another, so runs
+ * that need nothing of their own (no click, no glow, no part in a clean) share one: the two fillers' lines, which cast a
+ * shadow, and the thin lines of the yogurt wing and the condensed milk line, which cast none.
+ */
+const SHARED_MESHES: Readonly<Record<string, readonly string[]>> = {
+  fillers: ['filler-a', 'filler-b'],
+  'thin-lines': ['y-mix', 'y-ferment', ...SCM_RUNS.map((run) => run.id)],
+};
+
+/** `runs` as they are drawn: those of SHARED_MESHES joined, each where its first one stood, the others as they are. */
+export function joinRuns(runs: readonly PipeRun[]): PipeRun[] {
+  const joined = new Map<string, PipeRun>();
+  for (const run of runs) {
+    const name = Object.keys(SHARED_MESHES).find((mesh) => SHARED_MESHES[mesh].includes(run.id));
+    if (name === undefined) {
+      joined.set(run.id, run);
+      continue;
+    }
+    const before = joined.get(name);
+    if (run.stage !== undefined || (before && before.castShadow !== run.castShadow)) throw new Error(`pipes: ${run.id} cannot be drawn with ${name}`);
+    joined.set(name, { id: name, castShadow: run.castShadow, paths: [...(before?.paths ?? []), ...run.paths], joints: [...(before?.joints ?? []), ...(run.joints ?? [])] });
+  }
+  return [...joined.values()];
+}
+
+/**
  * The CIP circuit (phase 7, D16): the UHT plant from the balance tank's inlet (x −33.55) to the tee after the
  * tubular cooler (x −5.6), where the CIP return branches off. While the plant cleans, these runs' pipes in that
  * stretch carry the cleaning fluid. The aseptic tank's inlet past the tee, and the divert line, stay out.
@@ -388,8 +416,9 @@ export function createPipes(scene: THREE.Scene, utilityMaterial: THREE.Material)
   const materialOf = (runId: string): THREE.MeshStandardMaterial =>
     runId === DIVERT_RUN_ID ? divertMaterial : runId === YOGURT_DIVERT_RUN_ID ? yogurtDivertMaterial : milkMaterial;
 
-  // The milk's runs, then the yogurt wing's (phase 16): one mesh each, on the same material and phase table.
-  const runs = [...MILK_RUNS, ...YOGURT_RUNS].map((run) => buildMilkRun(run));
+  // The milk's runs, then the yogurt wing's (phase 16) and the condensed milk line's (phase 32), on the same material and
+  // phase table: a mesh each, but for those that share one.
+  const runs = joinRuns([...MILK_RUNS, ...YOGURT_RUNS, ...SCM_RUNS]).map((run) => buildMilkRun(run));
   const meshes = runs.map(({ run, geometry }) => {
     const mesh = new THREE.Mesh(geometry, materialOf(run.id));
     mesh.name = `pipe-${run.id}`;
@@ -414,7 +443,7 @@ export function createPipes(scene: THREE.Scene, utilityMaterial: THREE.Material)
     return { mesh, colors };
   });
 
-  const utilityGeometry = mergeOrThrow([...UTILITY_PATHS, ...YOGURT_UTILITY_PATHS].map(({ pointsM, radiusM }) => buildPath(pointsM, radiusM).geometry));
+  const utilityGeometry = mergeOrThrow([...UTILITY_PATHS, ...YOGURT_UTILITY_PATHS, ...SCM_UTILITY_PATHS].map(({ pointsM, radiusM }) => buildPath(pointsM, radiusM).geometry));
   const utilityMesh = new THREE.Mesh(utilityGeometry, utilityMaterial);
   utilityMesh.name = 'pipe-utilities';
   utilityMesh.castShadow = true;

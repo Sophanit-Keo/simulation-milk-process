@@ -63,16 +63,16 @@ function problemsWith(raw: unknown): string {
 describe('stages.json', () => {
   const stages: StageInfo[] = parseStages(stagesJson);
 
-  it('parses into 10 stages, in stage order', () => {
+  it('parses into 22 stages, in stage order', () => {
     expect(stages.map((stage) => stage.id)).toEqual([...STAGE_IDS]);
   });
 
-  it('puts every stage in one of the seven zones, and every zone has a stage', () => {
+  it('puts every stage in one of the zones, and every zone has a stage', () => {
     for (const stage of stages) expect(ZONE_IDS, `stage ${stage.id}`).toContain(stage.zone);
     expect(new Set(stages.map((stage) => stage.zone))).toEqual(new Set(ZONE_IDS));
   });
 
-  it('visits the zones in milk-flow order, so the rail runs along the U', () => {
+  it('visits the zones in milk-flow order, so the rail runs along each line', () => {
     const zoneIndexes = stages.map((stage) => ZONE_IDS.indexOf(stage.zone));
     expect(zoneIndexes).toEqual([...zoneIndexes].sort((a, b) => a - b));
   });
@@ -172,6 +172,16 @@ describe('stages.json', () => {
     expect(keys(2)).toEqual(expect.arrayContaining(['heatRecoveredKw', 'regenerationPct']));
   });
 
+  it("lists the condensed milk line's values (contracts v13): its end point and sugar ratio, its crystals, and the seams' lowest readings", () => {
+    const keys = (id: number) => stages[id - 1]?.values.map((value) => value.key);
+    expect(keys(17)).toEqual(expect.arrayContaining(['milkKgPerH', 'milkFatPct', 'sugarKgPerH']));
+    expect(keys(18).slice(0, 3)).toEqual(['solidsPct', 'setpointPct', 'sugarRatioPct']);
+    expect(keys(19)).toEqual(expect.arrayContaining(['seedPct', 'crystalUm']));
+    expect(keys(20)).toEqual(expect.arrayContaining(['crystallizingCount', 'readyCount', 'crystalUm']));
+    expect(keys(21)).toEqual(expect.arrayContaining(['cansPerH', 'setRateCansPerH', 'overlapPct', 'tightnessPct']));
+    expect(keys(22)).toEqual(expect.arrayContaining(['palletsHeld', 'palletsReleased', 'trucksShipped']));
+  });
+
   it('lets off only keys the sims still lack: take a key off AWAITING_SIM once both sims give it', () => {
     const snapshots = SIMS.map(([, create]) => create(plantConfig).snapshot());
     const given = [...AWAITING_SIM].filter((key) =>
@@ -184,7 +194,7 @@ describe('stages.json', () => {
 describe('ZONE_NAMES', () => {
   // The 3D zone labels (src/scene/layout.ts) and the panel's subtitle both read this table, so a zone
   // missing here would show "undefined" in both places.
-  it('names every zone, and only the seven zones', () => {
+  it('names every zone, and only the zones', () => {
     expect(Object.keys(ZONE_NAMES).sort()).toEqual([...ZONE_IDS].sort());
     for (const zone of ZONE_IDS) expect(ZONE_NAMES[zone].trim(), `zone ${zone}`).not.toBe('');
   });
@@ -193,7 +203,7 @@ describe('ZONE_NAMES', () => {
     expect(new Set(Object.values(ZONE_NAMES)).size).toBe(ZONE_IDS.length);
   });
 
-  it("names the zones as the floor plans do (plan 05, the G1 checklist's zone headings; plan 12's wing, contracts v8)", () => {
+  it("names the zones as the floor plans do (plan 05, the G1 checklist's zone headings; plan 12's wing, contracts v8; plan 13's row, v13)", () => {
     expect(ZONE_IDS.map((zone) => ZONE_NAMES[zone])).toEqual([
       'Silo yard & mixing',
       'UHT process hall',
@@ -206,6 +216,9 @@ describe('ZONE_NAMES', () => {
       'Yogurt process hall',
       'Cup filling room (Line P8)',
       'Incubation & cold store',
+      'SCM process hall',
+      'Canning hall',
+      'Can store',
     ]);
   });
 });
@@ -238,7 +251,7 @@ describe('parseStages', () => {
     expect(message).toMatch(/stage 5\b/);
   });
 
-  it('throws, naming the entry and the field, for a zone that is not one of the seven', () => {
+  it('throws, naming the entry and the field, for a zone the plant does not have', () => {
     const raw = rawStages();
     entryFor(raw, 3).zone = 'cellar';
     expect(problemsWith(raw)).toMatch(pathOf(raw, 3, 'zone'));

@@ -1,13 +1,13 @@
 // The phase 5 screens' rules, without a DOM: the scenario menu's data (src/data/scenarios.json), the banner's
 // choice of run, the tour's timing, and the stage 6 and batch texts a scenario changes.
 import { describe, expect, it } from 'vitest';
-import { SCENARIO_IDS, type ScenarioRunSnapshot } from '../../src/contracts';
+import { SCENARIO_IDS, SCM_STAGE_IDS, type ScenarioRunSnapshot } from '../../src/contracts';
 import scenariosJson from '../../src/data/scenarios.json';
 import { investigationText } from '../../src/ui/batchList';
 import { sterileAirText } from '../../src/ui/panelRows';
 import { BANNER_AFTER_S, bannerRun, runTimes } from '../../src/ui/scenarioLog';
 import { parseScenarioMenu, SCENARIO_MENU, scenarioName } from '../../src/ui/scenarioMenu';
-import { TOUR_STOP_S, tourStop, YOGURT_TOUR_STOP_S } from '../../src/ui/tour';
+import { SCM_TOUR_STOP_S, TOUR_STOP_S, tourStop, YOGURT_TOUR_STOP_S } from '../../src/ui/tour';
 
 const run = (n: number, following: boolean, endedS: number | null = null): ScenarioRunSnapshot => ({
   run: n,
@@ -52,7 +52,7 @@ describe('the scenario menu (src/data/scenarios.json)', () => {
     variant.scenarios[0] = { ...variant.scenarios[0], variant: 'demandSpike' };
     expect(() => parseScenarioMenu(variant)).toThrow(/variant goes with demandSpikeOrLateTruck only/);
     const stage = copy();
-    stage.scenarios[1] = { ...stage.scenarios[1], stage: 17 };
+    stage.scenarios[1] = { ...stage.scenarios[1], stage: 23 };
     expect(() => parseScenarioMenu(stage)).toThrow(/unknown stage/);
   });
 
@@ -94,6 +94,12 @@ describe('the guided tour', () => {
     expect(tourStop(20, 6, YOGURT_TOUR_STOP_S)).toEqual({ index: 1, done: false });
     expect(tourStop(119.9, 6, YOGURT_TOUR_STOP_S)).toEqual({ index: 5, done: false });
     expect(tourStop(120, 6, YOGURT_TOUR_STOP_S)).toEqual({ index: 5, done: true });
+  });
+
+  it('the condensed milk tour spends 20 s at each of its 6 stages, 2 minutes in all (phase 32)', () => {
+    expect(SCM_TOUR_STOP_S * SCM_STAGE_IDS.length).toBe(120);
+    expect(tourStop(119.9, SCM_STAGE_IDS.length, SCM_TOUR_STOP_S)).toEqual({ index: 5, done: false });
+    expect(tourStop(120, SCM_STAGE_IDS.length, SCM_TOUR_STOP_S)).toEqual({ index: 5, done: true });
   });
 });
 

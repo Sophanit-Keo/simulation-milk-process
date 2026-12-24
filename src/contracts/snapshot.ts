@@ -1,6 +1,7 @@
 import type { ScenarioId } from './commands';
 import type { PacksSnapshot } from './packs';
 import type { ScenariosSnapshot } from './scenarios';
+import type { ScmSnapshot } from './scm';
 import type { LineId, LinePointId, Speed, StageId, Status } from './stages';
 import type { YogurtSnapshot } from './yogurt';
 
@@ -12,9 +13,10 @@ import type { YogurtSnapshot } from './yogurt';
  * clean, buffer changeover and steam), v10 in phase 18 (Line P8: its cycles, rejects by cause, seal, hygiene,
  * magazines and batch), v11 in phase 19 (the yogurt cold chain: trays, pallets, the rooms and the reefers), v12 in phase 20
  * (the yogurt line's five fault scenarios: a tank held for a slow fermentation, pallets on QA hold, the cold room's
- * excursion). From v3 on, fields may only be added.
+ * excursion), v13 in phase 32 (the sweetened condensed milk line: stages 17–22, their line points and Snapshot.scm).
+ * From v3 on, fields may only be added.
  */
-export const CONTRACT_VERSION = 12;
+export const CONTRACT_VERSION = 13;
 
 /** Milk at one measuring point of the liquid line (contracts v1). */
 export interface LinePoint {
@@ -205,7 +207,7 @@ export interface LogEntry {
   scenario?: ScenarioId;
   /** Why it happened, one or two sentences, for the scenario log (contracts v4). */
   why?: string;
-  /** The line it is about, where it is the yogurt line's (contracts v9); absent for the UHT line's and the plant's. */
+  /** The line it is about, where it is the yogurt line's (contracts v9) or the SCM line's (v13); absent for the UHT line's and the plant's. */
   line?: LineId;
 }
 
@@ -218,9 +220,12 @@ export interface Snapshot {
   paused: boolean;
   /** Sim time of the next queued event, or null if the queue is empty. */
   nextEventS: number | null;
-  /** Every stage, 1–16 (contracts v8 adds the yogurt line's 11–16). */
+  /** Every stage, 1–22 (contracts v8 adds the yogurt line's 11–16, v13 the SCM line's 17–22). */
   stages: Record<StageId, StageSnapshot>;
-  /** Temperature and flow at each point of the UHT line and, from contracts v8, of the yogurt line, for pipe colours and flow (contracts v1). */
+  /**
+   * Temperature and flow at each point of the UHT line and, from contracts v8, of the yogurt line and, from v13, of the
+   * SCM line, for pipe colours and flow (contracts v1).
+   */
   line: Record<LinePointId, LinePoint>;
   /** Stages 1–6 beyond their per-stage values: modes, tank levels and filler draw (contracts v2). */
   liquid: LiquidSnapshot;
@@ -230,7 +235,9 @@ export interface Snapshot {
   scenarios: ScenariosSnapshot;
   /** Stages 11–16, the yogurt line on Line P8, beyond their per-stage values (contracts v8). */
   yogurt: YogurtSnapshot;
-  /** The UHT line's KPIs; the yogurt line's are in yogurt.kpis. */
+  /** Stages 17–22, the sweetened condensed milk line, beyond their per-stage values (contracts v13). */
+  scm: ScmSnapshot;
+  /** The UHT line's KPIs; the yogurt line's are in yogurt.kpis, the SCM line's in scm.kpis. */
   kpis: Kpis;
   /** Newest first, capped in length by the sim. */
   log: readonly LogEntry[];

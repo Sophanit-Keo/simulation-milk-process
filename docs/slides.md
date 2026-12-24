@@ -69,14 +69,14 @@ Thirteen slides, about 20 minutes with the live demos (slide 8, and the yogurt d
 
 ## 9. How it was checked
 
-- Every expected number worked by hand first, with its source (H1–H138)
-- About 1,800 unit tests: formulas, acceptance runs, a 60-day run, every scenario of both lines, the cleaning and energy, both demos
+- Every expected number worked by hand first, with its source (H1–H147)
+- About 2,300 unit tests: formulas, acceptance runs, a 60-day run, every scenario of the UHT and yogurt lines, ten days of condensed milk, the cleaning and energy, both demos
 - Browser tests in Chromium; asset checks on every model
 - The same seed gives the same run, every time
 
 ## 10. Performance
 
-- 350 draw calls and about 367,000 triangles at the overview with both lines (budget about 350 draw calls)
+- 350 draw calls and about 556,000 triangles at the overview with all three lines (budget about 350 draw calls)
 - Instanced packs and pallets; one shadow-casting light; baked ambient occlusion
 - 60 fps check on the target laptop: a fixed 60 s camera path at ×1 and ×10,000
 

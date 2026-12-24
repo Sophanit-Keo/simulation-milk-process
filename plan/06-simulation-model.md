@@ -142,11 +142,34 @@ Stages 11–16, Line P8 ([plan 12](12-yogurt-line.md)), from the `yogurt` block 
 
 > Since phase 17 stages 11–14 run live ([D27](DECISIONS.md#d27-the-yogurt-line-live-stages-1114)), since phase 18 Line P8 ([D28](DECISIONS.md#d28-line-p8-live-stage-15)), and since phase 19 the cold chain ([D29](DECISIONS.md#d29-the-yogurt-cold-chain-live-stage-16)): the yogurt line runs from silo to reefer.
 
+### Condensed milk line
+
+Stages 17–22 ([plan 13](13-condensed-milk-line.md)), from the `scm` block of `plant.json` (schema 15). The decisions are [D34](DECISIONS.md#d34-the-sweetened-condensed-milk-line)–[D38](DECISIONS.md#d38-the-condensed-milk-lines-opening-state-and-simplifications), and the expected values H139–H147 are in [Hand calculations](hand-calculations.md#phase-32-the-condensed-milk-line). The other two lines' settings above keep their values.
+
+| Setting | Default | Basis |
+|---|---|---|
+| Milk and its silo | 60,000 L at 4 °C, starts 60% full; a 25,000 L tanker called below 50% on a lane of its own, 30,000 L/h; standardized to 3.51% fat (H139) | Silos hold 30,000–250,000 L ([Tanks](https://dairyprocessinghandbook.tetrapak.com/chapter/tanks)); the tanker as the UHT line's ([D13](DECISIONS.md#d13-phase-3-liquid-line-defaults)); size and thresholds sim assumptions ([D35](DECISIONS.md#d35-the-condensed-milk-lines-process-defaults)) |
+| Recipe | 8.2% fat, 20.3% solids-not-fat, 45.5% sugar: 74% total solids, 1.3 kg/L | The American standard, 8/20/45 ([Condensed milk](https://dairyprocessinghandbook.tetrapak.com/chapter/condensed-milk)), a little over Codex's 8% fat and 28% milk solids ([CXS 282-1971](https://www.fao.org/input/download/standards/173/CXS_282s.pdf)) |
+| Sugar and syrup | A 60,000 kg silo, starts 60% full; 24,000 kg deliveries called below 40%; a 65% syrup at 85 °C | Sim assumptions ([D35](DECISIONS.md#d35-the-condensed-milk-lines-process-defaults)) |
+| Forewarming | 115 °C for 90 s, into the evaporator at 70 °C | 110–120 °C for 1–2 min, then about 70 °C ([Condensed milk](https://dairyprocessinghandbook.tetrapak.com/chapter/condensed-milk)) |
+| Evaporator | 14,000 kg/h of milk to 6,000 kg/h of condensed milk, in three effects at 70, 65 and 60 °C, the syrup joining the second; 0.13 kg of steam a kilogram of water; cleaned for 3 h after 20 h | 65–70 °C at most, syrup halfway; three effects with a thermocompressor, 0.13 ([Evaporators](https://dairyprocessinghandbook.tetrapak.com/chapter/evaporators)); the rate, the run and the clean are sim assumptions |
+| Sugar ratio | 62.5–64.5%: milk goes forward from 73.05% to 74.72% total solids (H140) | [Condensed milk](https://dairyprocessinghandbook.tetrapak.com/chapter/condensed-milk) |
+| Flash cooling and seed | To 30 °C at once; 0.05% of lactose ground to 1.7 µm; crystals of 9.3 µm (H141), smooth up to 10 µm | Seeded at 30–35 °C with about 0.05%, largest crystals 10 µm ([Condensed milk](https://dairyprocessinghandbook.tetrapak.com/chapter/condensed-milk)); the seed's size a sim assumption |
+| Crystallizing tanks | 4 × 30,000 kg, cooled to 18 °C; ready when 95% has settled, 6.8 h after a tank is full (H142); rinsed for 30 min | 18 °C ([Condensed milk](https://dairyprocessinghandbook.tetrapak.com/chapter/condensed-milk)); the tanks and the times are sim assumptions |
+| Elmar filler | 14 pistons, 69.85 mm bore, 79.9 mm of a 152.4 mm stroke; 12,600 cans/h, 15 rpm (H143) | The [RPE-514](https://www.fraingroup.com/manufacturers/elmar-votator-industries/)'s data sheet; the rate a sim assumption within its 50–300 a minute ([D36](DECISIONS.md#d36-the-elmar-filler-and-the-angelus-seamer)) |
+| Fill weight | 397 g cans filled to 398 g, σ 1.28 g; thrown out under 385 g and over 411 g; 1 can in 2,000 light | Under: the EU's 3% for 300–500 g ([76/211/EEC](https://eur-lex.europa.eu/eli/dir/1976/211)); σ from an Elmar sheet's 0.1 fl oz; the rest sim assumptions |
+| Angelus seamer | 6 heads, 35 rpm; seams looked at every 30 min and cut open every 4 h; overlap 55% or more, tightness 70% or more (H144) | The [60L](https://www.bwpackaging.com/products/can-seaming/angelus-can-seaming-machines/angelus-legacy-series-model-60l); [21 CFR 113.60](https://www.law.cornell.edu/cfr/text/21/113.60); [BW Packaging](https://www.bwpackaging.com/blog/before-the-line-stops--7-seam-measurements-every-canning-operation-should-monitor); the seam's dimensions are sim assumptions |
+| Can and lid supply, clean | 9,600 cans and 6,000 lids, topped up 4 min after they fall to 25%; the canning line cleaned from 05:00 to 06:00 | Sim assumptions ([D36](DECISIONS.md#d36-the-elmar-filler-and-the-angelus-seamer)) |
+| Trays, pallets, store | 24 cans a tray, 96 trays a pallet (H145); 800 places at 20 °C; a shift's batch held 5 days; 365 days' shelf life | 15–25 °C ([Condensed milk](https://dairyprocessinghandbook.tetrapak.com/chapter/condensed-milk)); yeast and mould plates, 5 days at 25 °C ([ISO 6611](https://www.iso.org/standard/40473.html)); the rest sim assumptions ([D37](DECISIONS.md#d37-trays-pallets-and-the-can-store)) |
+| Trucks | 22 pallets, oldest batch first; one at a time, 30 min to back up, 20 min to load | [D3](DECISIONS.md#d3-truck-payload)'s load, [D29](DECISIONS.md#d29-the-yogurt-cold-chain-live-stage-16)'s times |
+| Opening state | Running at 06:00: one tank feeding, one crystallizing, one filling, one empty; 15 batches on hold (635 pallets) and one released | Sim assumption ([D38](DECISIONS.md#d38-the-condensed-milk-lines-opening-state-and-simplifications), H147) |
+
 ## KPIs on screen
 
 - Liquid line: UHT throughput (L/h), F0 and B\*, litres diverted, aseptic tank level (%).
 - Filling and packing: packs per hour and OEE per filler, trays and pallets made.
 - QA and warehouse: batches on hold, released and blocked; pallets in stock; days of cover; order fill rate; trucks shipped.
+- Condensed milk (phase 32, while one of its stages is selected): condensed milk and sugar (kg/h), the sugar ratio and total solids (%), crystal size (µm), cans per hour and made, pallets on hold, trucks shipped.
 - Energy (phase 8, in the stage 4 panel): steam to the injector (kg/h), the boiler's gas (kW) and the energy since the plant opened per tonne of raw milk (kWh/t); regeneration (%) in the stage 2 panel.
 
 ## Fault scenarios

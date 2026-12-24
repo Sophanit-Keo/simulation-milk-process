@@ -20,6 +20,7 @@ Build a browser-based 3D simulation in Three.js of a UHT milk plant that runs al
 | 10 | [Risks & simplifications](10-risks-and-simplifications.md) | Main risks and how to handle them; accepted simplifications |
 | 11 | [Sources](11-sources.md) | Process, regulation, equipment and tool references |
 | 12 | [The yogurt line (Line P8)](12-yogurt-line.md) | Stirred and set yogurt in cups as stages 11–16 in a new wing, from the [P8 SOP](yogurt-sop-p8.md); built in phases 15–21 ([roadmap](09-development-roadmap.md#the-yogurt-line-phases-1521)) |
+| 13 | [The sweetened condensed milk line](13-condensed-milk-line.md) | Condensed milk in cans as stages 17–22 in a hall of its own, filled by an Elmar piston filler and closed by an Angelus seamer; built in phase 32 ([roadmap](09-development-roadmap.md#the-condensed-milk-line-phase-32)) |
 
 ## Review
 

@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   CONTRACT_VERSION,
   LINE_POINT_IDS,
+  SCM_LINE_POINT_IDS,
   UHT_LINE_POINT_IDS,
   YOGURT_LINE_POINT_IDS,
   dayToS,
@@ -68,12 +69,12 @@ function expectLineMatchesStages(snap: Snapshot, where: string): void {
 }
 
 describe('contracts v1', () => {
-  it('CONTRACT_VERSION is 12 (contracts v12, phase 20; v1 is a subset of it)', () => {
-    expect(CONTRACT_VERSION).toBe(12);
+  it('CONTRACT_VERSION is 13 (contracts v13, phase 32; v1 is a subset of it)', () => {
+    expect(CONTRACT_VERSION).toBe(13);
   });
 
-  it('LINE_POINT_IDS lists the UHT line\'s points, then the yogurt line\'s (contracts v8)', () => {
-    expect(LINE_POINT_IDS).toEqual([...UHT_LINE_POINT_IDS, ...YOGURT_LINE_POINT_IDS]);
+  it('LINE_POINT_IDS lists the UHT line\'s points, then the yogurt line\'s (contracts v8), then the condensed milk line\'s (v13)', () => {
+    expect(LINE_POINT_IDS).toEqual([...UHT_LINE_POINT_IDS, ...YOGURT_LINE_POINT_IDS, ...SCM_LINE_POINT_IDS]);
   });
 
   it('UHT_LINE_POINT_IDS lists the 12 measuring points once each, in flow order', () => {

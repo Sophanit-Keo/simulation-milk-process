@@ -36,6 +36,14 @@ This log settles the numbers and rules that the plan left open or that the [revi
 | [D28](#d28-line-p8-live-stage-15) | Line P8 live, stage 15: cycles, fill weights, the in-line checks, seal tests and holds, the interlocks and the magazines (schema 12) | — | Proposed |
 | [D29](#d29-the-yogurt-cold-chain-live-stage-16) | The yogurt cold chain live, stage 16: trays, one-batch pallets, the warm room, the blast chiller, the cold-room hold and release, reefers (schema 13) | — | Proposed |
 | [D30](#d30-the-yogurt-lines-fault-scenarios) | The yogurt line's five fault scenarios: a phage, the heat dip, the seal drift, the HEPA loss, the cold-room excursion (schema 14) | — | Proposed |
+| [D31](#d31-the-yogurt-mix-room-and-dispatch-in-motion) | The yogurt mix room and dispatch, in motion: the mixer's parts, the stackers, the reefers | — | Proposed |
+| [D32](#d32-the-cup-filling-room-and-line-p8-in-more-detail) | The cup filling room and Line P8, in more detail | — | Proposed |
+| [D33](#d33-each-machine-of-the-cup-filling-room-explained) | Each machine of the cup filling room, explained in the panel and named in 3D | — | Proposed |
+| [D34](#d34-the-sweetened-condensed-milk-line) | The sweetened condensed milk line: stages 17–22 in a hall of its own, the other two lines unchanged (schema 15) | — | Proposed |
+| [D35](#d35-the-condensed-milk-lines-process-defaults) | The condensed milk line's process: recipe, sugar ratio, evaporator, lactose seed, crystallizing tanks | — | Proposed |
+| [D36](#d36-the-elmar-filler-and-the-angelus-seamer) | "Anglus Elmar" read as an Elmar rotary piston filler coupled to an Angelus can seamer; the double seam and its checks | — | Proposed |
+| [D37](#d37-trays-pallets-and-the-can-store) | Condensed milk's trays and pallets, the 5-day hold and the can store's trucks | — | Proposed |
+| [D38](#d38-the-condensed-milk-lines-opening-state-and-simplifications) | How the condensed milk line opens, and what its model leaves out | — | Proposed |
 
 ## D1. Batch size
 
@@ -837,6 +845,170 @@ The keys `sim` added (schema 4), with the formulas in `src/sim/liquid/stageModel
   - **Rates on the gates:** their belts carry three rows of four for each cycle of twelve, so the platform dips and the strobe flashes 1.5 times a second at full rate (visual; the sim counts cups, not rows).
 - **Why:** the developer asked what each machine does. The panel is where the simulation explains; the 3D view is where it shows. A viewer reads the note and then sees the part it names move.
 - **What it changes:** `src/data/machineNotes.json` (ten notes, one new part), `src/ui/machineNotes.ts` (`open`, the readings), `src/scene/equipment/yogurt/cupRoomDetail.ts` (the gates, the chute), new `cupRoomTags.ts`, `yogurtLine.ts` (the tags). The sim, the contracts and `plant.json` are unchanged.
+
+## D34. The sweetened condensed milk line
+
+- **Status:** Proposed
+- **Date:** 2026-12-23
+- **Review note:** none (the developer asked for a sweetened condensed milk line, filled on an "Anglus Elmar" machine; [plan 13](13-condensed-milk-line.md), [phase 32](agent-plan/phase-32-condensed-milk-line.md))
+- **Decision:**
+  - **What it makes:** the plant makes a third product, sweetened condensed milk (SCM) in cans of 397 g: fresh milk and sugar syrup, boiled down under vacuum to 74% total solids, seeded, crystallized, canned and held for its release tests.
+  - **The filling machine:** "Anglus Elmar" is read as two coupled machines, an **Elmar** rotary piston filler and an **Angelus** can seamer ([D36](#d36-the-elmar-filler-and-the-angelus-seamer)). The developer confirms the reading, or names the model.
+  - **Where:** a third row, south of the quarantine and the packaging hall (z 22 to 37 m), between them and the lane the UHT trucks leave by. Its own dock faces east.
+  - **Six new stages:**
+    - 17, milk standardization and sugar syrup;
+    - 18, forewarming and evaporation;
+    - 19, flash cooling and lactose seeding;
+    - 20, lactose crystallization;
+    - 21, canning, with the Elmar filler and the Angelus seamer;
+    - 22, trays, pallets and the can store.
+  - **Three new zones:** `scmProcess`, `scmCanning` and `scmStore`.
+- **Rules:**
+  - **Contracts v13 only add:** `StageId` widens to 1–22 and `LineId` gains `'scm'`; `Snapshot.scm: ScmSnapshot`, the line's `LinePointId`s and three set point keys (`scmSolidsPct`, `scmSeedPct`, `scmRateCansPerH`). Nothing in the UHT line's or the yogurt line's part of the snapshot changes shape or value.
+  - **`plant.json` schema 15** adds a `scm` block, which `checkScm` checks. Every other key keeps its value.
+  - **The other two lines stay as they are.** The condensed milk line shares nothing with them but the clock:
+    - It has its own milk silo **and its own tanker lane**. The shared bay unloads 30,000 L/h: the UHT line needs it about 12 h a day and the yogurt line 2, and this line's 293,289 L (H147) would take 9.8 h more and leave the bay no slack.
+    - It runs last in the core's step, queues no events, and draws from a random stream of its own, seeded from `plant.json`'s seed, as P8 does ([D28](#d28-line-p8-live-stage-15)). So H1–H138, the fixtures and the long runs keep their numbers. New expected values start at H139.
+  - **One log for the plant.** The log keeps its newest 50 entries and the screen shows 20. This line adds about 16 a day, each marked as its own (`LogEntry.line`).
+  - **UI:**
+    - The stage rail gains a third group, "Condensed milk". It opens as many lines' stages as fit without scrolling: one at 1280 × 720, two at 1440 × 900, all three at 1920 × 1080. When it must fold one, it folds the group furthest from the selected stage's.
+    - The KPI strip shows the line's five cards while one of its stages is selected, as it does for the yogurt line ([D25](#d25-the-yogurt-line-line-p8)).
+    - A third tour covers stages 17–22, 20 s at each.
+  - **The factory board (phases 9–10)** does not change. Let Report's SCM lines stay out of it, as [D19](#d19-the-factory-board) has it.
+  - **No fault scenarios yet.** The line's three sliders already show what goes wrong: too little sugar in the water, sandy crystals, a filler that outruns the evaporator. Scripted faults, a seaming roll that drifts among them, are a later phase.
+- **Why:**
+  - One plant then shows three ways to keep milk: sterile and sealed (UHT), acid and cold (yogurt), and sugar (condensed milk). Condensed milk is never sterilized in its can.
+  - A silo and a random stream of its own, and contracts that only add, keep thirty-one phases of tested numbers intact.
+- **What it changes:**
+  - `src/contracts/` (v13; new `scm.ts` and `scmConfig.ts`), `src/data/plant.json` (schema 15), `stages.json` (stages 17–22), new `scmFlow.json`, and the notes in `machineNotes.json`;
+  - new `src/sim/scm/`, `src/scene/equipment/scm/`, `scmLine.ts` and `scmPipes.ts`, and the panels' `src/ui/scm*.ts`;
+  - the overview's camera, which looks 4 m further south and from at least 114 m (105 m before), so that all three rows and the new names show;
+  - the stage rail's folding, the KPI strip and the tours.
+
+## D35. The condensed milk line's process defaults
+
+- **Status:** Proposed
+- **Date:** 2026-12-23
+- **Review note:** none ([plan 13](13-condensed-milk-line.md), stages 17–20)
+- **Decision:** the defaults below go into `plant.json`'s `scm` block (schema 15). "Handbook" is Tetra Pak's Dairy Processing Handbook, its chapters [Condensed milk](https://dairyprocessinghandbook.tetrapak.com/chapter/condensed-milk) and [Evaporators](https://dairyprocessinghandbook.tetrapak.com/chapter/evaporators); "INFLIBNET" is the module [Technology of concentrated milk products](https://ebooks.inflibnet.ac.in/ftp04/chapter/technology-of-concentrated-milk-products-evaporated-milk-sweetened-condensed-milk/).
+
+| Setting | Default | `plant.json` key (under `scm`) | Basis |
+|---|---|---|---|
+| Raw milk silo | 60,000 L, opening 60% full, at 4 °C | `silo.capacityL`, `silo.startFrac`, `silo.tempC` | Sim assumption: about 4 h of milk, within the 30,000–250,000 L of plan 03; the start level and the temperature as the other silos' |
+| Tanker | 25,000 L, called below 50%, unloading at 30,000 L/h | `silo.tankerL`, `silo.tankerBelowFrac`, `silo.tankerUnloadLph` | The UHT line's tanker (D13); the threshold a sim assumption: at 50% the tanker always fits |
+| Recipe | 8.2% fat, 20.3% solids-not-fat (SNF) and 45.5% sugar, 74% total solids in all | `recipe.fatPct`, `recipe.snfPct`, `recipe.sugarPct`, `evaporator.solidsPct` | Handbook, American standard: 8% fat, 20% SNF, 45% sucrose. A little over it, so that no can falls under Codex's 8% fat and 28% milk solids ([CXS 282-1971](https://www.fao.org/input/download/standards/173/CXS_282s.pdf)) |
+| Milk's SNF, and its lactose | 8.7%; 51.5% of the SNF | `recipe.milkSnfPct`, `recipe.lactoseOfSnfFrac` | As the yogurt line's milk (D26); handbook: 10.3% lactose in 20% SNF |
+| Syrup | 65% sugar, at 85 °C | `recipe.syrupPct`, `sugar.syrupC` | Sim assumptions: strong, so it brings little water to boil off; hot, since it must be heat-treated to kill the yeasts that live in sugar (INFLIBNET gives no temperature) |
+| Density | 1.3 kg/L | `recipe.densityKgPerL` | Canned condensed milk is 1.28–1.30 ([Hunziker, 1920](https://distantreader.org/stacks/trust/uc2/uc2_ark+=13960=t53f4nk9x.txt)); [FSANZ](https://www.foodstandards.gov.au/business/labelling/nutrition-panel-calculator/specific-gravities) lists 1.29 |
+| Sugar ratio | 62.5–64.5% sugar in the sugar and water together | `recipe.sugarRatioMinPct`, `recipe.sugarRatioMaxPct` | Handbook: under it microbes may grow, over it the sugar may crystallize. The Canadian Food Inspection Agency gives 63.5–64.5% for retail ([formulation controls](https://inspection.canada.ca/en/preventive-controls/dairy-products/dairy-processors/formulation-and-processing-controls)) |
+| Sugar silo | 60,000 kg, opening 60% full; a 24,000 kg road tanker called below 40%, blown in within an hour | `sugar.siloKg`, `sugar.startFrac`, `sugar.deliveryKg`, `sugar.deliveryBelowFrac`, `sugar.deliveryKgPerH` | Sim assumption: about 22 h of sugar |
+| Forewarming | 65 °C from the evaporator's own vapours, then 115 °C for 90 s, and into the evaporator at 70 °C | `forewarm.preheatC`, `forewarm.tempC`, `forewarm.holdS`, `forewarm.toEvaporatorC` | Handbook: 110–120 °C for 1–2 min, then about 70 °C; INFLIBNET 115–118 °C; the 65 °C a sim assumption |
+| Evaporator | 14,000 kg of milk an hour through three effects, the milk at 70, 65 and 60 °C | `evaporator.milkKgPerH`, `evaporator.effectsC` | The rate a sim assumption, a little under the UHT line's 16,000 L/h; handbook: a falling film at 65–70 °C at most, and down to 40 °C in a last effect; the steps between are sim assumptions |
+| Where the syrup joins | The second effect | `evaporator.syrupEffect` | Handbook: "at the halfway stage of the process". Sugar added early makes the milk brown and thicken in store (INFLIBNET, [agriculture.institute](https://agriculture.institute/?p=5289)) |
+| Steam | 0.13 kg a kilogram of water boiled off | `evaporator.steamPerWaterFrac` | Handbook: three effects with a thermocompressor |
+| Outlet's lag; run; clean | 5 min; 20 h; 3 h | `evaporator.lagS`, `evaporator.runS`, `evaporator.cleanS` | Sim assumptions |
+| Flash cooling | From the last effect's 60 °C to 30 °C at once | `cooling.seedC` | Handbook: to about 35 °C, seeded at "about 30 – 35 °C" |
+| Seed | 0.05% of finely ground lactose, 1.7 µm grains | `cooling.seedPct`, `cooling.seedUm` | Handbook: "about 0.05% of the total mix"; the grain a sim assumption (INFLIBNET: under 10 µm) |
+| Smooth to the tongue | Crystals up to 10 µm | `cooling.smoothMaxUm` | Handbook; agriculture.institute |
+| Lactose that stays dissolved | 10 g in 100 g of water, once cold | `cooling.finalLactoseGPer100G` | Handbook; the other three quarters crystallize |
+| Crystallizing tanks | 4 of 30,000 kg | `tanks.count`, `tanks.capacityKg` | Sim assumption: one fills, one or two crystallize, one feeds the filler; each is 5 h of the evaporator |
+| Cooling in the tank | To 18 °C, with a time constant of 1.5 h | `tanks.coldC`, `tanks.coolTauS` | Handbook: 18 °C; the time constant a sim assumption |
+| Crystallizing in the tank | A time constant of 3 h; ready at 95% | `tanks.crystalTauS`, `tanks.readyFrac` | Sim assumptions: ready 6.8 h after it is full, 11.8 h after its first milk (H142) |
+| Rinse | 30 min once a tank is empty | `tanks.rinseS` | Sim assumption |
+
+- **Rules with no key:**
+  - **The end point is the check.** The density meter after the last effect stands for the total solids, and the total solids set the sugar ratio (H140). While the ratio is outside its limits the milk goes round again and none goes forward. So the evaporator has five modes: `production`; `starting`, from fresh milk and syrup up to the limits after a clean (19.8 min); `recirculating`, held back because its set point lies outside the limits; `standby`, with no tank free; and `cleaning`.
+  - **The syrup is drawn at the recipe's share of the milk,** so the sugar follows the milk whatever the end point.
+  - **The tanks take turns.** One is filled at a time and one is emptied at a time, the longest ready first. The lactose of milk that joins a tank is still dissolved: the tank takes the mean of what it holds, by weight.
+  - **Crystals** grow on the seed alone: every grain takes an equal share of the lactose that settles, and no new ones form. That is what vigorous stirring and the right seed do (H141).
+  - **Set point ranges** (`SETPOINT_RANGES`), each reaching past what works, as the UHT slider does: total solids 72–76%, the seed 0.01–0.10%, the canning rate 10,500–18,000 cans/h.
+- **Checked** (`process`): the crystallizing time against two figures seen only in search results, not read on their pages: 8–12 h for a low-fat condensed milk ([US patent 5,766,666](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/5766666)), and 4–24 h in stirred tanks for whey concentrate ([University of Guelph](https://books.lib.uoguelph.ca/dairyscienceandtechnologyebook/chapter/concentrated-and-dried-dairy-products/)). The developer replaces the time constant if they have a tank's own record.
+- **Why:** the sugar ratio is what keeps this product, and the crystals are what the customer feels. The model computes both from the recipe and the set points, so the two sliders of stages 18 and 19 have an effect that can be read in the can.
+- **What it changes:** the `scm` block's `silo`, `recipe`, `sugar`, `forewarm`, `evaporator`, `cooling` and `tanks`; the "Condensed milk line" part of [default settings](06-simulation-model.md#condensed-milk-line); H139–H142 and H146; `src/sim/scm/process.ts` and `formulas.ts`.
+
+## D36. The Elmar filler and the Angelus seamer
+
+- **Status:** Proposed
+- **Date:** 2026-12-23
+- **Review note:** none (the developer named the machine; [plan 13](13-condensed-milk-line.md#21-canning-the-elmar-filler-and-the-angelus-seamer))
+- **Decision:** the cans are filled on an Elmar rotary piston filler with 14 pistons, modelled on the **RPE-514**, and closed on an Angelus seamer with 6 heads, modelled on the **60L**. Both turn on one drive, a can under each piston and a can under each seaming head a turn.
+
+| Setting | Default | `plant.json` key (under `scm`) | Basis |
+|---|---|---|---|
+| Filler's cylinders | 14 pistons, 2¾ in (69.85 mm) in bore, up to 6 in (152.4 mm) in stroke | `filler.pistons`, `filler.boreMm`, `filler.maxStrokeMm` | An Elmar RPE-514's data sheet ([Frain](https://www.fraingroup.com/manufacturers/elmar-votator-industries/)): 14 heads on 6¼ in centres, 2¾ × 6 in pistons, 50–300 containers a minute |
+| Rate | 12,600 cans/h, 210 a minute | `filler.rateCansPerH` | Sim assumption inside both machines' ranges (the 60L closes 175–500 cans a minute). It draws 5,015 kg/h, a little less than the evaporator makes over a day, cleans included |
+| Can | 397 g on the label | `filler.nominalG` | A common retail can ([Nestlé Professional](https://www.nestleprofessional.co.uk/dessert-ingredients/carnation-condensed-milk-397g)): 75 mm across, 83 mm tall |
+| Fill weight | Target 398 g, σ 1.28 g | `filler.fill.targetG`, `filler.fill.sigmaG` | An Elmar sheet's accuracy of 0.1 fl oz, 3.84 g of this milk, taken as 3 σ; the 1 g over the label a sim assumption |
+| Checkweigher | Throws out cans under 385 g and over 411 g | `filler.fill.underBelowG`, `filler.fill.overAboveG` | Under: the EU's tolerable error for 300–500 g, 3% ([Directive 76/211/EEC](https://eur-lex.europa.eu/eli/dir/1976/211)), 397 − 12; over: sim assumption |
+| Light cans | 1 in 2,000: a cylinder that drew air leaves its can 5–20% short | `filler.lightCanFrac` | Sim assumption, so that the checkweigher has work: at σ 1.28 g alone it would throw out none |
+| Seamer | 6 heads | `seamer.heads` | [Angelus 60L](https://www.bwpackaging.com/products/can-seaming/angelus-can-seaming-machines/angelus-legacy-series-model-60l): six seaming stations |
+| Seam checks | A look at a can from each head every 30 min; one from each cut open every 4 h of running | `seamer.visualEveryS`, `seamer.teardownEveryS` | [21 CFR 113.60](https://www.law.cornell.edu/cfr/text/21/113.60)'s longest intervals. That rule is for heat-processed low-acid cans, which these are not: it is used here as good practice |
+| Setting the rolls | 30 min after a teardown that failed | `seamer.repairS` | Sim assumption |
+| The double seam | Body plate 0.19 mm, cover 0.21 mm; height 2.95 mm; body hook 2.15 mm, cover hook 2.10 mm; 0.13 mm of free space; tightness 88% | `seamer.seam.bodyPlateMm`, `seamer.seam.coverPlateMm`, `seamer.seam.heightMm`, `seamer.seam.bodyHookMm`, `seamer.seam.coverHookMm`, `seamer.seam.freeSpaceMm`, `seamer.seam.tightnessPct` | The thickness and overlap formulas and the 0.13 mm: BW Packaging, Angelus's maker ([seam measurements](https://www.bwpackaging.com/blog/before-the-line-stops--7-seam-measurements-every-canning-operation-should-monitor)); the dimensions are sim assumptions, since no source gives this can's |
+| Scatter from can to can | σ 0.03 mm; tightness 3 points | `seamer.seam.sigmaMm`, `seamer.seam.tightnessSigmaPct` | Sim assumptions |
+| A seam passes | Overlap 55% or more, tightness 70% or more | `seamer.seam.minOverlapPct`, `seamer.seam.minTightnessPct` | BW Packaging: "many seam evaluators use 55%"; [Peco](https://www.peco-inspx.com/can-seam-defects/): typically 70% |
+| Supplies | 9,600 empty cans (two pallets, 46 min) and 6,000 lids (29 min); an operator is called at 25% and tops up 4 min later | `supply.cans`, `supply.lids`, `supply.refillBelowFrac`, `supply.refillS` | Sim assumption, as P8's magazines (D28): at the defaults neither runs out |
+| Daily clean | 05:00 to 06:00 | `canningClean.atS`, `canningClean.durationS` | Sim assumption: the filler is taken apart, washed and sterilized before the morning shift |
+
+- **Rules with no key:**
+  - **Turns.** The filler makes a turn every 14 cans of the rate: 4.0 s at 12,600 cans/h, 15 rpm, while the seamer's six heads make 35 rpm (H143). The turns are counted in the line's step, not queued as events.
+  - **The stroke doses.** A piston draws the target's volume at the milk's density and pushes it into the can: 79.9 mm of its 152.4 mm. A thinner or thicker milk moves the stroke.
+  - **At most one cylinder draws air a turn.** The checkweigher stands after the seamer and weighs every can.
+  - **Seams.** A teardown takes one can from each head and measures its thickness, height, hooks, overlap and tightness (H144). Every seam must pass both limits. One that fails:
+    - stops the line for `seamer.repairS`;
+    - holds every can made since the last teardown that passed: they count as thrown out and leave the trays and pallets.
+  - **The first cans after a clean or a set of the rolls** go to a teardown before the line counts on them.
+  - **Interlocks:** the daily clean comes first, then a repair, then empty cans and lids, then milk. The line waits (`starved`) while no tank is ready.
+  - **Batches** are a shift's cans, as [D1](#d1-batch-size) has it, coded `SCM-ddd-s` with the day and the shift, as P8's.
+  - **Steam sterilizes the empty cans and the lids** in the 3D view and the text. That cans must be sterile before filling is the handbook's rule; no source found names the method, so the steam is a sim assumption.
+  - **The names.** The machines carry their makers' names as the developer gave them. Their shapes are the project's own simplified models, sized from the data sheets, with no logo.
+- **Why:** nothing sterilizes the milk after the can is closed, so the seam and the clean filler are the line's last defence. The piston filler suits a thick, sticky product: it measures by volume whatever the viscosity. Taking both machines' own numbers makes the hall read as the real pair would.
+- **What it changes:** the `scm` block's `filler`, `seamer`, `supply` and `canningClean`; H143 and H144; `src/sim/scm/canning.ts`; stage 21's panel, its histogram and its five notes; the canning hall in 3D.
+
+## D37. Trays, pallets and the can store
+
+- **Status:** Proposed
+- **Date:** 2026-12-23
+- **Review note:** none ([plan 13](13-condensed-milk-line.md#22-trays-pallets--the-can-store))
+- **Decision:** the cans are packed on trays and pallets, a batch waits in the store until its yeast and mould plates are read, and trucks take the released pallets, oldest first, from the store's one dock.
+
+| Setting | Default | `plant.json` key (under `scm.store`) | Basis |
+|---|---|---|---|
+| Tray, pallet | 24 cans; 96 trays, 12 layers of 8: 2,304 cans, 917 kg of milk | `cansPerTray`, `traysPerPallet` | Cases of 12 and 24 (Nestlé Professional); the pallet a sim assumption (H145) |
+| The store | 20 °C, 800 pallet places | `tempC`, `positions` | Handbook: "normal storage temperatures (15 – 25 °C)"; the places a sim assumption: 635 on hold, and a day's output to spare |
+| Hold | 5 days | `holdDays` | [ISO 6611](https://www.iso.org/standard/40473.html): colonies of yeasts and moulds are counted after 5 days at 25 °C |
+| Shelf life | 365 days | `shelfLifeDays` | Sim assumption: the handbook says only "a long shelf life" |
+| Truck | 22 pallets; it backs up 30 min after it is called and loads in 20 min | `palletsPerTruck`, `truckArriveS`, `truckLoadS` | [D3](#d3-truck-payload)'s load and [D29](#d29-the-yogurt-cold-chain-live-stage-16)'s times; 22 pallets hold 20.2 t of milk, about 23 t with cans and pallets, within D3's payload |
+
+- **Rules with no key:**
+  - A tray and a pallet carry one batch only (D1), so a batch's last ones go part-full.
+  - A batch's 5 days run from the end of its shift. Every batch passes its plates: a failed one is a later fault scenario.
+  - A truck is called as soon as 22 released pallets wait, one truck at a time.
+- **Why:** condensed milk is not sterile, so its safety rests on the sugar and on hygiene. The hold is where that is checked, as the UHT line's quarantine is for sterility, but it takes 5 days, not 7, and no incubation of the packs themselves.
+- **What it changes:** the `scm` block's `store`; H145; `src/sim/scm/store.ts`; stage 22's panel and batch list; the can store, its crane and its dock in 3D.
+
+## D38. The condensed milk line's opening state and simplifications
+
+- **Status:** Proposed
+- **Date:** 2026-12-23
+- **Review note:** none ([D11](#d11-opening-state) for the other lines)
+- **Decision:** the line opens at 06:00 on day 8 as the night left it, running:
+  - **The evaporator** is in production, 8 h into its 20 h run.
+  - **Tank 1** feeds the filler, full 12 h ago, 60% of it left. **Tank 2** has been full for 4 h 45 min, its lactose 90% crystallized. **Tank 3** is three quarters full. **Tank 4** is empty and rinsed (H142).
+  - **The canning line** has just been cleaned. Its cans and lids are full, its first seams have passed, and the next teardown is 4 h on.
+  - **The store** holds the last 16 batches: 15 on hold, 635 pallets, and SCM-002-3, whose 39 pallets are released as the plant opens. So the first truck is called at once and is at the dock at 06:30.
+  - **Both silos** are 60% full. Totals count from the opening.
+- **Left out of the model, on purpose:**
+  - The seed is counted beside the milk, not in its weight: 3 kg an hour.
+  - The milk that fills the evaporator at a start, and what a clean flushes out, are not in the balance. While the milk goes round, the flows on screen read 0, though the effects boil at full steam.
+  - The flash cooler's own evaporation, about 3% of the milk, is counted with the evaporator's.
+  - The steam that heats the syrup is not counted. By a rough estimate it would add a fifth.
+  - The milk is drawn as staying at the silo's 4 °C through standardization, though a separator runs warm.
+  - The syrup's flow in litres uses the condensed milk's density, which is close to its own.
+  - The lactose settles at a fixed rate, whatever the seed. Only the crystals' size follows it.
+  - The can store counts cans, not pallets: a pallet's place in the rack is the 3D view's.
+- **Why:** a line that started empty would can nothing for half a day and ship nothing for five. Opened running, every machine moves from the first second, and the first truck leaves within the first hour.
+- **What it changes:** `OPENING` in `src/sim/scm/process.ts` and the opening batches in `store.ts`; H142 and H147.
 
 ---
 

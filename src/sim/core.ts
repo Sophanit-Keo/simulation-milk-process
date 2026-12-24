@@ -16,6 +16,7 @@ import {
   type ScenarioId,
   type ScenariosSnapshot,
   type ScenarioVariant,
+  type ScmSnapshot,
   type SetpointKey,
   type Snapshot,
   type StageId,
@@ -36,6 +37,9 @@ const SETPOINT_TEXT: Record<SetpointKey, { name: string; unit: string }> = {
   yogurtHeatC: { name: 'Yogurt heat-treatment set point', unit: '°C' },
   fermentTempC: { name: 'Fermentation temperature', unit: '°C' },
   p8RateCupsPerH: { name: 'Line P8 rate', unit: 'cups/h' },
+  scmSolidsPct: { name: 'Condensed milk total solids', unit: '%' },
+  scmSeedPct: { name: 'Lactose seed dose', unit: '%' },
+  scmRateCansPerH: { name: 'Canning rate', unit: 'cans/h' },
 };
 
 export interface CoreOptions {
@@ -72,7 +76,7 @@ export interface SimCore {
   cancel(seq: number): boolean;
   step(realDtS: number): void;
   dispatch(command: Command): void;
-  /** Wraps the caller's stages, KPIs, liquid line, packs, scenarios and yogurt line with the clock, queue and log state. */
+  /** Wraps the caller's stages, KPIs, liquid line, packs, scenarios, yogurt and condensed milk lines with the clock, queue and log state. */
   snapshot(
     stages: Record<StageId, StageSnapshot>,
     kpis: Kpis,
@@ -81,6 +85,7 @@ export interface SimCore {
     packs: PacksSnapshot,
     scenarios: ScenariosSnapshot,
     yogurt: YogurtSnapshot,
+    scm: ScmSnapshot,
   ): Snapshot;
 }
 
@@ -111,6 +116,9 @@ export function createCore(config: PlantConfig, options: CoreOptions = {}): SimC
     yogurtHeatC: config.yogurt.heat.setpointC,
     fermentTempC: config.yogurt.ferment.tempC,
     p8RateCupsPerH: config.yogurt.p8.rateCupsPerH,
+    scmSolidsPct: config.scm.evaporator.solidsPct,
+    scmSeedPct: config.scm.cooling.seedPct,
+    scmRateCansPerH: config.scm.filler.rateCansPerH,
   };
 
   function runEvent(event: QueuedEvent): void {
@@ -219,7 +227,7 @@ export function createCore(config: PlantConfig, options: CoreOptions = {}): SimC
       clock.advance(realDtS, onStep, () => queue.peek()?.timeS);
     },
     dispatch,
-    snapshot: (stages, kpis, line, liquid, packs, scenarios, yogurt) => ({
+    snapshot: (stages, kpis, line, liquid, packs, scenarios, yogurt, scm) => ({
       version: CONTRACT_VERSION,
       timeS: clock.timeS,
       speed: clock.speed,
@@ -231,6 +239,7 @@ export function createCore(config: PlantConfig, options: CoreOptions = {}): SimC
       packs,
       scenarios,
       yogurt,
+      scm,
       kpis,
       log: log.entries(),
     }),

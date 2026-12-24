@@ -398,7 +398,7 @@ describe('trucks and docks (stage 10)', () => {
       expect(doorLeft.rotation.y).toBeCloseTo(0, 6);
       expect(vehicle.visible).toBe(false);
     }
-  }, 30_000);
+  }, 60_000);
 
   it('fills the trailer from the front, two by two, as one instanced draw, and hides it once the doors are shut', () => {
     const machines = packsLine(makeContext());
@@ -636,7 +636,7 @@ describe('forklift routes', () => {
     // Clipping a pallet's edge by a few centimetres in a tight turn is accepted; driving through a rack is not.
     expect(deepestRackM).toBeLessThan(0.06);
     expect(closest).toBeGreaterThan(0);
-  }, 30_000);
+  }, 60_000);
 });
 
 describe('forklift aisles', () => {

@@ -98,6 +98,17 @@ The Could list, in order:
 - [ ] Week 11: P8 and fermentation-tank hero models, five yogurt faults, the yogurt tour, "About this model". *Built in [phase 20](agent-plan/phase-20-yogurt-detail-and-scenarios.md#status), but for the cup, tray and reefer-unit models; waits for the developer to watch each fault and the yogurt tour, and for D25–D30, Y1 and Y2.*
 - [ ] Week 12 (gate Y3): the 60 fps check with both lines; the report, demo script and slides updated. *Built in [phase 21](agent-plan/phase-21-yogurt-polish.md#status) but for the 60 fps verdict, which needs the target laptop's GPU; waits for the developer to run the yogurt demo and sign Y3.*
 
+## The condensed milk line (phase 32)
+
+The plant gains a third product: sweetened condensed milk in 397 g cans, in a hall of its own south of the packaging hall ([plan 13](13-condensed-milk-line.md), [D34](DECISIONS.md#d34-the-sweetened-condensed-milk-line)–[D38](DECISIONS.md#d38-the-condensed-milk-lines-opening-state-and-simplifications)). The developer asked for it with an "Anglus Elmar" filling machine, read as an Elmar rotary piston filler coupled to an Angelus can seamer ([D36](DECISIONS.md#d36-the-elmar-filler-and-the-angelus-seamer)). It was built in one phase, in the order the yogurt line was: research and numbers, contracts, the model, the 3D hall, the panels, the tests.
+
+- [ ] Stages 17–22 run live from the milk silo to the can store's trucks, tested against H139–H147; the other two lines keep every number. *Built in [phase 32](agent-plan/phase-32-condensed-milk-line.md#status); waits for the developer to confirm the machine and approve D34–D38.*
+
+What could follow, in order:
+1. fault scenarios for the line: a seaming roll that drifts, a seed doser that stops, a batch that fails its plates;
+2. the filler and the seamer as hero models;
+3. a second can size.
+
 ---
 
 ← [8. User interface](08-user-interface.md) · [10. Risks & simplifications](10-risks-and-simplifications.md) →

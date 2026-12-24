@@ -1,5 +1,6 @@
 import { SETPOINT_RANGES } from './commands';
 import { CLEANING_FLUIDS, CLEANING_STEP_IDS, type CleaningFluid, type CleaningStepId } from './snapshot';
+import { checkScm, type ScmConfig } from './scmConfig';
 import { MAX_PALLETS_PER_BATCH } from './sscc';
 import { isSpeed } from './stages';
 import { dayToS, sToH } from './units';
@@ -480,6 +481,8 @@ export interface PlantConfig {
   };
   /** The yogurt line, stages 11–16 (schema 10, D26). */
   yogurt: YogurtConfig;
+  /** The sweetened condensed milk line, stages 17–22 (schema 15, D34–D38; scmConfig.ts). */
+  scm: ScmConfig;
 }
 
 // Durations, rates and sizes the model divides by or steps with; zero would stall or divide by zero.
@@ -1096,5 +1099,7 @@ export function checkPlantConfig(config: PlantConfig): string[] {
   if (energy.boilerHeatKjPerKg < uht.steamLatentKjPerKg) fail('energy.boilerHeatKjPerKg must be at least uht.steamLatentKjPerKg, the heat a kilogram of steam gives the milk');
   // Phase 15: the yogurt line's block (schema 10), key by key.
   checkYogurt(config, fail);
+  // Phase 32: the condensed milk line's block (schema 15), likewise.
+  checkScm(config, fail);
   return problems;
 }

@@ -16,6 +16,8 @@
 - [Reinheimer & Demkow (1990), Comparison of rapid tests for assessing UHT milk sterility, Journal of Dairy Research](https://www.cambridge.org/core/journals/journal-of-dairy-research/article/abs/comparison-of-rapid-tests-for-assessing-uht-milk-sterility/4614AE5B275AC91DE2AA432FE6E1E919)
 - [GEA: Shelf-stable milk](https://www.gea.com/en/stories/shelf-stable-milk-conscientious-convenience/)
 
+The condensed milk line's sources, with what each is used for, are in [plan 13](13-condensed-milk-line.md#sources).
+
 ## Equipment and logistics
 
 - [ICPE: Aseptic packaging system (PDF)](https://www.icpe.in/icpefoodnpackaging/pdfs/23_aseptic.pdf)

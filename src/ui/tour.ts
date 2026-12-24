@@ -1,6 +1,7 @@
 // The guided tour (plan 08: "the camera visits stages 1–10 in order with a two-line caption each, about 3
-// minutes in total"; phase 5), and since phase 20 the yogurt tour beside it: stages 11–16 in about 2 minutes, the same
-// code with its own stops, stop length and caption. The tour selects each stage in turn through the view bus, as a rail click
+// minutes in total"; phase 5), and beside it a tour of each other line, the same code with its own stops, stop length
+// and caption: the yogurt line's stages 11–16 (phase 20) and the condensed milk line's 17–22 (phase 32), about 2 minutes
+// each. The tour selects each stage in turn through the view bus, as a rail click
 // does, so the camera flies there and the panel follows; a caption over the 3D view shows the stage's two
 // lines from src/data/stages.json. It runs on real time, paused sim or not, and stops on any other
 // selection, on Escape (the overview event), when the viewer takes the camera (the scene's tour-off event),
@@ -13,6 +14,9 @@ export const TOUR_STOP_S = 18;
 
 /** Real seconds at each of the yogurt tour's 6 stops: about 2 minutes (phase 20). */
 export const YOGURT_TOUR_STOP_S = 20;
+
+/** Real seconds at each of the condensed milk tour's 6 stops: about 2 minutes (phase 32). */
+export const SCM_TOUR_STOP_S = 20;
 
 /** Where the tour is `elapsedS` in: the stop's index, or `done` once the last stop is over. */
 export function tourStop(elapsedS: number, stops: number, stopS: number = TOUR_STOP_S): { index: number; done: boolean } {

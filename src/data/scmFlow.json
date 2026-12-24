@@ -1,0 +1,199 @@
+{
+  "stages": [
+    {
+      "stage": 17,
+      "steps": [
+        {
+          "id": "silo",
+          "name": "Raw milk silo",
+          "does": "Raw milk waits at 4 °C in the line's own silo, topped up by tanker."
+        },
+        {
+          "id": "separator",
+          "name": "Separator",
+          "does": "It takes cream off at 40% fat until the milk carries just the fat the condensed milk needs."
+        },
+        {
+          "id": "milkTank",
+          "name": "Standardized milk tank",
+          "does": "A small tank evens out the flow to the forewarmer."
+        },
+        {
+          "id": "sugarSilo",
+          "name": "Sugar silo",
+          "does": "Dry sugar comes by road; a screw conveyor takes it to the syrup tank as it is needed.",
+          "branch": true
+        },
+        {
+          "id": "syrupTank",
+          "name": "Syrup tank",
+          "does": "The sugar dissolves in water to a 65% syrup at 85 °C, hot so that no yeast comes in with the sugar.",
+          "branch": true
+        }
+      ]
+    },
+    {
+      "stage": 18,
+      "steps": [
+        {
+          "id": "forewarmer",
+          "name": "Forewarmer",
+          "does": "The milk is held at 115 °C for 90 s, which kills its germs and stops its enzymes, and goes on at 70 °C."
+        },
+        {
+          "id": "effect1",
+          "name": "Effect 1",
+          "does": "The milk falls down the inside of steam-heated tubes in a thin film and boils at 70 °C under vacuum."
+        },
+        {
+          "id": "effect2",
+          "name": "Effect 2, and the syrup",
+          "does": "The vapour of effect 1 heats it, and the hot syrup joins the milk: added late, it thickens the stored milk less."
+        },
+        {
+          "id": "effect3",
+          "name": "Effect 3",
+          "does": "It boils on the vapour of effect 2, and its own vapour goes to the condenser, where the vacuum is made."
+        },
+        {
+          "id": "densityMeter",
+          "name": "Density meter and return valve",
+          "does": "The density tells the total solids. Milk goes on only while its water holds 62.5–64.5% sugar; else it goes round again."
+        },
+        {
+          "id": "steam",
+          "name": "Steam and thermocompressor",
+          "does": "A jet of steam draws part of the vapour of effect 1 back to heat it again, which saves fresh steam.",
+          "branch": true
+        }
+      ]
+    },
+    {
+      "stage": 19,
+      "steps": [
+        {
+          "id": "flashCooler",
+          "name": "Flash cooler",
+          "does": "Under a deeper vacuum some of its water boils off at once and takes the heat with it, from 60 to 30 °C."
+        },
+        {
+          "id": "seedDoser",
+          "name": "Lactose seed",
+          "does": "Finely ground lactose is dosed in, so that the lactose settles on very many small crystals instead of a few large ones."
+        },
+        {
+          "id": "toTank",
+          "name": "To the crystallizing tanks",
+          "does": "The seeded milk runs into the one tank that fills."
+        }
+      ]
+    },
+    {
+      "stage": 20,
+      "steps": [
+        {
+          "id": "tank1",
+          "name": "Crystallizing tank 1",
+          "does": "A strong agitator keeps 30,000 kg of thick milk moving, so its crystals stay small and even."
+        },
+        {
+          "id": "tank2",
+          "name": "Crystallizing tank 2",
+          "does": "The jacket cools the milk from 30 to 18 °C, and the lactose its water can no longer hold turns to crystals."
+        },
+        {
+          "id": "tank3",
+          "name": "Crystallizing tank 3",
+          "does": "Once 95% of that lactose has settled, about 7 h after the tank is full, it may feed the filler."
+        },
+        {
+          "id": "tank4",
+          "name": "Crystallizing tank 4",
+          "does": "One tank fills while another feeds the filler; an empty tank is rinsed before it fills again."
+        },
+        {
+          "id": "toFiller",
+          "name": "To the can filler",
+          "does": "The tank that has been ready longest feeds the filler's bowl."
+        }
+      ]
+    },
+    {
+      "stage": 21,
+      "steps": [
+        {
+          "id": "depalletizer",
+          "name": "Can depalletizer",
+          "does": "A magnet lifts the empty cans off their pallet, a layer of 200 at a time, onto the table that feeds the belt."
+        },
+        {
+          "id": "sterilizer",
+          "name": "Can sterilizer",
+          "does": "The open cans are cleaned and sterilized with steam, because nothing heats the milk once it is canned."
+        },
+        {
+          "id": "filler",
+          "name": "Elmar rotary piston filler",
+          "does": "14 pistons go round with the cans; each draws one fill from the bowl and pushes it into the can under it."
+        },
+        {
+          "id": "lidFeed",
+          "name": "Lid supply",
+          "does": "Sterilized lids slide down their chute to the seamer, one for each can that comes.",
+          "branch": true
+        },
+        {
+          "id": "seamer",
+          "name": "Angelus seamer",
+          "does": "Each of six heads presses a lid on a can and rolls the two rims into each other, then flat: a double seam."
+        },
+        {
+          "id": "checkweigher",
+          "name": "Checkweigher",
+          "does": "Every can is weighed; one under 385 g or over 411 g is pushed off the belt."
+        },
+        {
+          "id": "labeller",
+          "name": "Labeller",
+          "does": "The label is rolled round each can as it passes."
+        },
+        {
+          "id": "seamBench",
+          "name": "Seam bench",
+          "does": "A can from each head is looked at every 30 min, and one from each is cut open and measured every 4 h.",
+          "branch": true
+        }
+      ]
+    },
+    {
+      "stage": 22,
+      "steps": [
+        {
+          "id": "trayPacker",
+          "name": "Tray packer",
+          "does": "It sets the cans on trays of 24, six by four."
+        },
+        {
+          "id": "palletizer",
+          "name": "Palletizer",
+          "does": "A gripper sets the trays on the pallet, 8 to a layer and 12 layers: 96 trays, 2,304 cans."
+        },
+        {
+          "id": "rack",
+          "name": "Pallet rack",
+          "does": "A crane puts each pallet in the rack, where it stands at 20 °C until its batch is released."
+        },
+        {
+          "id": "release",
+          "name": "Release tests",
+          "does": "Plates of each batch stand 5 days at 25 °C; when no yeast or mould has grown on them, the batch may ship."
+        },
+        {
+          "id": "dock",
+          "name": "Can dock",
+          "does": "Once 22 pallets are released a truck is called; it takes the oldest batch first."
+        }
+      ]
+    }
+  ]
+}

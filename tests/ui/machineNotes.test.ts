@@ -35,7 +35,8 @@ describe('src/data/machineNotes.json', () => {
     expect(notesFor(12).every((note) => note.open)).toBe(true);
     expect(notesFor(13)).toEqual([]);
     for (const note of MACHINE_NOTES) {
-      expect(Object.keys(NOTE_FACTS[note.id] ?? {}).length, note.id).toBeGreaterThan(ROOM_NOTES.includes(note.id) ? 1 : 3);
+      // More than three for a note that stands open, more than one for a machine's closed one.
+      expect(Object.keys(NOTE_FACTS[note.id] ?? {}).length, note.id).toBeGreaterThan(note.open ? 3 : 1);
       for (const section of note.sections) expect(section.text, `${note.id}: ${section.heading}`).toMatch(/^[A-Z].{40,}[.]$/);
     }
   });

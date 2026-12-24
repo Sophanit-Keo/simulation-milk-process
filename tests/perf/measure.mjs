@@ -270,7 +270,10 @@ async function runPath(page, stages, pathS, speedKey) {
  */
 async function clickStage(page, stage) {
   const button = page.locator(`#rail [data-testid="rail-stage-${stage}"]`);
-  if (!(await button.isVisible())) await page.click(`#rail [data-testid="${stage > 10 ? 'rail-group-yogurt' : 'rail-group-uht'}"]`);
+  if (!(await button.isVisible())) {
+    const group = page.locator('#rail .stage-group').filter({ has: page.getByTestId(`rail-stage-${stage}`) });
+    await group.locator('.group-toggle').click();
+  }
   await button.click();
 }
 

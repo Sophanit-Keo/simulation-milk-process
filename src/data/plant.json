@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 14,
+  "schemaVersion": 15,
   "seed": 81006,
   "clock": {
     "startTimeS": 626400,
@@ -267,5 +267,74 @@
       { "id": "plainSet", "name": "Plain set yogurt", "route": "set", "fruit": false }
     ],
     "shiftProducts": ["plainStirred", "strawberryStirred", "plainSet"]
+  },
+  "scm": {
+    "silo": { "capacityL": 60000, "startFrac": 0.6, "tempC": 4, "tankerL": 25000, "tankerBelowFrac": 0.5, "tankerUnloadLph": 30000 },
+    "recipe": {
+      "fatPct": 8.2,
+      "snfPct": 20.3,
+      "sugarPct": 45.5,
+      "milkSnfPct": 8.7,
+      "syrupPct": 65,
+      "lactoseOfSnfFrac": 0.515,
+      "densityKgPerL": 1.3,
+      "sugarRatioMinPct": 62.5,
+      "sugarRatioMaxPct": 64.5
+    },
+    "sugar": { "siloKg": 60000, "startFrac": 0.6, "deliveryKg": 24000, "deliveryBelowFrac": 0.4, "deliveryKgPerH": 24000, "syrupC": 85 },
+    "forewarm": { "preheatC": 65, "tempC": 115, "holdS": 90, "toEvaporatorC": 70 },
+    "evaporator": {
+      "milkKgPerH": 14000,
+      "solidsPct": 74,
+      "effectsC": [70, 65, 60],
+      "syrupEffect": 2,
+      "steamPerWaterFrac": 0.13,
+      "lagS": 300,
+      "runS": 72000,
+      "cleanS": 10800
+    },
+    "cooling": { "seedC": 30, "seedPct": 0.05, "seedUm": 1.7, "smoothMaxUm": 10, "finalLactoseGPer100G": 10 },
+    "tanks": { "count": 4, "capacityKg": 30000, "coldC": 18, "coolTauS": 5400, "crystalTauS": 10800, "readyFrac": 0.95, "rinseS": 1800 },
+    "filler": {
+      "pistons": 14,
+      "boreMm": 69.85,
+      "maxStrokeMm": 152.4,
+      "rateCansPerH": 12600,
+      "nominalG": 397,
+      "fill": { "targetG": 398, "sigmaG": 1.28, "underBelowG": 385, "overAboveG": 411 },
+      "lightCanFrac": 0.0005
+    },
+    "seamer": {
+      "heads": 6,
+      "visualEveryS": 1800,
+      "teardownEveryS": 14400,
+      "repairS": 1800,
+      "seam": {
+        "bodyPlateMm": 0.19,
+        "coverPlateMm": 0.21,
+        "heightMm": 2.95,
+        "bodyHookMm": 2.15,
+        "coverHookMm": 2.1,
+        "freeSpaceMm": 0.13,
+        "tightnessPct": 88,
+        "sigmaMm": 0.03,
+        "tightnessSigmaPct": 3,
+        "minOverlapPct": 55,
+        "minTightnessPct": 70
+      }
+    },
+    "supply": { "cans": 9600, "lids": 6000, "refillBelowFrac": 0.25, "refillS": 240 },
+    "canningClean": { "atS": 18000, "durationS": 3600 },
+    "store": {
+      "cansPerTray": 24,
+      "traysPerPallet": 96,
+      "tempC": 20,
+      "holdDays": 5,
+      "shelfLifeDays": 365,
+      "positions": 800,
+      "palletsPerTruck": 22,
+      "truckArriveS": 1800,
+      "truckLoadS": 1200
+    }
   }
 }

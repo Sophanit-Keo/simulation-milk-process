@@ -1,8 +1,21 @@
-import { LINE_IDS, lineOfStage, SPEEDS, type Command, type Hud, type LineId, type SetpointKey, type Snapshot, type StageInfo, type ViewBus } from '../contracts';
+import {
+  isScmStage,
+  isYogurtStage,
+  LINE_IDS,
+  lineOfStage,
+  SPEEDS,
+  type Command,
+  type Hud,
+  type LineId,
+  type SetpointKey,
+  type Snapshot,
+  type StageInfo,
+  type ViewBus,
+} from '../contracts';
 import { createAbout } from './about';
 import { createBatchList } from './batchList';
 import { el, onPress } from './dom';
-import { createFillHistogram } from './fillHistogram';
+import { createFillHistogram, FILL_SOURCES } from './fillHistogram';
 import { createEventLog } from './eventLog';
 import { createKpiStrip } from './kpiStrip';
 import { createMachineNotes, notesFor } from './machineNotes';
@@ -10,13 +23,14 @@ import { createPipeLegend } from './pipeLegend';
 import { createProductPicker } from './productPicker';
 import { createScenarioLog } from './scenarioLog';
 import { createScenarioMenu } from './scenarioMenu';
+import { createScmBatchList } from './scmBatchList';
 import { createSetpointSlider, SETPOINT_SLIDERS } from './setpointSlider';
 import { createStagePanel, type PanelPart } from './stagePanel';
 import { createStageRail } from './stageRail';
 import { createStockList } from './stockList';
 import { createTopBar, speedKey } from './topBar';
-import { createProcessFlow, isYogurtStage } from './processFlow';
-import { createTour, YOGURT_TOUR_STOP_S, type Tour } from './tour';
+import { createProcessFlow } from './processFlow';
+import { createTour, SCM_TOUR_STOP_S, YOGURT_TOUR_STOP_S, type Tour } from './tour';
 import { createTrendChart, TREND_CHARTS } from './trendChart';
 import { createTrendHistory } from './trends';
 import { createYogurtBatchList } from './yogurtBatchList';
@@ -27,9 +41,9 @@ export interface HudOptions {
   /** A slider's top where plant.json sets it: the filler rate's machine maximum. */
   setpointMax?: Partial<Record<SetpointKey, number>>;
   /**
-   * The lines whose stages the rail and the info panel show (contracts v8): both by default, the rail grouped by line
-   * (phase 16). The guided tour keeps to the UHT line; the yogurt tour beside it walks stages 11–16 (phase 20) while
-   * the yogurt line is shown.
+   * The lines whose stages the rail and the info panel show (contracts v8): all by default, the rail grouped by line
+   * (phase 16). The guided tour keeps to the UHT line; each other line that is shown has a tour of its own stages
+   * (LINE_TOURS).
    */
   lines?: readonly LineId[];
 }
@@ -41,6 +55,12 @@ export interface MainHud extends Hud {
   /** The last value sent for each set point, from plant.json's on. */
   sentSetpoints(): Partial<Record<SetpointKey, number>>;
 }
+
+/** The tours beside the guided one, each through its own line's stages: the yogurt's (phase 20), the condensed milk's (phase 32). */
+const LINE_TOURS: readonly { line: LineId; name: string; stopS: number }[] = [
+  { line: 'yogurt', name: 'Yogurt', stopS: YOGURT_TOUR_STOP_S },
+  { line: 'scm', name: 'Condensed milk', stopS: SCM_TOUR_STOP_S },
+];
 
 /**
  * Focus in one of these keeps Space for itself: it presses a button, types a space, opens a select.
@@ -75,8 +95,7 @@ export function createHud(
 ): MainHud {
   const lines = options.lines ?? LINE_IDS;
   const shownStages = stages.filter((info) => lines.includes(lineOfStage(info.id)));
-  const tourStages = stages.filter((info) => lineOfStage(info.id) === 'uht');
-  const yogurtTourStages = lines.includes('yogurt') ? stages.filter((info) => lineOfStage(info.id) === 'yogurt') : [];
+  const stagesOf = (line: LineId): readonly StageInfo[] => stages.filter((info) => lineOfStage(info.id) === line);
   const part = (selector: string): HTMLElement => {
     const node = root.querySelector<HTMLElement>(selector);
     if (!node) throw new Error(`createHud needs a ${selector} element inside the app root (see index.html)`);
@@ -106,14 +125,15 @@ export function createHud(
   const history = createTrendHistory();
   const panelParts = (stage: StageInfo['id'], host: HTMLElement): PanelPart[] => {
     const built: PanelPart[] = [];
-    // The yogurt stages' process flow, step by step, first under the live values (phase 22).
-    if (isYogurtStage(stage)) built.push(createProcessFlow(host, stage));
-    // A machine explained, under the flow (phase 28): the holding cell's (stage 12) and Line P8's (stage 15).
+    // The yogurt and condensed milk stages' process flow, step by step, first under the live values (phases 22, 32).
+    if (isYogurtStage(stage) || isScmStage(stage)) built.push(createProcessFlow(host, stage));
+    // A machine explained, under the flow (phase 28): the holding cell, Line P8, the Elmar filler, the Angelus seamer …
     if (notesFor(stage).length > 0) built.push(createMachineNotes(host, stage));
     const chart = TREND_CHARTS[stage];
     if (chart) built.push(createTrendChart(host, stage, chart, history));
-    // Line P8's fill weights (phase 18), above its rate slider.
-    if (stage === 15) built.push(createFillHistogram(host));
+    // The cups' (stage 15, phase 18) and the cans' (stage 21) fill weights, above their filler's rate slider.
+    const weights = FILL_SOURCES[stage];
+    if (weights) built.push(createFillHistogram(host, weights));
     const spec = SETPOINT_SLIDERS[stage];
     if (spec) {
       const max = options.setpointMax?.[spec.key];
@@ -127,6 +147,8 @@ export function createHud(
     if (stage === 11) built.push(createProductPicker(host, send));
     // The yogurt batches in the cold chain (phase 19), beside the milk's in stage 9.
     if (stage === 16) built.push(createYogurtBatchList(host));
+    // The condensed milk's batches in the can store (phase 32).
+    if (stage === 22) built.push(createScmBatchList(host));
     return built;
   };
 
@@ -152,7 +174,7 @@ export function createHud(
     if (event.type === 'selectStage') {
       rail.select(event.stage);
       panel.show(event.stage, lastSnapshot);
-      // The KPI strip shows the selected stage's line: the milk's group, or the yogurt line's (phase 16).
+      // The KPI strip shows the selected stage's line: the milk's group, the yogurt line's (phase 16) or the condensed milk's.
       kpis.showLine(lineOfStage(event.stage));
     } else if (event.type === 'overview') {
       rail.clear();
@@ -185,31 +207,40 @@ export function createHud(
   tourButton.setAttribute('aria-pressed', 'false');
   if (overview) overview.before(tourButton);
   else railRoot.querySelector('.rail-head')?.append(tourButton);
-  // The yogurt tour (phase 20), after it: stages 11–16, about 2 minutes. Starting one tour stops the other.
-  let yogurtTour: Tour | null = null;
-  const tour = createTour({ bus, stages: tourStages, view: viewRoot, button: tourButton, signal, beforeStart: () => yogurtTour?.stop() });
-  if (yogurtTourStages.length > 0) {
-    // In the yogurt group's header (phase 21), so the rail head keeps one row; beside the tour where the rail is ungrouped.
-    const groupHead = rail.groupHead('yogurt');
-    const yogurtButton = el('button', groupHead ? 'link tour-open tour-group' : 'link tour-open', groupHead ? 'Tour' : 'Yogurt tour');
-    yogurtButton.type = 'button';
-    yogurtButton.dataset.testid = 'tour-yogurt';
-    yogurtButton.title = `Yogurt tour: stages ${yogurtTourStages[0]?.id} to ${yogurtTourStages.at(-1)?.id} with a caption each, about 2 minutes`;
-    yogurtButton.setAttribute('aria-label', 'Yogurt tour');
-    yogurtButton.setAttribute('aria-pressed', 'false');
-    if (groupHead) groupHead.append(yogurtButton);
-    else tourButton.after(yogurtButton);
-    yogurtTour = createTour({
+  // Then a tour of each other line shown (LINE_TOURS), about 2 minutes each. Starting one tour stops the others.
+  const tours: Tour[] = [];
+  const stopOthers = (own: Tour | undefined): void => {
+    for (const other of tours) if (other !== own) other.stop();
+  };
+  const guided = createTour({ bus, stages: stagesOf('uht'), view: viewRoot, button: tourButton, signal, beforeStart: () => stopOthers(guided) });
+  tours.push(guided);
+  let after: HTMLElement = tourButton;
+  for (const { line, name, stopS } of LINE_TOURS) {
+    const own = lines.includes(line) ? stagesOf(line) : [];
+    if (own.length === 0) continue;
+    // In the line's own group header (phase 21), so the rail head keeps one row; beside the tour where the rail is ungrouped.
+    const groupHead = rail.groupHead(line);
+    const button = el('button', groupHead ? 'link tour-open tour-group' : 'link tour-open', groupHead ? 'Tour' : `${name} tour`);
+    button.type = 'button';
+    button.dataset.testid = `tour-${line}`;
+    button.title = `${name} tour: stages ${own[0]?.id} to ${own.at(-1)?.id} with a caption each, about 2 minutes`;
+    button.setAttribute('aria-label', `${name} tour`);
+    button.setAttribute('aria-pressed', 'false');
+    if (groupHead) groupHead.append(button);
+    else after.after(button);
+    after = button;
+    const tour: Tour = createTour({
       bus,
-      stages: yogurtTourStages,
+      stages: own,
       view: viewRoot,
-      button: yogurtButton,
+      button,
       signal,
-      stopS: YOGURT_TOUR_STOP_S,
-      testIdSuffix: '-yogurt',
-      stepText: (stage, index, stops) => `Yogurt line · stage ${stage.id} (${index + 1} of ${stops}) · ${stage.name}`,
-      beforeStart: () => tour.stop(),
+      stopS,
+      testIdSuffix: `-${line}`,
+      stepText: (stage, index, stops) => `${name} line · stage ${stage.id} (${index + 1} of ${stops}) · ${stage.name}`,
+      beforeStart: () => stopOthers(tour),
     });
+    tours.push(tour);
   }
 
   const doc = root.ownerDocument;
@@ -246,8 +277,7 @@ export function createHud(
       bar.update(snapshot);
       scenarioMenu.update(snapshot);
       scenarioLog.update(snapshot);
-      tour.update(performance.now());
-      yogurtTour?.update(performance.now());
+      for (const tour of tours) tour.update(performance.now());
       rail.update(snapshot);
       log.update(snapshot);
       panel.update(snapshot);
@@ -262,8 +292,7 @@ export function createHud(
       bar.dispose();
       scenarioMenu.dispose();
       scenarioLog.dispose();
-      tour.dispose();
-      yogurtTour?.dispose();
+      for (const tour of tours) tour.dispose();
       tourButton.remove();
       about.dispose();
       rail.dispose();

@@ -4,34 +4,45 @@ export type UhtStageId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 /** The 6 stages of the yogurt line, Line P8 (plan 12, D25; contracts v8): mix to cold chain. */
 export type YogurtStageId = 11 | 12 | 13 | 14 | 15 | 16;
 
-/** Every stage of the plant: the UHT line's 1–10 and the yogurt line's 11–16 (contracts v8). */
-export type StageId = UhtStageId | YogurtStageId;
+/** The 6 stages of the sweetened condensed milk line (plan 13, D34; contracts v13): milk and sugar to the can store. */
+export type ScmStageId = 17 | 18 | 19 | 20 | 21 | 22;
 
-/** The plant's two lines (contracts v8): UHT milk, stages 1–10, and yogurt on Line P8, stages 11–16. */
-export type LineId = 'uht' | 'yogurt';
+/** Every stage of the plant: the UHT line's 1–10, the yogurt line's 11–16 (contracts v8) and the SCM line's 17–22 (v13). */
+export type StageId = UhtStageId | YogurtStageId | ScmStageId;
 
-export const LINE_IDS: readonly LineId[] = ['uht', 'yogurt'];
+/**
+ * The plant's three lines: UHT milk, stages 1–10; yogurt on Line P8, stages 11–16 (contracts v8); sweetened condensed
+ * milk in cans, on an Elmar filler and an Angelus seamer, stages 17–22 (contracts v13).
+ */
+export type LineId = 'uht' | 'yogurt' | 'scm';
 
-/** The lines' names, as the stage rail groups them (plan 12, D25). */
-export const LINE_NAMES: Readonly<Record<LineId, string>> = { uht: 'UHT milk', yogurt: 'Yogurt P8' };
+export const LINE_IDS: readonly LineId[] = ['uht', 'yogurt', 'scm'];
+
+/** The lines' names, as the stage rail groups them (plan 12, D25; plan 13, D34). */
+export const LINE_NAMES: Readonly<Record<LineId, string>> = { uht: 'UHT milk', yogurt: 'Yogurt P8', scm: 'Condensed milk' };
 
 export const UHT_STAGE_IDS: readonly UhtStageId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export const YOGURT_STAGE_IDS: readonly YogurtStageId[] = [11, 12, 13, 14, 15, 16];
 
+export const SCM_STAGE_IDS: readonly ScmStageId[] = [17, 18, 19, 20, 21, 22];
+
 /** Each line's stages, in flow order (contracts v8). */
-export const STAGE_IDS_BY_LINE: Readonly<{ uht: readonly UhtStageId[]; yogurt: readonly YogurtStageId[] }> = {
+export const STAGE_IDS_BY_LINE: Readonly<{ uht: readonly UhtStageId[]; yogurt: readonly YogurtStageId[]; scm: readonly ScmStageId[] }> = {
   uht: UHT_STAGE_IDS,
   yogurt: YOGURT_STAGE_IDS,
+  scm: SCM_STAGE_IDS,
 };
 
-/** Every stage, the UHT line's then the yogurt line's: the keys of Snapshot.stages, in order. */
-export const STAGE_IDS: readonly StageId[] = [...UHT_STAGE_IDS, ...YOGURT_STAGE_IDS];
+/** Every stage, the UHT line's, the yogurt line's, then the SCM line's: the keys of Snapshot.stages, in order. */
+export const STAGE_IDS: readonly StageId[] = [...UHT_STAGE_IDS, ...YOGURT_STAGE_IDS, ...SCM_STAGE_IDS];
 
 export const isUhtStage = (id: StageId): id is UhtStageId => id <= 10;
+export const isYogurtStage = (id: StageId): id is YogurtStageId => id >= 11 && id <= 16;
+export const isScmStage = (id: StageId): id is ScmStageId => id >= 17;
 
 /** The line a stage belongs to (contracts v8). */
-export const lineOfStage = (id: StageId): LineId => (isUhtStage(id) ? 'uht' : 'yogurt');
+export const lineOfStage = (id: StageId): LineId => (isUhtStage(id) ? 'uht' : isYogurtStage(id) ? 'yogurt' : 'scm');
 
 /** Lamp colours used everywhere (plan 08): green running, amber hold or warning, red stopped or blocked. */
 export type Status = 'ok' | 'warn' | 'bad' | 'idle';
@@ -45,7 +56,8 @@ export const isSpeed = (value: number): value is Speed => (SPEEDS as readonly nu
 
 /**
  * The zones of the floor plan (plan 05), in flow order: the U-shaped milk row's seven, then the yogurt wing's four,
- * a row north of it (plan 12, D25; contracts v8).
+ * a row north of it (plan 12, D25; contracts v8), then the SCM row's three, south of the pallet row (plan 13, D34;
+ * contracts v13).
  */
 export type ZoneId =
   | 'silo'
@@ -58,15 +70,20 @@ export type ZoneId =
   | 'yogurtMix'
   | 'yogurtProcess'
   | 'p8'
-  | 'coldChain';
+  | 'coldChain'
+  | 'scmProcess'
+  | 'scmCanning'
+  | 'scmStore';
 
 export const UHT_ZONE_IDS: readonly ZoneId[] = ['silo', 'process', 'aseptic', 'filling', 'packaging', 'quarantine', 'warehouse'];
 
 export const YOGURT_ZONE_IDS: readonly ZoneId[] = ['yogurtMix', 'yogurtProcess', 'p8', 'coldChain'];
 
-export const ZONE_IDS: readonly ZoneId[] = [...UHT_ZONE_IDS, ...YOGURT_ZONE_IDS];
+export const SCM_ZONE_IDS: readonly ZoneId[] = ['scmProcess', 'scmCanning', 'scmStore'];
 
-/** Zone names as the floor plans have them (plan 05, plan 12). The 3D zone labels and the info panel both show these. */
+export const ZONE_IDS: readonly ZoneId[] = [...UHT_ZONE_IDS, ...YOGURT_ZONE_IDS, ...SCM_ZONE_IDS];
+
+/** Zone names as the floor plans have them (plan 05, plan 12, plan 13). The 3D zone labels and the info panel both show these. */
 export const ZONE_NAMES: Readonly<Record<ZoneId, string>> = {
   silo: 'Silo yard & mixing',
   process: 'UHT process hall',
@@ -79,11 +96,15 @@ export const ZONE_NAMES: Readonly<Record<ZoneId, string>> = {
   yogurtProcess: 'Yogurt process hall',
   p8: 'Cup filling room (Line P8)',
   coldChain: 'Incubation & cold store',
+  scmProcess: 'SCM process hall',
+  scmCanning: 'Canning hall',
+  scmStore: 'Can store',
 };
 
 /**
  * Measuring points along the liquid line (plan 02, "Chart values as text"), in flow order: the UHT line's twelve,
- * then the yogurt line's nine (plan 12; contracts v8), from its own silo to the P8 filler's manifold.
+ * then the yogurt line's nine (plan 12; contracts v8), from its own silo to the P8 filler's manifold, then the SCM
+ * line's eight (plan 13; contracts v13), from its own silo to the Elmar filler's bowl.
  * The 3D view colours each pipe from the point it leaves; phase 3 makes the UHT values live, phase 17 the yogurt's.
  */
 export type UhtLinePointId =
@@ -111,7 +132,22 @@ export type YogurtLinePointId =
   | 'p8Buffer'
   | 'p8Filler';
 
-export type LinePointId = UhtLinePointId | YogurtLinePointId;
+/**
+ * The SCM line's (contracts v13): raw milk from its silo, standardized milk to the forewarmer, forewarmed milk into the
+ * evaporator, the sugar syrup drawn into it, the condensed milk out of it, cooled and seeded into the tanks, out of the
+ * tanks once it has crystallized, and in the filler's bowl.
+ */
+export type ScmLinePointId =
+  | 'sSilo'
+  | 'sMilkTank'
+  | 'sForewarmer'
+  | 'sSyrup'
+  | 'sEvaporator'
+  | 'sFlashCooler'
+  | 'sTank'
+  | 'sFiller';
+
+export type LinePointId = UhtLinePointId | YogurtLinePointId | ScmLinePointId;
 
 export const UHT_LINE_POINT_IDS: readonly UhtLinePointId[] = [
   'silo',
@@ -140,14 +176,26 @@ export const YOGURT_LINE_POINT_IDS: readonly YogurtLinePointId[] = [
   'p8Filler',
 ];
 
+export const SCM_LINE_POINT_IDS: readonly ScmLinePointId[] = [
+  'sSilo',
+  'sMilkTank',
+  'sForewarmer',
+  'sSyrup',
+  'sEvaporator',
+  'sFlashCooler',
+  'sTank',
+  'sFiller',
+];
+
 /** Each line's measuring points, in flow order (contracts v8). */
-export const LINE_POINT_IDS_BY_LINE: Readonly<{ uht: readonly UhtLinePointId[]; yogurt: readonly YogurtLinePointId[] }> = {
+export const LINE_POINT_IDS_BY_LINE: Readonly<{ uht: readonly UhtLinePointId[]; yogurt: readonly YogurtLinePointId[]; scm: readonly ScmLinePointId[] }> = {
   uht: UHT_LINE_POINT_IDS,
   yogurt: YOGURT_LINE_POINT_IDS,
+  scm: SCM_LINE_POINT_IDS,
 };
 
 /** Every measuring point: the keys of Snapshot.line. */
-export const LINE_POINT_IDS: readonly LinePointId[] = [...UHT_LINE_POINT_IDS, ...YOGURT_LINE_POINT_IDS];
+export const LINE_POINT_IDS: readonly LinePointId[] = [...UHT_LINE_POINT_IDS, ...YOGURT_LINE_POINT_IDS, ...SCM_LINE_POINT_IDS];
 
 /** How the info panel shows one live value of a stage (src/data/stages.json). */
 export interface StageValueInfo {
@@ -188,7 +236,7 @@ export function parseStages(raw: unknown): StageInfo[] {
     const at = `stages.json[${index}]`;
     if (!isRecord(entry)) return void problems.push(`${at} is not an object`);
     const { id, name, shortName, zone, description, values, tourCaption } = entry;
-    if (!STAGE_IDS.includes(id as StageId)) problems.push(`${at}.id must be a stage 1–16`);
+    if (!STAGE_IDS.includes(id as StageId)) problems.push(`${at}.id must be a stage 1–22`);
     else if (byId.has(id as number)) problems.push(`${at}.id ${String(id)} appears twice`);
     for (const [field, value] of Object.entries({ name, shortName, description })) {
       if (!isText(value)) problems.push(`${at}.${field} must be non-empty text`);

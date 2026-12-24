@@ -1,6 +1,6 @@
 # About this model
 
-This is a teaching simulation of one UHT milk plant, from the raw-milk silo to the truck, and of a yogurt line in a wing beside it (stages 11–16). The liquid line (stages 1–6) steps in litres, degrees and bar; packs, pallets and trucks (stages 7–10) run as discrete events. It shows how the stages depend on each other: what the buffer tank absorbs, when the plant must divert, how a fault travels down the line. It is not a design tool and does not predict the output of any real plant.
+This is a teaching simulation of one UHT milk plant, from the raw-milk silo to the truck, and of two lines beside it: cup yogurt (stages 11–16) and sweetened condensed milk in cans (stages 17–22). The liquid line (stages 1–6) steps in litres, degrees and bar; packs, pallets and trucks (stages 7–10) run as discrete events. It shows how the stages depend on each other: what the buffer tank absorbs, when the plant must divert, how a fault travels down the line. It is not a design tool and does not predict the output of any real plant.
 
 ## A mix of plant types
 
@@ -68,9 +68,24 @@ A wing beside the UHT plant makes cup yogurt on Line P8, from its own raw-milk s
 
 The day runs plain stirred yogurt from 06:00, strawberry from 14:00 and plain set yogurt from 22:00. Between products the buffer is rinsed; before set yogurt the wing cleans P8 and sterilizes it, and an ATP swab must pass before it fills.
 
+## The condensed milk line
+
+A hall of its own makes sweetened condensed milk and fills it into cans of 397 g, from its own raw-milk silo to its own dock. Nothing in it changes the other two lines' numbers ([D34](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/plan/DECISIONS.md#d34-the-sweetened-condensed-milk-line)).
+
+- Milk and sugar (stage 17): the milk is standardized to 3.51% fat, so that the finished product has 8.2% fat, 20.3% solids-not-fat and 45.5% sugar. The sugar is dissolved to a 65% syrup at 85 °C.
+- Evaporator (stage 18): the milk is held at 115 °C for 90 s, then boils at 70, 65 and 60 °C under vacuum in three effects. The syrup joins it at the second. Every hour 14,000 kg of milk and 4,200 kg of syrup become 6,000 kg of condensed milk at 74% total solids.
+- Flash cooler (stage 19): the milk falls from 60 to 30 °C at once and is seeded with 0.05% of finely ground lactose.
+- Crystallizers (stage 20): in four 30,000 kg tanks it cools to 18 °C while three quarters of its lactose settle, on the seed, as crystals of about 9.3 µm. Over 10 µm the tongue would feel them.
+- Cans (stage 21): an Elmar rotary piston filler with 14 pistons puts 398 g into each of 12,600 cans an hour, and an Angelus seamer with 6 heads closes them. Every can is weighed. Every 4 h of running a can from each head is cut open and its seam measured; a seam that fails stops the line and holds every can since the last teardown that passed.
+- Can store (stage 22): 24 cans to a tray, 96 trays to a pallet. Each shift's batch waits 5 days at 20 °C for its yeast and mould plates, then ships oldest first, 22 pallets a truck.
+
+Nothing sterilizes the milk in its can: its sugar keeps it. The sugar must make up 62.5–64.5% of the sugar and the water together. With less, yeasts can grow; with more, the sugar itself crystallizes. The evaporator therefore sends milk on only between 73.1% and 74.7% total solids, and sends it round again outside them.
+
+The line runs day and night. The evaporator is cleaned for 3 h after every 20 h of production, and the canning line from 05:00 to 06:00; the crystallizing tanks between them let one stand while the other runs. The line has no fault scenarios of its own. Its three sliders show what goes wrong: total solids of 72% (stage 18) hold the milk back, a seed of 0.02% (stage 19) gives sandy crystals, and 18,000 cans an hour (stage 21) are more than the evaporator can feed.
+
 ## Why it opens on day 8
 
-A plant that started empty would release nothing for a week: the first batch would leave quarantine on day 8, and every truck until then would find no stock. So the model opens on day 8 at 06:00 with a week of history: 42 batches on hold and 634 pallets in stock, two days of cover ([D11](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/plan/DECISIONS.md#d11-opening-state)).
+A plant that started empty would release nothing for a week: the first batch would leave quarantine on day 8, and every truck until then would find no stock. So the model opens on day 8 at 06:00 with a week of history: 42 batches on hold and 634 pallets in stock, two days of cover ([D11](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/plan/DECISIONS.md#d11-opening-state)). The can store opens the same way, with 15 batches on hold and one released ([D38](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/plan/DECISIONS.md#d38-the-condensed-milk-lines-opening-state-and-simplifications)).
 
 ## Fault scenarios
 
@@ -95,17 +110,18 @@ A banner over the 3D view follows the newest scenario, and its log lists every s
 
 ## The guided tour
 
-Tour, at the top of the stage list, flies the camera through the ten stages in order, 18 s at each, about 3 minutes in all, with two lines on what happens there. Tour on the yogurt line's group header does the same for its six stages, 20 s at each, about 2 minutes. A click on a stage or the plant, Escape, or Stop ends either.
+Tour, at the top of the stage list, flies the camera through the ten stages in order, 18 s at each, about 3 minutes in all, with two lines on what happens there. Tour on the yogurt line's group header and on the condensed milk line's does the same for that line's six stages, 20 s at each, about 2 minutes. A click on a stage or the plant, Escape, or Stop ends any of them.
 
 ## Accepted simplifications
 
 - Milk moves as plug flow, with no pressure drop, viscosity effects or fouling.
 - Temperatures change in steps with a short lag, not through heat-transfer equations.
-- One product and one pack size on the UHT line; on the yogurt line, three products in one cup size.
+- One product and one pack size on the UHT line; on the yogurt line, three products in one cup size; on the condensed milk line, one product in one can.
 - Cleaning runs its steps on a timer: the fluids colour the pipes and set the temperatures, but they are not part of the liquid balance. The chemicals keep their strength as they clean: nothing models soil, the strength falling or the dosing that tops it up, and the circuit is one well-mixed volume.
 - The energy counts the boiler's gas for the injector's steam and the homogenizer's electricity; the other drives, cooling, compressed air and buildings are left out, and the cleaning fluids heat as milk does.
 - Failures follow simple random rates, not real plant data.
 - The fault scenarios are scripted, each with one fixed size and duration. On the yogurt line, a held tank or pallet is judged by one rule (an overdue pH, the warmest core), not by a lab.
+- On the condensed milk line the lactose settles at a fixed rate, whatever the seed, and every batch passes its release tests. The milk that fills the evaporator at a start and is lost at a clean is not counted, nor is the steam that heats the syrup.
 - The machines are simplified models made in code, shaded with baked ambient occlusion, not drawings of real equipment.
 - A full CIP runs only after a divert; real plants also clean at the end of each production run.
 - Demand is a truck of 22 pallets at a fixed interval, standing in for random daily orders.
@@ -131,6 +147,17 @@ Process and regulation:
 - [GEA: Shelf-stable milk](https://www.gea.com/en/stories/shelf-stable-milk-conscientious-convenience/): shelf life
 - CRC Handbook of Chemistry and Physics, "Electrical conductivity of aqueous solutions" (20 °C): the conductivity of the lye and the acid
 - [International Journal of Food Properties](https://informahealthcare.com/doi/full/10.1081/JFP-200048143): milk's natural conductivity, 4.0–5.5 mS/cm
+
+Condensed milk:
+
+- Tetra Pak Dairy Processing Handbook: [Condensed milk](https://dairyprocessinghandbook.tetrapak.com/chapter/condensed-milk) and [Evaporators](https://dairyprocessinghandbook.tetrapak.com/chapter/evaporators): the recipe, the sugar ratio, the seed, the crystals and the steam
+- [Technology of concentrated milk products](https://ebooks.inflibnet.ac.in/ftp04/chapter/technology-of-concentrated-milk-products-evaporated-milk-sweetened-condensed-milk/), INFLIBNET e-PG Pathshala: forewarming, late sugar and seeding
+- [Canadian Food Inspection Agency: Formulation and processing controls](https://inspection.canada.ca/en/preventive-controls/dairy-products/dairy-processors/formulation-and-processing-controls): the sugar ratio, and why the milk is not sterile
+- [Codex CXS 282-1971](https://www.fao.org/input/download/standards/173/CXS_282s.pdf): what sweetened condensed milk must hold
+- [Elmar rotary piston fillers](https://www.fraingroup.com/manufacturers/elmar-votator-industries/): the RPE-514's 14 pistons and its rate
+- [Angelus 60L](https://www.bwpackaging.com/products/can-seaming/angelus-can-seaming-machines/angelus-legacy-series-model-60l): its six seaming heads and their rate
+- [21 CFR 113.60](https://www.law.cornell.edu/cfr/text/21/113.60) and [BW Packaging: Can seam measurements](https://www.bwpackaging.com/blog/before-the-line-stops--7-seam-measurements-every-canning-operation-should-monitor): how often seams are checked, and how they are measured
+- [Directive 76/211/EEC](https://eur-lex.europa.eu/eli/dir/1976/211): how far a can may weigh under its label
 
 Steam and energy:
 

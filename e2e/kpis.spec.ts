@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
-import type { Kpis } from '../src/contracts';
-import { fillerOeeText, formatKpi, kpiSubText, type KpiText } from '../src/ui/format';
+import type { Kpis, ScmSnapshot } from '../src/contracts';
+import { fillerOeeText, formatKpi, formatScmKpi, kpiSubText, SCM_KPI_IDS, SCM_KPI_SUB_IDS, scmKpiSubText, type KpiText } from '../src/ui/format';
 import { expect, test } from './fixtures';
-import { OPENING_STATUS, STATIC_KPIS, STATIC_PACKS, formatted, showTheme, waitForClock } from './helpers';
+import { OPENING_STATUS, STATIC_KPIS, STATIC_PACKS, STATIC_SCM, formatted, showTheme, waitForClock } from './helpers';
 
 // The KPI strip (phase-2 shared spec): the eight slots of index.html, each with one [data-kpi-value]
 // showing its formatted value from the snapshot, and the other KPIs of plan 06 as [data-kpi-sub]
@@ -130,7 +130,10 @@ const LONG_KPIS: Kpis = {
   trucksShipped: 9_999,
 };
 
-/** LONG_KPIS as the strip writes them: each slot's text runs (formatKpi), each secondary value's text. */
+/** The condensed milk line's longest (phase 32): its filler at its fastest, and the totals of a long run. */
+const LONG_SCM: ScmSnapshot = { ...STATIC_SCM, kpis: { ...STATIC_SCM.kpis, cansPerH: 18_000, cansMade: 9_999_999, palletsHeld: 9_999, trucksShipped: 9_999 } };
+
+/** LONG_KPIS and LONG_SCM as the strip writes them: each slot's text runs (formatKpi), each secondary value's text. */
 interface StripTexts {
   values: Record<string, KpiText>;
   subs: Record<string, string>;
@@ -138,8 +141,11 @@ interface StripTexts {
   fillers: string;
 }
 const LONG_TEXTS: StripTexts = {
-  values: Object.fromEntries(KPI_SLOTS.map((slot) => [slot, formatKpi(slot, LONG_KPIS)])),
-  subs: Object.fromEntries(Object.keys(KPI_SUBS).map((sub) => [sub, kpiSubText(sub as KpiSub, LONG_KPIS)])),
+  values: Object.fromEntries([...KPI_SLOTS.map((slot) => [slot, formatKpi(slot, LONG_KPIS)]), ...SCM_KPI_IDS.map((id) => [id, formatScmKpi(id, LONG_SCM)])]),
+  subs: Object.fromEntries([
+    ...Object.keys(KPI_SUBS).map((sub) => [sub, kpiSubText(sub as KpiSub, LONG_KPIS)]),
+    ...SCM_KPI_SUB_IDS.map((sub) => [sub, scmKpiSubText(sub, LONG_SCM)]),
+  ]),
   // Both fillers at 100% (a rate set to the 8,000 packs/h maximum, before any stop): "A 100 · B 100".
   fillers: fillerOeeText([
     { name: 'A', oeePct: 100 },
@@ -263,10 +269,11 @@ for (const path of ['/', '/?mock']) {
   test(`the KPI strip fills every slot with a formatted value, and every lamp has a status (${path})`, async ({ page }) => {
     await page.goto(path);
     await waitForClock(page);
-    // The milk's eight cards in the strip's UHT group, shown while no yogurt stage is selected (phase 16).
+    // The milk's eight cards in the strip's UHT group, shown while no other line's stage is selected (phases 16, 32).
     await expect(page.locator('#kpis [data-line="uht"] [data-kpi]')).toHaveCount(KPI_SLOTS.length);
     await expect(page.locator('#kpis [data-line="uht"]')).toBeVisible();
     await expect(page.locator('#kpis [data-line="yogurt"]')).toBeHidden();
+    await expect(page.locator('#kpis [data-line="scm"]')).toBeHidden();
     await expect(async () => {
       const read = await kpiTexts(page);
       for (const slot of KPI_SLOTS) {
@@ -297,9 +304,9 @@ for (const path of ['/', '/?mock']) {
       const lamps = await visibleLamps(page);
       // Ten on the rail and one for the run state in the bar, at least.
       expect(lamps.length, 'lamps on screen').toBeGreaterThanOrEqual(11);
-      // Each rail group's header (phase 16) shows its worst stage: the milk's amber with stage 9, the yogurt line's
-      // green, as it runs from the opening (phase 17).
-      const groupOpening: Record<string, string> = { 'rail-group-uht': 'warn', 'rail-group-yogurt': 'ok' };
+      // Each rail group's header (phase 16) shows its worst stage: the milk's amber with stage 9, the yogurt line's and
+      // the condensed milk line's green, as they run from the opening (phases 17 and 32).
+      const groupOpening: Record<string, string> = { 'rail-group-uht': 'warn', 'rail-group-yogurt': 'ok', 'rail-group-scm': 'ok' };
       for (const lamp of lamps) {
         // The plant opens running every stage and the clock: green, but for stage 9, amber while batches are
         // on hold (from the opening on, D11), and the yogurt heat treatment and cold chain, idle (OPENING_STATUS).

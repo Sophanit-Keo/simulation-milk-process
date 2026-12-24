@@ -22,6 +22,10 @@
  *   Ph, TaPct          pH, titratable acidity as % lactic acid (the yogurt's fermentation)
  *   Pa, Rlu            pascals (the P8 cabin's overpressure), relative light units (an ATP swab)
  *   Cups, CupsPerH     counts and count rates, as for packs
+ *   Cans, CansPerH     likewise for the sweetened condensed milk's cans; Rpm its machines' turns per minute (phase 32)
+ *   Mm                 millimetres (a pipe's bore, a piston's stroke, a can seam's hooks)
+ *   KgPerL             kilograms per litre (condensed milk's density: here a litre does not count as a kilogram)
+ *   GPer100G           grams per 100 g of water (lactose dissolved in the condensed milk's water)
  *
  * Examples: `flowLph`, `holdS`, `levelL`, `setpointC`, `tankLevelPct`.
  */
@@ -53,8 +57,10 @@ export const lToT = (litres: number): number => litres / 1_000;
 
 /** Degrees Celsius as kelvin, for the Arrhenius law (phase 15). */
 export const cToK = (tempC: number): number => tempC + 273.15;
-/** Grams as kilograms: a cup's fill (phase 15). */
+/** Grams as kilograms: a cup's fill (phase 15), a can's (phase 32). */
 export const gToKg = (grams: number): number => grams / 1_000;
+/** Millilitres as cubic millimetres: what a filler's piston pushes out, over its bore's area (phase 32). */
+export const mlToMm3 = (ml: number): number => ml * 1_000;
 
 export const fracToPct = (frac: number): number => frac * 100;
 export const pctToFrac = (pct: number): number => pct / 100;

@@ -53,7 +53,11 @@ describe('architecture: src/sim and src/contracts stay headless', () => {
     for (const name of ['formulas.ts', 'mix.ts', 'heat.ts', 'ferment.ts', 'routing.ts', 'p8.ts', 'coldChain.ts', 'yogurtLine.ts', 'products.ts', 'view.ts']) {
       expect(simFiles.some((file) => file.path === join('src', 'sim', 'yogurt', name)), `src/sim/yogurt/${name}`).toBe(true);
     }
-    expect(files.some((file) => file.path === join('src', 'contracts', 'yogurt.ts'))).toBe(true);
+    // And the condensed milk line's (phase 32, D34).
+    for (const name of ['formulas.ts', 'process.ts', 'canning.ts', 'store.ts', 'scmLine.ts', 'view.ts']) {
+      expect(simFiles.some((file) => file.path === join('src', 'sim', 'scm', name)), `src/sim/scm/${name}`).toBe(true);
+    }
+    for (const name of ['yogurt.ts', 'scm.ts', 'scmConfig.ts']) expect(files.some((file) => file.path === join('src', 'contracts', name)), name).toBe(true);
   });
 
   it('the scanners see every form of import', () => {

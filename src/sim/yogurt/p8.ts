@@ -7,9 +7,10 @@
 // ATP swab has passed; it stops while the HEPA cabin is under its limit, and when a magazine runs out. The cycles run
 // inside the yogurt line's step, as many as fall in it, and queue no events. Every draw is from P8's own stream, so the
 // UHT line's stay as they were (D25).
-import { dayToS, gToKg, hToS, sToDay, type P8Batch, type P8Rejects, type P8StopReason, type PlantConfig, type YogurtProductId } from '../../contracts';
+import { dayToS, gToKg, hToS, type P8Batch, type P8Rejects, type P8StopReason, type PlantConfig, type YogurtProductId } from '../../contracts';
 import { formatDayTime, type LogTag, type LogWriter } from '../log';
-import type { Rng } from '../rng';
+import { createNormal, type Rng } from '../rng';
+import { shiftCode, shiftStartS } from '../shifts';
 import type { Buffer } from './routing';
 
 /** Times this close count as the same. */
@@ -150,14 +151,8 @@ export function leakChance(sealConfig: PlantConfig['yogurt']['p8']['seal'], seal
 /** The cycle's period at a rate: 3,600 × lanes ÷ cups an hour (H126). */
 export const cyclePeriodS = (lanes: number, rateCupsPerH: number): number => hToS(lanes / rateCupsPerH);
 
-/** The batch code of the shift starting at `shiftStartS`: "P8-008-1", Line P8, its day, its number from the first shift. */
-export function batchCode(shiftStartS: number, firstShiftStartS: number, batchS: number): string {
-  const day = Math.floor(sToDay(shiftStartS)) + 1;
-  const perDay = Math.round(dayToS(1) / batchS);
-  const index = Math.round((shiftStartS - firstShiftStartS) / batchS);
-  const number = (((index % perDay) + perDay) % perDay) + 1;
-  return `P8-${String(day).padStart(3, '0')}-${number}`;
-}
+/** The batch code of the shift starting at `startS`: "P8-008-1", Line P8, its day, its number from the first shift. */
+export const batchCode = (startS: number, firstShiftStartS: number, batchS: number): string => shiftCode('P8', startS, firstShiftStartS, batchS);
 
 export function createP8(config: PlantConfig, openS: number, rng: Rng, conditions: Partial<P8Conditions> = {}): P8 {
   const { yogurt } = config;
@@ -219,26 +214,10 @@ export function createP8(config: PlantConfig, openS: number, rng: Rng, condition
   let batch: (P8Batch & { shiftStartS: number }) | null = null;
   // Cups made since the last seal test that passed, by batch code: what a failed test holds.
   let sincePass = new Map<string, number>();
-  let spareNormal: number | null = null;
+  const normal = createNormal(rng);
   let output: P8Event[] = [];
   /** The seal-test window the cups now made fall in: the tests done so far. */
   const openWindow = (): number => totals.sealTestsPassed + totals.sealTestsFailed;
-
-  const shiftStartOf = (timeS: number): number => firstShiftStartS + Math.floor((timeS - firstShiftStartS + EPS) / batchS) * batchS;
-
-  /** A standard normal draw (Box–Muller, the pair's second kept for the next call). */
-  function normal(): number {
-    if (spareNormal !== null) {
-      const z = spareNormal;
-      spareNormal = null;
-      return z;
-    }
-    const u = 1 - rng.next(); // in (0, 1], so the log never sees 0
-    const v = rng.next();
-    const r = Math.sqrt(-2 * Math.log(u));
-    spareNormal = r * Math.sin(2 * Math.PI * v);
-    return r * Math.cos(2 * Math.PI * v);
-  }
 
   function stop(reason: P8StopReason, timeS: number, why: string, log: LogWriter): void {
     if (state !== 'stopped' || stopReason !== reason) log(timeS, 'bad', `Line P8 stopped: ${why}`, { ...tag, event: 'p8Stopped' });
@@ -248,10 +227,10 @@ export function createP8(config: PlantConfig, openS: number, rng: Rng, condition
 
   /** A new batch starts with a new product, or with a new shift that makes the same product. */
   function batchFor(product: YogurtProductId, shiftProduct: YogurtProductId, timeS: number, log: LogWriter): P8Batch & { shiftStartS: number } {
-    const shiftStartS = shiftStartOf(timeS);
-    if (batch && batch.product === product && (batch.shiftStartS === shiftStartS || shiftProduct !== product)) return batch;
-    const code = batchCode(shiftStartS, firstShiftStartS, batchS);
-    batch = { code, product, madeS: timeS, expiresS: timeS + dayToS(yogurt.coldChain.shelfLifeDays), cups: 0, shiftStartS };
+    const startS = shiftStartS(timeS, firstShiftStartS, batchS);
+    if (batch && batch.product === product && (batch.shiftStartS === startS || shiftProduct !== product)) return batch;
+    const code = batchCode(startS, firstShiftStartS, batchS);
+    batch = { code, product, madeS: timeS, expiresS: timeS + dayToS(yogurt.coldChain.shelfLifeDays), cups: 0, shiftStartS: startS };
     counts = new Array<number>(FILL_HISTOGRAM.bins).fill(0);
     log(timeS, 'info', `Line P8: batch ${code} started, best before ${formatDayTime(batch.expiresS)}`, tag);
     return batch;

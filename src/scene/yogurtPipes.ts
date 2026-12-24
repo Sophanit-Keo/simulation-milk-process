@@ -169,10 +169,11 @@ const P8_FEED_PATH: Path = {
 export const YOGURT_DIVERT_RUN_ID = 'y-divert';
 
 /**
- * The yogurt line's milk routes, in flow order, as four runs, one mesh each: silo to the heat exchanger, the holding
- * cell with the forward line, the divert to the reprocess tank (lit while it diverts), and the inoculated mix from
- * the heat exchanger through the tanks, the cooler and the buffer to Line P8. Thin as they are, they cast no shadow:
- * a mesh and its shadow are a draw call each.
+ * The yogurt line's milk routes, in flow order, as four runs: silo to the heat exchanger, the holding cell with the
+ * forward line, the divert to the reprocess tank (lit while it diverts), and the inoculated mix from the heat exchanger
+ * through the tanks, the cooler and the buffer to Line P8. Thin as they are, they cast no shadow: a mesh and its shadow
+ * are a draw call each. The first and the last share a mesh with the condensed milk line's (phase 32, pipes.ts); the cell
+ * takes clicks and the divert lights up, so those two keep their own.
  */
 export const YOGURT_RUNS: readonly PipeRun[] = [
   {

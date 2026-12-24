@@ -8,7 +8,7 @@
 // by the fixtures (fixtures.ts), so no test needs to collect them itself.
 import { readFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { isUhtStage, parseStages, type PlantConfig, type StageId, type StageInfo, type StageValueInfo, type Status } from '../src/contracts';
+import { isScmStage, isUhtStage, isYogurtStage, lineOfStage, parseStages, type PlantConfig, type StageId, type StageInfo, type StageValueInfo, type Status } from '../src/contracts';
 import { createSim } from '../src/sim';
 import type { ThemePref } from '../src/ui/theme';
 import { expect } from './fixtures';
@@ -16,12 +16,14 @@ import { expect } from './fixtures';
 /** The app's own data files, read as the app reads them (parseStages checks stages.json the same way). */
 const readJson = (path: string): unknown => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 export const plantConfig = readJson('../src/data/plant.json') as PlantConfig;
-/** Every stage in stages.json, the yogurt line's 11–16 included (contracts v8). */
+/** Every stage in stages.json, the yogurt line's 11–16 (contracts v8) and the condensed milk line's 17–22 (v13) included. */
 export const ALL_STAGES: readonly StageInfo[] = parseStages(readJson('../src/data/stages.json'));
-/** The stages the rail shows without ?yogurt: the UHT line's 1–10, which the tour also walks. */
+/** The UHT line's stages, 1–10, which the guided tour also walks. */
 export const STAGES: readonly StageInfo[] = ALL_STAGES.filter((stage) => isUhtStage(stage.id));
 /** The yogurt line's stages, 11–16, on the rail under "Yogurt P8" since phase 16. */
-export const YOGURT_STAGES: readonly StageInfo[] = ALL_STAGES.filter((stage) => !isUhtStage(stage.id));
+export const YOGURT_STAGES: readonly StageInfo[] = ALL_STAGES.filter((stage) => isYogurtStage(stage.id));
+/** The condensed milk line's stages, 17–22, on the rail under "Condensed milk" since phase 32. */
+export const SCM_STAGES: readonly StageInfo[] = ALL_STAGES.filter((stage) => isScmStage(stage.id));
 
 /**
  * Stage values and KPIs of the plant as it opens (the app without ?mock). They follow from plant.json alone,
@@ -32,12 +34,14 @@ const staticSnapshot = createSim(plantConfig).snapshot();
 export const STATIC_VALUES = staticSnapshot.stages;
 export const STATIC_KPIS = staticSnapshot.kpis;
 export const STATIC_PACKS = staticSnapshot.packs;
+export const STATIC_SCM = staticSnapshot.scm;
 
 /**
  * The lamps of the plant as it runs from the opening. The UHT line's are those of the opening snapshot. The yogurt
  * line (phase 17) starts on the first step, so its lamps are those one step in: the mix, the tanks, the buffer, P8 and
  * the cold chain (with the last two days' pallets, phase 19) green, the heat treatment standing until a tank is free
- * (4.4 sim hours on). They hold for the few sim minutes a test runs at ×10.
+ * (4.4 sim hours on). The condensed milk line (phase 32) opens in the middle of a run, every lamp green. They hold for
+ * the few sim minutes a test runs at ×10.
  */
 const steppedSim = createSim(plantConfig);
 steppedSim.step(0.1);
@@ -57,6 +61,9 @@ export const OPENING_STATUS = Object.fromEntries(
  * 93.75% to 93.56% with the 0.2% rejects (H100); the next release and the next truck count down. Nothing
  * else changes in that hour: the first truck comes 100 min after the opening and the first release at
  * 14:00 (H50), and no filler breaks down before the truck.
+ *
+ * Stages 17–22 (phase 32), an hour of the condensed milk line likewise: its silos draw down by 24% and 5%
+ * (H139), its tanks gain 1,000 kg (H143), it fills 12,600 cans, some 6 of them light, and packs 5 pallets (H145).
  */
 export const LIVE_TOLERANCES: Readonly<Partial<Record<number, Readonly<Record<string, number>>>>> = {
   1: { siloLevelPct: 10, mixTankLevelPct: 1 },
@@ -66,6 +73,10 @@ export const LIVE_TOLERANCES: Readonly<Partial<Record<number, Readonly<Record<st
   8: { traysMade: 1_250, palletsMade: 15, queuePacks: 300 },
   9: { palletsInQuarantine: 15, nextReleaseS: 3_600 },
   10: { nextTruckS: 3_600 },
+  17: { siloLevelPct: 24, sugarLevelPct: 5 },
+  20: { storedKg: 1_000 },
+  21: { cansMade: 12_600, cansRejected: 20 },
+  22: { palletsHeld: 6 },
 };
 
 /** What the panel shows with no stage selected (src/ui/stagePanel.ts, the shared spec's "Select a stage"). */
@@ -163,7 +174,7 @@ export const railButton = (page: Page, stage: number): Locator => page.locator(`
 export async function showOnRail(page: Page, stage: number): Promise<void> {
   const button = railButton(page, stage);
   if (await button.isVisible()) return;
-  await page.getByTestId(stage > 10 ? 'rail-group-yogurt' : 'rail-group-uht').click();
+  await page.getByTestId(`rail-group-${lineOfStage(stage as StageId)}`).click();
   await expect(button).toBeVisible();
 }
 export const wholePlantButton = (page: Page): Locator => page.locator('#rail [data-testid="overview"]');

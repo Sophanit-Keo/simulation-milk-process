@@ -14,8 +14,8 @@ export interface StageRail {
    */
   clickFocused(target: Element | null): boolean;
   /**
-   * The header row of a line's group, where a control of that line can sit beside the fold button (phase 21: the
-   * yogurt tour); null when the rail shows one line, ungrouped.
+   * The header row of a line's group, where a control of that line can sit beside the fold button (its tour, phases
+   * 21 and 32); null when the rail shows one line, ungrouped.
    */
   groupHead(line: LineId): HTMLElement | null;
   dispose(): void;
@@ -31,11 +31,12 @@ const STATUS_RANK: Readonly<Record<Status, number>> = { idle: 0, ok: 1, warn: 2,
  * calls `onPick`, which puts selectStage on the view bus; the mark follows the bus, not the
  * click, so a selection from the 3D view moves it too.
  *
- * With stages of both lines (phase 16) the rail groups them under "UHT milk" and "Yogurt P8". Each group's
- * header folds it and carries a lamp for its worst stage, so a folded group still shows a fault; a stage
- * selected inside a folded group unfolds it. Where the rail cannot show every stage (1280 × 720), the groups
- * work as an accordion, so the rail never scrolls: it keeps the selected stage's group open (the UHT line's
- * before any selection) and folds the other, and opening a group folds the other.
+ * With stages of several lines (phases 16 and 32) the rail groups them under "UHT milk", "Yogurt P8" and "Condensed
+ * milk". Each group's header folds it and carries a lamp for its worst stage, so a folded group still shows a fault; a
+ * stage selected inside a folded group unfolds it. Where the rail cannot show every stage, the groups work as an
+ * accordion, so the rail never scrolls: it keeps the selected stage's group open (the UHT line's before any selection)
+ * and folds as many of the others as it must, and opening a group does the same for that one. At 1280 × 720 one group
+ * stands open at a time, at 1440 × 900 two, at 1920 × 1080 all three.
  *
  * Keyboard: the stages are one tab stop (roving tabindex), the group headers a tab stop each. Up and down
  * (left and right in the narrow one-row layout) move along the stages shown, Home and End jump to the ends,
@@ -114,10 +115,16 @@ export function createStageRail(
   };
   const isShown = (stage: StageId): boolean => !groups.get(lineOfStage(stage))?.body.hidden;
   if (groups.size > 1) list.classList.add('grouped');
-  /** Folds every group but `keep` while the rail overflows; it never opens one. */
+  /** While the rail overflows, folds the groups other than `keep`, the furthest from it first; it never opens one. */
   const fit = (keep: LineId): void => {
-    if (groups.size < 2 || rail.scrollHeight <= rail.clientHeight + 0.5) return;
-    for (const line of groups.keys()) if (line !== keep) setFolded(line, true);
+    const others = lineIds.filter((line) => line !== keep);
+    const awayFrom = (line: LineId): number => Math.abs(lineIds.indexOf(line) - lineIds.indexOf(keep));
+    // Of two as far, the later one, so the milk's stages stay the longest.
+    others.sort((a, b) => awayFrom(b) - awayFrom(a) || lineIds.indexOf(b) - lineIds.indexOf(a));
+    for (const line of others) {
+      if (rail.scrollHeight <= rail.clientHeight + 0.5) return;
+      setFolded(line, true);
+    }
   };
   const keepLine = (): LineId => lineOfStage(selected ?? stages[0]?.id ?? 1);
   // Before any selection the first stage is the tab stop.
@@ -145,7 +152,7 @@ export function createStageRail(
         if (!line) return;
         const opening = toggle.getAttribute('aria-expanded') !== 'true';
         setFolded(line, !opening);
-        // Opened where the rail has no room for both: the other folds.
+        // Opened where the rail has no room for it beside the others: they fold.
         if (opening) fit(line);
         return;
       }
@@ -209,7 +216,7 @@ export function createStageRail(
       const button = buttons.get(stage);
       if (!button) return;
       // A stage picked in the 3D view or by the tour inside a folded group: the group opens, so its mark shows,
-      // and where the rail has no room for both, the other folds.
+      // and where the rail has no room for them all, others fold.
       if (!isShown(stage)) setFolded(lineOfStage(stage), false);
       fit(lineOfStage(stage));
       if (stage !== selected) {

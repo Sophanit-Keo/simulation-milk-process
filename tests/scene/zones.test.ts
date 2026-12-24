@@ -17,12 +17,15 @@ afterEach(() => vi.unstubAllGlobals());
 const FOV_DEG = 40;
 /**
  * The 3D view at the two window sizes the G1 review uses, 1440 × 900 and 1280 × 720 (the HUD's columns
- * take the rest), in CSS pixels.
+ * take the rest), and on a full HD screen, in CSS pixels, measured in Chromium in phase 32.
  */
 const REVIEW_VIEWS_PX = [
-  { name: '1440 × 900', widthPx: 846, heightPx: 733 },
-  { name: '1280 × 720', widthPx: 686, heightPx: 553 },
+  { name: '1440 × 900', widthPx: 848, heightPx: 713 },
+  { name: '1280 × 720', widthPx: 688, heightPx: 533 },
+  { name: '1920 × 1080', widthPx: 1328, heightPx: 893 },
 ] as const;
+/** The pipe legend over the view's lower right corner (index.html, app.css), measured in Chromium: 353 × 27 px, 11 px in. */
+const LEGEND_PX = { widthPx: 353, heightPx: 27, insetPx: 11 };
 /**
  * A zone name's box in labels.css: 12.5 px uppercase Barlow Condensed with 0.09 em tracking, the stage
  * numbers in 12 px IBM Plex Mono. Measured in Chromium at 6.2 to 6.7 px a character and 17 px tall;
@@ -114,7 +117,7 @@ describe('zone names', () => {
     return true;
   };
 
-  it.each(REVIEW_VIEWS_PX)('read in full from the overview at $name: in view, apart, clear of every lamp and machine', (view) => {
+  it.each(REVIEW_VIEWS_PX)('read in full from the overview at $name: in view, apart, clear of the legend and of every lamp and machine', (view) => {
     const camera = overviewCamera(view.widthPx, view.heightPx);
     stubTheme();
     const machines = EQUIPMENT_FACTORIES.flatMap((make) => make(makeContext()));
@@ -124,8 +127,12 @@ describe('zone names', () => {
     const boxes = ZONES.map((zone) => ({ zone, box: nameBox(zone, camera, view) }));
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
+    const right = view.widthPx - LEGEND_PX.insetPx;
+    const bottom = view.heightPx - LEGEND_PX.insetPx;
+    const legend: BoxPx = { left: right - LEGEND_PX.widthPx, top: bottom - LEGEND_PX.heightPx, right, bottom };
 
     for (const { zone, box } of boxes) {
+      expect(overlaps(box, legend), `${zone.id} name and the legend`).toBe(false);
       expect(box.left, zone.id).toBeGreaterThan(0);
       expect(box.right, zone.id).toBeLessThan(view.widthPx);
       expect(box.top, zone.id).toBeGreaterThan(0);

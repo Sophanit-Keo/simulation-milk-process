@@ -26,8 +26,8 @@ function withYogurt(path: string, value: unknown): PlantConfig {
 const problemsWith = (path: string, value: unknown): string[] => checkPlantConfig(withYogurt(path, value));
 
 describe('plant.json schema 13', () => {
-  it('is at schema 13 (phase 19 added the cold chain\'s keys) and passes checkPlantConfig', () => {
-    expect(plantConfig.schemaVersion).toBe(14);
+  it('is at schema 13 or later (phase 19 added the cold chain\'s keys, phase 32\'s schema 15 the condensed milk line\'s) and passes checkPlantConfig', () => {
+    expect(plantConfig.schemaVersion).toBe(15);
     expect(checkPlantConfig(plantConfig)).toEqual([]);
   });
 

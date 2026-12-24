@@ -20,8 +20,10 @@ export interface SetpointSpec {
 
 /**
  * The set points plan 08 puts in the panel: the homogenizer pressure (stage 3), the UHT temperature (stage 4)
- * and the filler speed (stage 7); and the yogurt line's (phase 17): the heat treatment's set point (stage 12), whose
- * range reaches under the CCP's 85 °C as the UHT's does, the fermentation temperature (13) and P8's rate (15). The filler rate runs from 0, a stop, to the machine maximum, plant.json's
+ * and the filler speed (stage 7); the yogurt line's (phase 17): the heat treatment's set point (stage 12), whose
+ * range reaches under the CCP's 85 °C as the UHT's does, the fermentation temperature (13) and P8's rate (15); and the
+ * condensed milk line's (phase 32): the evaporator's total solids (18), whose range reaches past the sugar ratio's
+ * limits on both sides, the lactose seed (19) and the Elmar filler's rate (21). The filler rate runs from 0, a stop, to the machine maximum, plant.json's
  * fillers.maxRatePacksPerH, which main.ts passes the HUD (HudOptions.setpointMax); 8,000 is the A3/Flex's.
  */
 export const SETPOINT_SLIDERS: Readonly<Partial<Record<StageId, SetpointSpec>>> = {
@@ -31,6 +33,9 @@ export const SETPOINT_SLIDERS: Readonly<Partial<Record<StageId, SetpointSpec>>> 
   12: { key: 'yogurtHeatC', label: 'Heat-treatment set point', unit: '°C', ...SETPOINT_RANGES.yogurtHeatC, step: 0.5, decimals: 1, follow: 'setpointC' },
   13: { key: 'fermentTempC', label: 'Fermentation temperature', unit: '°C', ...SETPOINT_RANGES.fermentTempC, step: 0.5, decimals: 1, follow: 'setpointC' },
   15: { key: 'p8RateCupsPerH', label: 'P8 rate', unit: 'cups/h', ...SETPOINT_RANGES.p8RateCupsPerH, step: 360, decimals: 0, follow: 'setRateCupsPerH' },
+  18: { key: 'scmSolidsPct', label: 'Total solids set point', unit: '%', ...SETPOINT_RANGES.scmSolidsPct, step: 0.1, decimals: 1, follow: 'setpointPct' },
+  19: { key: 'scmSeedPct', label: 'Lactose seed', unit: '%', ...SETPOINT_RANGES.scmSeedPct, step: 0.01, decimals: 2, follow: 'seedPct' },
+  21: { key: 'scmRateCansPerH', label: 'Elmar filler rate', unit: 'cans/h', ...SETPOINT_RANGES.scmRateCansPerH, step: 300, decimals: 0, follow: 'setRateCansPerH' },
 };
 
 /** The nearest value on the slider's steps, inside its range, without float dust (130 + 99 × 0.1 is 139.9, not 139.90000000000001). */
