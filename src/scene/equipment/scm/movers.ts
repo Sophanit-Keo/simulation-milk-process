@@ -151,6 +151,15 @@ export function createMovers(name: string): Movers {
 }
 
 /**
+ * How much of its shape's half-width an instance of any mesh takes: all of it, but for a box among the movers, 0.5 m where
+ * the prism reaches cos 15° = 0.97 m. For whoever needs an instance's size without the shader (the QA walk's map, phase 33).
+ */
+export function instanceHalfWidth(mesh: THREE.InstancedMesh, i: number): number {
+  const look = mesh.geometry.getAttribute('look');
+  return look && look.getX(i) === 1 ? 0.5 / Math.cos(Math.PI / SIDES) : 1;
+}
+
+/**
  * The prism, 1 m in radius and 1 m tall, centred: its sides, its rim, the disc inside it and its bottom, 68 triangles.
  * `squarePosition` and `squareNormal` are each corner's x and z on a box 1 m across, and `inner` marks the disc.
  */

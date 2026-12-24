@@ -139,6 +139,8 @@ const COOLER_RUN: PipeRun = {
 /** Between the two rows of tanks: the header that fills them runs over the gap, the manifold they empty into under it. */
 const GAP_Z_M = (at.CRYSTALLIZERS[0].zM + at.CRYSTALLIZERS[2].zM) / 2;
 const RISER_X_M = 5.4;
+/** The riser to the filler, just past the last tanks and inside their hall. */
+const RISER_TO_FILLER_X_M = 11.1;
 /** Each tank's inlet and outlet pipe stands this far east of its middle, clear of its drive, its panel and its legs. */
 const TANK_PIPE_DX_M = 0.35;
 const tankPipeXM = (v: at.VesselM): number => v.xM + TANK_PIPE_DX_M;
@@ -196,7 +198,9 @@ const FILLER_RUN: PipeRun = {
       radiusM: RADIUS_M,
       vertices: [
         [firstColumnXM, LOW_Y_M, GAP_Z_M, 'sTank'],
-        [11.95, LOW_Y_M, GAP_Z_M, 'sTank'],
+        // Up at the tanks' end, so the walkway to the canning hall passes under it (phase 33).
+        [RISER_TO_FILLER_X_M, LOW_Y_M, GAP_Z_M, 'sTank'],
+        [RISER_TO_FILLER_X_M, TO_FILLER_Y_M, GAP_Z_M, 'sTank'],
         [11.95, TO_FILLER_Y_M, GAP_Z_M, 'sTank'],
         [11.95, TO_FILLER_Y_M, at.FILLER.zM, 'sFiller'],
         [at.FILLER.xM, TO_FILLER_Y_M, at.FILLER.zM, 'sFiller'],

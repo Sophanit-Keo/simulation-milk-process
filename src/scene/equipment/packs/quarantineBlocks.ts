@@ -84,6 +84,8 @@ export interface QuarantineBlocks {
   /** The batch a hit on the pallets or lamps picks. */
   batchAt(object: THREE.Object3D, instanceId: number | undefined): number | null;
   select(batchId: number | null): void;
+  /** The lamps' size: a signal lamp's beside the QA inspector, and larger from the overview. */
+  atEyeLevel(on: boolean): void;
   /** Tops of the blocks, by batch, for the moving pallets to aim at. */
   blockTopM(batchId: number): [xM: number, yM: number, zM: number];
   state(): { blocks: number; pallets: number; blocked: number; investigated: number; selected: number | null };
@@ -97,6 +99,9 @@ const _noTurn = new THREE.Quaternion();
 const _color = new THREE.Color();
 const _white = new THREE.Color(0xffffff);
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
+/** A block's lamp: how large it is and how far over the block it stands, from the overview and beside it. */
+const LAMP_FROM_OVERVIEW = { radiusM: 0.18, overM: 0.3 } as const;
+const LAMP_AT_EYE_LEVEL = { radiusM: 0.06, overM: 0.09 } as const;
 
 /**
  * The blocks on the shared box and sphere and the near-white shared carton material, which the tints
@@ -146,6 +151,16 @@ export function createQuarantineBlocks(boxGeometry: THREE.BufferGeometry, sphere
   const shown: ({ batchId: number; status: BatchStatus; pallets: number; flagged: boolean } | null)[] = Array.from({ length: BLOCK_PLACES }, () => null);
   let selected: number | null = null;
   let blinkS = 0;
+  let lamp: { readonly radiusM: number; readonly overM: number } = LAMP_FROM_OVERVIEW;
+
+  function writeLamp(place: number, status: BatchStatus, palletCount: number): void {
+    const [xM, zM] = blockCentreM(place);
+    const layers = Math.max(1, Math.ceil(palletCount / (BLOCK_GRID.across * BLOCK_GRID.deep)));
+    const topM = MARK_Y_M + layers * BLOCK_PALLET_M.heightM;
+    _matrix.compose(_position.set(xM, topM + lamp.overM, zM), _noTurn, _scale.setScalar(lamp.radiusM));
+    lamps.setMatrixAt(place, _matrix);
+    lamps.setColorAt(place, palette.color(STATUS_LAMP[status]));
+  }
 
   function writeBlock(place: number, batch: BatchSnapshot | null): void {
     const centreM = blockCentreM(place);
@@ -164,15 +179,8 @@ export function createQuarantineBlocks(boxGeometry: THREE.BufferGeometry, sphere
         pallets.setMatrixAt(index, HIDDEN);
       }
     }
-    if (batch) {
-      const layers = Math.max(1, Math.ceil(count / (BLOCK_GRID.across * BLOCK_GRID.deep)));
-      const topM = MARK_Y_M + layers * BLOCK_PALLET_M.heightM;
-      _matrix.compose(_position.set(centreM[0], topM + 0.3, centreM[1]), _noTurn, _scale.setScalar(0.18));
-      lamps.setMatrixAt(place, _matrix);
-      lamps.setColorAt(place, palette.color(STATUS_LAMP[batch.status]));
-    } else {
-      lamps.setMatrixAt(place, HIDDEN);
-    }
+    if (batch) writeLamp(place, batch.status, count);
+    else lamps.setMatrixAt(place, HIDDEN);
   }
 
   function placeMark(): void {
@@ -239,6 +247,14 @@ export function createQuarantineBlocks(boxGeometry: THREE.BufferGeometry, sphere
     select(batchId) {
       selected = batchId;
       placeMark();
+    },
+    atEyeLevel(on) {
+      lamp = on ? LAMP_AT_EYE_LEVEL : LAMP_FROM_OVERVIEW;
+      shown.forEach((entry, place) => {
+        if (entry) writeLamp(place, entry.status, Math.min(entry.pallets, PALLETS_PER_BLOCK));
+      });
+      lamps.instanceMatrix.needsUpdate = true;
+      if (lamps.instanceColor) lamps.instanceColor.needsUpdate = true;
     },
     blockTopM(batchId) {
       const place = blockPlaceOf(batchId);

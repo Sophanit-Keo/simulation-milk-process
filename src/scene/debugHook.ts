@@ -1,5 +1,5 @@
 // window.__scene, for browser tests and perf checks (shared phase 2 spec). Only with ?debug in the URL.
-import type { StageId } from '../contracts';
+import type { StageId, WalkState } from '../contracts';
 import { STAGE_IDS, msToS } from '../contracts';
 import type { PointM } from './layout';
 
@@ -32,7 +32,19 @@ export interface SceneDebug {
    * stripes' offset (phase 7).
    */
   pipeState(): { divertLit: boolean; yogurtDivertLit?: boolean; phaseM: Record<string, number>; cleaning: string | null; cleanPhaseM: number };
+  /** The QA walk (phase 33): where the inspector is, what is in the hand and how far off the camera; null while nobody walks. */
+  walk(): WalkDebug | null;
+  /** Puts the inspector down at the free place nearest to a point, so a test need not walk the whole plant. */
+  placeInspector(xM: number, zM: number, headingRad?: number): void;
 }
+
+/** What only the 3D view knows of the walk, beside the state it shares with the HUD (contracts/walk.ts). */
+export interface WalkDetail {
+  phase: number;
+  sample: string | null;
+  cameraM: number;
+}
+export type WalkDebug = Omit<WalkState, 'halls' | 'machines'> & WalkDetail & { machines: string[] };
 
 export type EquipmentState = Readonly<Record<string, number | string | boolean>>;
 
@@ -55,6 +67,8 @@ export interface DebugSources {
   equipmentIds(): string[];
   equipmentState(id: string): EquipmentState | null;
   pipeState(): { divertLit: boolean; yogurtDivertLit?: boolean; phaseM: Record<string, number>; cleaning: string | null; cleanPhaseM: number };
+  walk(): { state: WalkState; detail: WalkDetail } | null;
+  placeInspector(xM: number, zM: number, headingRad: number): void;
 }
 
 export interface DebugHook {
@@ -92,6 +106,13 @@ export function installDebugHook(sources: DebugSources): DebugHook {
       const { divertLit, yogurtDivertLit, phaseM, cleaning, cleanPhaseM } = sources.pipeState();
       return { divertLit, ...(yogurtDivertLit === undefined ? {} : { yogurtDivertLit }), phaseM: { ...phaseM }, cleaning, cleanPhaseM };
     },
+    walk: () => {
+      const walk = sources.walk();
+      if (!walk) return null;
+      const { halls: _halls, machines, ...state } = walk.state;
+      return { ...state, ...walk.detail, machines: machines.map(({ id }) => id) };
+    },
+    placeInspector: (xM, zM, headingRad = 0) => sources.placeInspector(xM, zM, headingRad),
   };
   window.__scene = hook;
   return {

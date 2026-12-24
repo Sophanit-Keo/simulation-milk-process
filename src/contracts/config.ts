@@ -1,5 +1,6 @@
 import { SETPOINT_RANGES } from './commands';
 import { CLEANING_FLUIDS, CLEANING_STEP_IDS, type CleaningFluid, type CleaningStepId } from './snapshot';
+import { checkQa, type QaConfig } from './qaConfig';
 import { checkScm, type ScmConfig } from './scmConfig';
 import { MAX_PALLETS_PER_BATCH } from './sscc';
 import { isSpeed } from './stages';
@@ -483,6 +484,8 @@ export interface PlantConfig {
   yogurt: YogurtConfig;
   /** The sweetened condensed milk line, stages 17–22 (schema 15, D34–D38; scmConfig.ts). */
   scm: ScmConfig;
+  /** The limits of the QA walk's checks (schema 16, D41; qaConfig.ts). No model reads them. */
+  qa: QaConfig;
 }
 
 // Durations, rates and sizes the model divides by or steps with; zero would stall or divide by zero.
@@ -1101,5 +1104,7 @@ export function checkPlantConfig(config: PlantConfig): string[] {
   checkYogurt(config, fail);
   // Phase 32: the condensed milk line's block (schema 15), likewise.
   checkScm(config, fail);
+  // Phase 33: the QA walk's limits (schema 16), which the plant's own settings must keep.
+  checkQa(config, fail);
   return problems;
 }

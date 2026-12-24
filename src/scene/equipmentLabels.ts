@@ -13,12 +13,23 @@ export const FULL_LABEL_WITHIN_M = 60;
 export interface EquipmentLabels {
   /** Values and lamps from the snapshot; about 4 times a second is enough (plan 07, HUD rate). */
   refresh(snapshot: Snapshot): void;
-  /** Every frame: which labels are close enough to show in full. */
-  updateDetail(cameraPosition: THREE.Vector3): void;
+  /**
+   * Every frame: which labels are close enough to show in full. During the QA walk (phase 33) only the machines near by
+   * have one at all, and the machine the inspector means takes the accent outline.
+   */
+  updateDetail(cameraPosition: THREE.Vector3, walk?: LabelsOnWalk | null): void;
   /** The selected stage's labels show in full at any distance and take the accent outline. */
   select(stage: StageId | null): void;
   dispose(): void;
 }
+
+export interface LabelsOnWalk {
+  xM: number;
+  zM: number;
+  machineId: string | null;
+}
+/** The machines this near the inspector have a label. */
+export const WALK_LABEL_WITHIN_M = 11;
 
 interface Label {
   item: Equipment;
@@ -33,6 +44,8 @@ interface Label {
   shownStatus: Status | null;
   compact: boolean | null;
   selected: boolean;
+  /** The machine the inspector means, on the QA walk. */
+  meant: boolean;
 }
 
 export function createEquipmentLabels(equipment: readonly Equipment[], labelRoot: THREE.Object3D): EquipmentLabels {
@@ -77,6 +90,7 @@ export function createEquipmentLabels(equipment: readonly Equipment[], labelRoot
       shownStatus: null,
       compact: null,
       selected: false,
+      meant: false,
     };
   });
 
@@ -125,12 +139,18 @@ export function createEquipmentLabels(equipment: readonly Equipment[], labelRoot
         if (label.ring) showRing(label, snapshot);
       }
     },
-    updateDetail(cameraPosition) {
+    updateDetail(cameraPosition, walk = null) {
       for (const label of labels) {
         const nowM = label.item.labelAnchorNowM?.();
         if (nowM) {
           label.object.position.set(...nowM);
           label.anchor.set(...nowM);
+        }
+        label.object.visible = !walk || label.item.id === walk.machineId || Math.hypot(label.anchor.x - walk.xM, label.anchor.z - walk.zM) < WALK_LABEL_WITHIN_M;
+        const meant = walk !== null && label.item.id === walk.machineId;
+        if (meant !== label.meant) {
+          label.meant = meant;
+          label.element.classList.toggle('is-meant', meant);
         }
         const compact = !label.selected && cameraPosition.distanceTo(label.anchor) > FULL_LABEL_WITHIN_M;
         if (compact === label.compact) continue;

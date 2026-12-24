@@ -1,6 +1,6 @@
 // The yogurt wing's pipes (phase 16): the routes between the machines of equipment/yogurt/layout.ts, coloured and
 // flowing from the yogurt line points (contracts v8) the way the milk's are. pipes.ts builds them with the milk runs.
-import type { PointM } from './layout';
+import { PIPE_BRIDGE_Y_M, type PointM } from './layout';
 import * as at from './equipment/yogurt/layout';
 import type { PipeRun, RouteVertex } from './pipes';
 
@@ -52,8 +52,13 @@ const HEAT_PATHS: readonly Path[] = [
     radiusM: RADIUS_M,
     vertices: [
       [at.MIX_TANK.xM + at.MIX_TANK.radiusM, y, at.MIX_TANK.zM, 'yMixTank'],
-      [-44.5, y, at.MIX_TANK.zM, 'yMixTank'],
-      [-44.5, y, z, 'yMixTank'],
+      // Over the walkway between the mix room and the process hall (phase 33).
+      [-46.5, y, at.MIX_TANK.zM, 'yMixTank'],
+      [-46.5, PIPE_BRIDGE_Y_M, at.MIX_TANK.zM, 'yMixTank'],
+      [-44.5, PIPE_BRIDGE_Y_M, at.MIX_TANK.zM, 'yMixTank'],
+      [-44.5, PIPE_BRIDGE_Y_M, z, 'yMixTank'],
+      [-42.4, PIPE_BRIDGE_Y_M, z, 'yMixTank'],
+      [-42.4, y, z, 'yMixTank'],
       [at.DEAERATOR.xM - 0.5, y, z, 'yMixTank'],
     ],
   },
@@ -161,6 +166,11 @@ const P8_FEED_PATH: Path = {
   radiusM: RADIUS_M,
   vertices: [
     [at.BUFFER.xM + at.BUFFER.radiusM, 0.7, z, 'p8Buffer', 'p8Filler'],
+    // Over the walkway to the cup filling room (phase 33), past the buffer's outlet valve.
+    [-3.3, 0.7, z, 'p8Buffer', 'p8Filler'],
+    [-3.3, PIPE_BRIDGE_Y_M, z, 'p8Buffer', 'p8Filler'],
+    [0.3, PIPE_BRIDGE_Y_M, z, 'p8Buffer', 'p8Filler'],
+    [0.3, 0.7, z, 'p8Buffer', 'p8Filler'],
     [at.P8.xMinM, 0.7, z, 'p8Filler'],
   ],
 };

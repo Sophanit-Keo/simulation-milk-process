@@ -97,6 +97,12 @@ export const REEFER_YARD: { colorVar: ZoneColorVar; rect: RectM } = {
   rect: { xMinM: -4, xMaxM: 40, zMinM: -86, zMaxM: -56 },
 };
 
+/**
+ * How high the product pipes cross the walkways between the halls (phase 33, D39): over a person's head, on a pipe
+ * bridge, so the QA inspector can walk from hall to hall. Beside the machines they stay at their own height.
+ */
+export const PIPE_BRIDGE_Y_M = 2.6;
+
 /** Where the camera and the labels go for each stage. One table, so the guided tour can reuse it (phase 2, "Watch for"). */
 export interface StageView {
   /** What the camera looks at when the stage is selected (preview FOCUS). */

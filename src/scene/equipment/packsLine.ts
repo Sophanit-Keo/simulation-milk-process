@@ -157,6 +157,7 @@ interface MachineSpec {
   batchPointM?: Equipment['batchPointM'];
   labelAnchorNowM?: Equipment['labelAnchorNowM'];
   applyTheme?: Equipment['applyTheme'];
+  atEyeLevel?: Equipment['atEyeLevel'];
 }
 
 function machine(fixture: BuiltFixture, spec: MachineSpec, life: Lifetime = lifetime()): Equipment {
@@ -182,6 +183,7 @@ function machine(fixture: BuiltFixture, spec: MachineSpec, life: Lifetime = life
   if (spec.batchPointM) equipment.batchPointM = spec.batchPointM;
   if (spec.labelAnchorNowM) equipment.labelAnchorNowM = spec.labelAnchorNowM;
   if (spec.applyTheme) equipment.applyTheme = spec.applyTheme;
+  if (spec.atEyeLevel) equipment.atEyeLevel = spec.atEyeLevel;
   return equipment;
 }
 
@@ -761,6 +763,7 @@ function quarantine(kit: Kit, blocks: QuarantineBlocks): Equipment {
       batchAt: (object, instanceId) => blocks.batchAt(object, instanceId),
       selectBatch: (batchId) => blocks.select(batchId),
       applyTheme: () => blocks.applyTheme(),
+      atEyeLevel: (on) => blocks.atEyeLevel(on),
       // Just under the top of its block's pallets, where a click lands on a pallet of the batch.
       batchPointM: (batchId) => {
         const [xM, yM, zM] = blocks.blockTopM(batchId);

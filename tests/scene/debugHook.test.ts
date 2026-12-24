@@ -19,6 +19,8 @@ function install(overrides: Partial<DebugSources> = {}) {
     equipmentIds: () => ['divert-valve'],
     equipmentState: (id) => (id === 'divert-valve' ? { diverting: true, lamp: 'bad', flagRad: -1.5 } : null),
     pipeState: () => ({ divertLit: true, phaseM: { silo: 0.25 }, cleaning: null, cleanPhaseM: 0 }),
+    walk: () => null,
+    placeInspector: () => {},
     ...overrides,
   };
   const hook = installDebugHook(sources);

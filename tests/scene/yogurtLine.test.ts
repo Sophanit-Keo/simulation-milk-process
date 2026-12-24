@@ -7,7 +7,7 @@ import { OUTFEED, P8, P8_STATIONS } from '../../src/scene/equipment/yogurt/layou
 import { COLD_PLACES, CHILLER_PLACES, shownPallets, WARM_PLACES } from '../../src/scene/equipment/yogurt/coldChainScene';
 import { createP8Carrier, cupCodeText, FILL_ROW, FOIL_ROW, hepaLamp, p8Cups, p8Filler } from '../../src/scene/equipment/yogurt/p8Machine';
 import { yogurtLine } from '../../src/scene/equipment/yogurtLine';
-import { REEFER_YARD, STAGE_VIEWS, ZONES, type RectM } from '../../src/scene/layout';
+import { PIPE_BRIDGE_Y_M, REEFER_YARD, STAGE_VIEWS, ZONES, type RectM } from '../../src/scene/layout';
 import { YOGURT_RUNS } from '../../src/scene/yogurtPipes';
 import { createSim } from '../../src/sim';
 import { createMockSim } from '../../src/sim/mock';
@@ -129,7 +129,8 @@ describe('the yogurt wing in grey boxes', () => {
       for (const path of run.paths) {
         for (const [xM, yM, zM] of path.vertices) {
           expect(xM >= wing.xMinM && xM <= wing.xMaxM && zM >= wing.zMinM && zM <= wing.zMaxM, `${run.id} at ${xM}, ${zM}`).toBe(true);
-          expect(yM > 0.1 && yM < 2, `${run.id} at height ${yM}`).toBe(true);
+          // Beside the machines, or over the walkways between the halls on the pipe bridge (phase 33).
+          expect((yM > 0.1 && yM < 2) || yM === PIPE_BRIDGE_Y_M, `${run.id} at height ${yM}`).toBe(true);
         }
       }
     }

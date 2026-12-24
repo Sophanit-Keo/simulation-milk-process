@@ -284,6 +284,8 @@ export function createHud(
       kpis.update(snapshot);
       legend.update(snapshot);
     },
+    // Nothing of the HUD's own moves faster than its updates.
+    frame() {},
     dispatch: send,
     sentSetpoints: () => ({ ...sentSetpoints }),
     dispose() {

@@ -81,6 +81,11 @@ export interface Equipment {
    * shows the light theme, so it builds without a DOM.
    */
   applyTheme?(): void;
+  /**
+   * Optional: the QA walk begins or ends (phase 33): marks sized to be seen from the overview, such as the lamps over the
+   * quarantine blocks, take their real size while someone stands beside them.
+   */
+  atEyeLevel?(on: boolean): void;
   /** Disposes the module's own geometries and materials (never the shared ones). */
   dispose(): void;
 }

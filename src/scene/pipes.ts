@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CLEANING_FLUIDS, degToRad, LINE_POINT_IDS, type CleaningFluid, type LinePoint, type LinePointId, type StageId } from '../contracts';
-import type { PointM } from './layout';
+import { PIPE_BRIDGE_Y_M, type PointM } from './layout';
 import { advancePhase } from './motion';
 import { YOGURT_DIVERT_RUN_ID, YOGURT_RUNS, YOGURT_UTILITY_PATHS } from './yogurtPipes';
 import { SCM_RUNS, SCM_UTILITY_PATHS } from './scmPipes';
@@ -117,6 +117,11 @@ export const MILK_RUNS: readonly PipeRun[] = [
           [-42.4, 1.2, -14, 'feedTank'],
           [-42.4, 0.7, -14, 'feedTank'],
           [-40.9, 0.7, -14, 'feedTank'],
+          // Over the walkway between the silos and the process hall (phase 33).
+          [-38.4, 0.7, -14, 'feedTank'],
+          [-38.4, PIPE_BRIDGE_Y_M, -14, 'feedTank'],
+          [-34.6, PIPE_BRIDGE_Y_M, -14, 'feedTank'],
+          [-34.6, 0.7, -14, 'feedTank'],
           [-33.55, 0.7, -14, 'feedTank'],
           [-33, 0.7, -14, 'feedTank'],
           [-32.45, 0.5, -14, 'feedTank'],
@@ -168,6 +173,11 @@ export const MILK_RUNS: readonly PipeRun[] = [
           [-9.3, 0.8, -11.6, between('flashVessel', 'cooler', 2 / 3)],
           [-9.3, 1.1, -11.6, between('flashVessel', 'cooler', 2 / 3)],
           [-6.1, 1.1, -11.6, 'cooler'],
+          // Past the CIP return's tee, over the walkway to the aseptic tank's hall (phase 33).
+          [-5.2, 1.1, -11.6, 'cooler'],
+          [-5.2, PIPE_BRIDGE_Y_M, -11.6, 'cooler'],
+          [-1.9, PIPE_BRIDGE_Y_M, -11.6, 'cooler'],
+          [-1.9, 1.1, -11.6, 'cooler'],
           [1.0, 1.1, -11.6, 'cooler'],
           [1.0, 1.1, -14, 'cooler'],
           [2.2, 1.1, -14, 'cooler'],
@@ -200,9 +210,12 @@ export const MILK_RUNS: readonly PipeRun[] = [
         vertices: [
           [4, 1.0, -14, 'asepticTank'],
           [4, 0.55, -14, 'asepticTank'],
-          [13, 0.55, -14, 'asepticTank'],
-          [13, 0.55, -17.5, 'asepticTank'],
-          [18.4, 0.55, -17.5, 'asepticTank'],
+          // Up beside the tank and overhead to the fillers (phase 33): the walkway passes under it.
+          [8.6, 0.55, -14, 'asepticTank'],
+          [8.6, PIPE_BRIDGE_Y_M, -14, 'asepticTank'],
+          [13, PIPE_BRIDGE_Y_M, -14, 'asepticTank'],
+          [13, PIPE_BRIDGE_Y_M, -17.5, 'asepticTank'],
+          [18.4, PIPE_BRIDGE_Y_M, -17.5, 'asepticTank'],
           [19.7, 2.5, -17.5, 'filler'],
         ],
       },
@@ -215,9 +228,9 @@ export const MILK_RUNS: readonly PipeRun[] = [
       {
         radiusM: MAIN_RADIUS_M,
         vertices: [
-          [13, 0.55, -14, 'asepticTank'],
-          [13, 0.55, -10.5, 'asepticTank'],
-          [18.4, 0.55, -10.5, 'asepticTank'],
+          [13, PIPE_BRIDGE_Y_M, -14, 'asepticTank'],
+          [13, PIPE_BRIDGE_Y_M, -10.5, 'asepticTank'],
+          [18.4, PIPE_BRIDGE_Y_M, -10.5, 'asepticTank'],
           [19.7, 2.5, -10.5, 'filler'],
         ],
       },

@@ -1,0 +1,488 @@
+// The QA walk (phase 33, D39–D41): the inspector in the plant, what stands in their way, the way to the next check and
+// the viewer's eyes. world.ts loads it when the viewer first asks for the walk, and lends it the camera while it runs.
+// It reads the controls from the link's input and writes where the inspector is into its state (contracts/walk.ts).
+import * as THREE from 'three';
+import { releaseWalkInput, type ViewBus, type ViewEvent, type WalkHall, type WalkLink, type WalkMachine, type WalkSample } from '../../contracts';
+import type { Equipment } from '../equipment';
+import { ZONES } from '../layout';
+import { createWalkEyes } from './cameras';
+import { createGuides } from './guides';
+import { createInspector } from './inspector';
+import { createPlantCells, drives, STREAM_IDS } from './plantCells';
+import { isReached, reachableCells, REACH_M, standingSpot } from './reach';
+import { findRoute, routeLengthM } from './route';
+import { BUILDING_BOUNDS, createShell } from './shell';
+import { createWalker, headingOf, RUN_MPS, WALK_MPS, wrapRad } from './walker';
+import { createWalkGrid, type PointXZ } from './walkGrid';
+
+/** They come in by the milk reception, where the round begins: in the aisle, the silos to their left and the separator ahead. */
+const START = { xM: -54, zM: -0.2, headingRad: -0.1 } as const;
+/** Brought to a machine, they stand this many steps back from it, or as many as there is room for. */
+const STEPS_BACK_M = [3, 2.4, 1.8, 1.2, 0.6];
+
+/** What moves in the plant is read again this often: a forklift drives 1 m meanwhile. */
+const MOVING_EVERY_S = 0.5;
+/** Hero models load in their own time, and stand a little differently from the grey boxes they replace. */
+const HEROES_EVERY_S = 1;
+/** The way to the goal is checked against where they are this often, and worked out anew once they have left it. */
+const GUIDE_EVERY_S = 0.25;
+/** Held up on the way by themselves, they look for another way this many times. */
+const TRIES = 3;
+
+/** ← and → turn the view this fast, a third of the way round in a second. */
+const TURN_RAD_PER_S = 2.1;
+/** How fast the view swings round behind them: on their own way, beside a machine they inspect, and led by the viewer. */
+const SWING_AUTO_PER_S = 2.4;
+const SWING_INSPECT_PER_S = 2.2;
+const SWING_LED_PER_S = 1.1;
+/** A machine they already have on the card stays theirs a little beyond REACH_M, so a step back does not close it. */
+const KEEP_WITHIN_M = 2.7;
+/** Which machine they mean: the nearest, less one that lies to their back (worth this many metres), more the goal's. */
+const BEHIND_COST_M = 1.1;
+const GOAL_WORTH_M = 0.8;
+const SAME_WORTH_M = 0.2;
+/** The head turns this far to look at a machine beside them. */
+const LOOK_LIMIT_RAD = 1.1;
+const STICK_DEAD = 0.08;
+/** The top of the halls' floor, where a click on it lands. */
+const FLOOR_Y_M = 0.04;
+
+export interface WalkModeOptions {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  equipment: readonly Equipment[];
+  /** What else stands in the way: the pipes. */
+  fixtures: readonly THREE.Object3D[];
+  bus: ViewBus;
+  link: WalkLink;
+}
+
+export interface WalkMode {
+  /** Puts them into the plant: by the machine `by`, or where they were left, or at START. */
+  begin(by?: string): void;
+  end(): void;
+  /** Every view event while the walk is on: the camera, the goal and the inspection are its business. */
+  handle(event: ViewEvent): void;
+  /** Every frame, once the machines have moved: moves the inspector, then the camera. */
+  update(realDtS: number): void;
+  /** A click on the view, in normalised device coordinates: on a machine they go and inspect it, on the floor they go there. */
+  click(ndc: THREE.Vector2): void;
+  applyTheme(): void;
+  /** For the ?debug hook: puts the inspector somewhere, so a browser test need not walk the whole plant. */
+  place(xM: number, zM: number, headingRad: number): void;
+  debugState(): { phase: number; sample: WalkSample | null; cameraM: number };
+  dispose(): void;
+}
+
+export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }: WalkModeOptions): WalkMode {
+  const { input, state } = link;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const shell = createShell();
+  const inspector = createInspector();
+  const guides = createGuides();
+  const grid = createWalkGrid(BUILDING_BOUNDS);
+  const cells = createPlantCells(grid, equipment, [...fixtures, shell.solid]);
+  const walker = createWalker(grid);
+  const eyes = createWalkEyes(camera, grid);
+
+  const halls: readonly WalkHall[] = ZONES.map(({ id, rect }) => ({ zone: id, ...rect }));
+  /** By the machine's number in the grid (plantCells.ts): the machines one can walk up to, and where to stand for them. */
+  let machines: readonly (WalkMachine | null)[] = [];
+  let spots: readonly (PointXZ | null)[] = [];
+  let reached: Uint8Array = new Uint8Array(0);
+  let heroes = -1;
+
+  let goal: { machine: WalkMachine; owner: number } | null = null;
+  /** The way to the goal from where they stand, and which of its points comes next. */
+  let guide: readonly PointXZ[] | null = null;
+  let guideNext = 0;
+  /** Where they are going by themselves: to the goal's machine, or to a point the viewer clicked. */
+  let going: { to: PointXZ; owner: number | null; triesLeft: number } | null = null;
+  /** The machine they have just walked up to, told on the next frame. */
+  let arrivedAt: WalkMachine | null = null;
+  /** The machine on the card, and what the hand holds. */
+  let inspecting: { owner: number; sample: WalkSample | null } | null = null;
+  /** After an arrival they turn to the machine; the first key ends that. */
+  let faceOwner: number | null = null;
+
+  /** Where the last walk ended: the next one goes on from there. */
+  let left: (PointXZ & { headingRad: number }) | null = null;
+
+  let sinceMovingS = 0;
+  let sinceHeroesS = 0;
+  let sinceGuideS = 0;
+
+  const eyeM = new THREE.Vector3();
+  const raycaster = new THREE.Raycaster();
+  const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -FLOOR_Y_M);
+  const floorPoint = new THREE.Vector3();
+
+  const ownerOfId = (id: string): number => equipment.findIndex((item) => item.id === id) + 1;
+  const canReach = (xM: number, zM: number): boolean => isReached(grid, reached, xM, zM);
+
+  const heroCount = (): number => equipment.filter((item) => item.object.getObjectByName(`${item.object.name}-hero`)).length;
+
+  /** Reads the plant's machines into the grid, and works out which of them can be walked up to. */
+  const readPlant = (): void => {
+    heroes = heroCount();
+    grid.clear('moving'); // a forklift in the aisle shuts nothing off for good
+    cells.readStill();
+    const start = grid.nearestFit(START.xM, START.zM, 6) ?? START;
+    reached = reachableCells(grid, start);
+    const found: (WalkMachine | null)[] = [null];
+    const places: (PointXZ | null)[] = [null];
+    equipment.forEach((item, i) => {
+      const [xM, , zM] = item.labelAnchorM;
+      const spot = STREAM_IDS.includes(item.id) || drives(item) ? null : standingSpot(grid, reached, i + 1, { xM, zM });
+      places.push(spot);
+      found.push(spot && { id: item.id, label: item.label, stage: item.stage, xM, zM });
+    });
+    machines = found;
+    spots = places;
+    state.machines = found.filter((machine) => machine !== null);
+    cells.readMoving();
+    sinceMovingS = 0;
+  };
+
+  const routeTo = (to: PointXZ): readonly PointXZ[] | null => {
+    const from = grid.nearestFit(walker.at.xM, walker.at.zM, 1);
+    // A pallet or a forklift may stand there just now.
+    const end = grid.nearestFit(to.xM, to.zM, 2.5, canReach);
+    return from && end ? findRoute(grid, from, end) : null;
+  };
+  const findGuide = (): void => {
+    const spot = goal && spots[goal.owner];
+    guide = spot ? routeTo(spot) : null;
+    guideNext = 0;
+    sinceGuideS = 0;
+  };
+
+  const stop = (): void => {
+    going = null;
+    walker.follow(null);
+    guides.showPoint(null);
+  };
+  /** Sets them on their way by themselves; `owner` is the machine at the end of it. */
+  const goTo = (to: PointXZ, owner: number | null, route: readonly PointXZ[] | null): void => {
+    stop();
+    inspecting = null;
+    faceOwner = null;
+    state.heldUp = route === null;
+    if (!route) return;
+    going = { to, owner, triesLeft: TRIES };
+    walker.follow(route);
+    if (owner === null) guides.showPoint(route[route.length - 1]);
+  };
+
+  let nearOwner = 0;
+  let nearCost = Infinity;
+  let nearXM = 0;
+  let nearZM = 0;
+  let facingRad = 0;
+  /** Which machine in reach they mean (WalkGrid.ownersNear's visitor; one function for every frame). */
+  const consider = (owner: number, distanceM: number, cellXM: number, cellZM: number): void => {
+    const machine = machines[owner];
+    if (!machine) return;
+    const onCard = inspecting?.owner === owner;
+    if (distanceM > REACH_M && !onCard) return;
+    const turn = Math.abs(wrapRad(headingOf(cellXM - walker.at.xM, cellZM - walker.at.zM) - facingRad));
+    let cost = distanceM + (BEHIND_COST_M * (1 - Math.cos(turn))) / 2;
+    if (goal?.owner === owner) cost -= GOAL_WORTH_M;
+    if (state.machineId === machine.id) cost -= SAME_WORTH_M;
+    if (onCard) cost = -Infinity;
+    if (cost >= nearCost) return;
+    nearCost = cost;
+    nearOwner = owner;
+    nearXM = cellXM;
+    nearZM = cellZM;
+  };
+
+  let faceXM = 0;
+  let faceZM = 0;
+  let faceFound = false;
+  const facePoint = (owner: number, _distanceM: number, cellXM: number, cellZM: number): void => {
+    if (owner !== (inspecting?.owner ?? faceOwner)) return;
+    faceFound = true;
+    faceXM = cellXM;
+    faceZM = cellZM;
+  };
+  /**
+   * The way to the machine they look at, or null for none: halfway between its nearest cell and its label, so they turn to
+   * the machine's body rather than to the corner of it beside them.
+   */
+  const machineFaceRad = (): number | null => {
+    const owner = inspecting?.owner ?? faceOwner;
+    const machine = owner === null ? null : machines[owner];
+    if (!machine) return null;
+    faceFound = false;
+    grid.ownersNear(walker.at.xM, walker.at.zM, KEEP_WITHIN_M, facePoint);
+    if (!faceFound) return null;
+    const cellRad = headingOf(faceXM - walker.at.xM, faceZM - walker.at.zM);
+    const labelRad = headingOf(machine.xM - walker.at.xM, machine.zM - walker.at.zM);
+    return wrapRad(cellRad + wrapRad(labelRad - cellRad) / 2);
+  };
+
+  const setGoal = (id: string | null, go: boolean): void => {
+    const owner = id === null ? 0 : ownerOfId(id);
+    const machine = machines[owner] ?? null;
+    goal = machine && { machine, owner };
+    findGuide();
+    guides.showGoal(goal && spots[goal.owner]);
+    if (!go || !goal) return;
+    if (state.machineId === goal.machine.id) {
+      stop();
+      faceOwner = goal.owner;
+      arrivedAt = goal.machine;
+      return;
+    }
+    goTo(spots[goal.owner] as PointXZ, goal.owner, guide);
+  };
+
+  /** Keeps the way to the goal in step with where they walk: past its corners, and anew once they have left it. */
+  const refreshGuide = (): void => {
+    const spot = goal && spots[goal.owner];
+    if (!spot) return;
+    const { xM, zM } = walker.at;
+    if (guide && grid.clearWalk(xM, zM, guide[guideNext].xM, guide[guideNext].zM)) {
+      while (guideNext < guide.length - 1 && grid.clearWalk(xM, zM, guide[guideNext + 1].xM, guide[guideNext + 1].zM)) guideNext++;
+    } else findGuide();
+  };
+
+  const zoneAt = (xM: number, zM: number): WalkHall | null => {
+    for (const hall of halls) if (xM >= hall.xMinM && xM <= hall.xMaxM && zM >= hall.zMinM && zM <= hall.zMaxM) return hall;
+    return null;
+  };
+
+  const writeState = (): void => {
+    const { xM, zM } = walker.at;
+    state.xM = xM;
+    state.zM = zM;
+    state.headingRad = walker.headingRad;
+    state.viewRad = eyes.viewRad;
+    state.speedMps = walker.speedMps;
+    state.walkedM = walker.walkedM;
+    state.camera = eyes.camera;
+    state.zone = zoneAt(xM, zM)?.zone ?? null;
+    state.auto = going !== null;
+    state.goalId = goal?.machine.id ?? null;
+    state.goalM = guide ? routeLengthM(walker.at, guide, guideNext) : 0;
+    state.goalBearingRad = goal ? wrapRad(headingOf(goal.machine.xM - xM, goal.machine.zM - zM) - eyes.viewRad) : 0;
+  };
+
+  /** A few steps back from where one stands to look at a machine, so the walk opens on it and not up against it. */
+  const startBy = (owner: number): (PointXZ & { headingRad: number }) | null => {
+    const machine = machines[owner];
+    const spot = spots[owner];
+    if (!machine || !spot) return null;
+    const awayM = Math.hypot(spot.xM - machine.xM, spot.zM - machine.zM);
+    let at = spot;
+    for (const backM of awayM > 0 ? STEPS_BACK_M : []) {
+      const xM = spot.xM + ((spot.xM - machine.xM) / awayM) * backM;
+      const zM = spot.zM + ((spot.zM - machine.zM) / awayM) * backM;
+      if (!canReach(xM, zM) || !grid.clearWalk(spot.xM, spot.zM, xM, zM)) continue;
+      at = { xM, zM };
+      break;
+    }
+    return { ...at, headingRad: headingOf(machine.xM - at.xM, machine.zM - at.zM) };
+  };
+
+  const applyTheme = (): void => {
+    shell.applyTheme();
+    guides.applyTheme();
+  };
+  applyTheme();
+
+  const mode: WalkMode = {
+    begin(by) {
+      if (state.on) return;
+      scene.add(shell.object, inspector.object, guides.object);
+      for (const item of equipment) item.atEyeLevel?.(true);
+      readPlant();
+      goal = null;
+      guide = null;
+      arrivedAt = null;
+      inspecting = null;
+      faceOwner = null;
+      stop();
+      guides.showGoal(null);
+      releaseWalkInput(input);
+      const start = (by === undefined ? null : startBy(ownerOfId(by))) ?? left ?? START;
+      const free = grid.nearestFit(start.xM, start.zM, 6, canReach) ?? start; // a pallet may stand there by now
+      walker.place(free.xM, free.zM, start.headingRad);
+      if (eyes.camera !== 'follow') eyes.show('follow', true);
+      eyes.begin(start.headingRad, reducedMotion.matches);
+      state.halls = halls;
+      state.machineId = null;
+      state.heldUp = false;
+      writeState();
+      state.on = true;
+    },
+    end() {
+      if (!state.on) return;
+      stop();
+      releaseWalkInput(input);
+      left = { ...walker.at, headingRad: walker.headingRad };
+      state.on = false;
+      state.auto = false;
+      state.machineId = null;
+      state.goalId = null;
+      for (const item of equipment) item.atEyeLevel?.(false);
+      for (const object of [shell.object, inspector.object, guides.object]) object.removeFromParent();
+    },
+    handle(event) {
+      if (!state.on) return;
+      if (event.type === 'walkCamera') eyes.show(event.camera, reducedMotion.matches);
+      else if (event.type === 'walkGoal') setGoal(event.machine, event.go);
+      else if (event.type === 'inspect') {
+        const owner = event.machine === null ? 0 : ownerOfId(event.machine);
+        inspecting = machines[owner] ? { owner, sample: event.sample } : null;
+        faceOwner = null;
+        if (inspecting) stop();
+      }
+    },
+    update(dtS) {
+      if (!state.on) return;
+      sinceMovingS += dtS;
+      sinceHeroesS += dtS;
+      sinceGuideS += dtS;
+      if (sinceHeroesS >= HEROES_EVERY_S) {
+        sinceHeroesS = 0;
+        if (heroCount() !== heroes) readPlant();
+      }
+      if (sinceMovingS >= MOVING_EVERY_S) {
+        sinceMovingS = 0;
+        cells.readMoving();
+      }
+
+      // The viewer turns the view, and the inspector goes by it.
+      eyes.turn(input.lookYawRad + input.turnFrac * TURN_RAD_PER_S * dtS, input.lookPitchRad, input.zoomSteps);
+      input.lookYawRad = input.lookPitchRad = input.zoomSteps = 0;
+      const first = eyes.camera === 'first';
+      const pushFrac = Math.min(1, Math.hypot(input.rightFrac, input.forwardFrac));
+      const led = pushFrac > STICK_DEAD;
+      const wantedMps = led ? pushFrac * (input.run ? RUN_MPS : WALK_MPS) : 0;
+      const wantedRad = eyes.viewRad + Math.atan2(input.rightFrac, input.forwardFrac);
+      if (led) {
+        if (going) stop();
+        faceOwner = null;
+        state.heldUp = false;
+      }
+      const ownWay = going !== null;
+      const faceRad = machineFaceRad() ?? (first || input.turnFrac !== 0 ? eyes.viewRad : null);
+      const ended = walker.update(dtS, Math.sin(wantedRad) * wantedMps, -Math.cos(wantedRad) * wantedMps, faceRad, first && !ownWay);
+      if (ended && going) {
+        const { to, owner, triesLeft } = going;
+        const another = ended === 'stuck' && triesLeft > 1 ? routeTo(to) : null;
+        if (another) {
+          going.triesLeft = triesLeft - 1;
+          walker.follow(another);
+        } else {
+          stop();
+          state.heldUp = ended === 'stuck';
+          if (ended === 'arrived' && owner !== null) {
+            faceOwner = owner;
+            arrivedAt = machines[owner];
+          }
+        }
+      }
+
+      // The machine they mean, and the way to the next one.
+      nearOwner = 0;
+      nearCost = Infinity;
+      facingRad = first ? eyes.viewRad : walker.headingRad;
+      grid.ownersNear(walker.at.xM, walker.at.zM, KEEP_WITHIN_M, consider);
+      const near = machines[nearOwner] ?? null;
+      state.machineId = near?.id ?? null;
+      if (sinceGuideS >= GUIDE_EVERY_S) {
+        sinceGuideS = 0;
+        refreshGuide();
+      }
+
+      // The inspector: the feet by how far they went, the head to what they look at.
+      const goesMps = walker.speedMps;
+      const backward = first && led && Math.cos(wantedRad - walker.headingRad) < -0.2;
+      let lookYawRad = wrapRad(eyes.viewRad - walker.headingRad);
+      if (!first) {
+        if (near && goesMps < 0.3) lookYawRad = wrapRad(headingOf(nearXM - walker.at.xM, nearZM - walker.at.zM) - walker.headingRad);
+        if (Math.abs(lookYawRad) > 1.9) lookYawRad = 0; // the viewer looks at their face, or at something behind them
+      }
+      inspector.update(dtS, {
+        xM: walker.at.xM,
+        zM: walker.at.zM,
+        headingRad: walker.headingRad,
+        speedMps: backward ? -goesMps : goesMps,
+        lookYawRad: Math.min(LOOK_LIMIT_RAD, Math.max(-LOOK_LIMIT_RAD, lookYawRad)),
+        lookPitchRad: first ? eyes.pitchRad : 0,
+        hands: inspecting ? (inspecting.sample ? 'sample' : 'tablet') : 'rest',
+        sample: inspecting?.sample ?? null,
+      });
+
+      // The view swings round behind them, unless they walk toward it: then it would never come to rest.
+      const besideRad = wrapRad(walker.headingRad - eyes.viewRad);
+      let swingPerS = 0;
+      if (inspecting || faceOwner !== null) swingPerS = SWING_INSPECT_PER_S;
+      else if (ownWay) swingPerS = SWING_AUTO_PER_S;
+      else if (led && !first && Math.abs(besideRad) < 2) swingPerS = SWING_LED_PER_S * Math.abs(Math.sin(besideRad));
+      eyes.update(dtS, { at: walker.at, headingRad: walker.headingRad, eyeM: inspector.eyeM(eyeM), swingPerS, inspecting: inspecting !== null }, reducedMotion.matches);
+      inspector.object.visible = !eyes.tooClose;
+
+      guides.showRoute(walker.at, guide && near?.id !== goal?.machine.id ? guide : null, guideNext);
+      guides.update(dtS, walker.at, reducedMotion.matches);
+
+      writeState();
+      if (arrivedAt) {
+        const machine = arrivedAt.id;
+        arrivedAt = null;
+        bus.emit({ type: 'walkArrived', machine });
+      }
+    },
+    click(ndc) {
+      if (!state.on) return;
+      raycaster.setFromCamera(ndc, camera);
+      raycaster.near = 0;
+      const floorHit = raycaster.ray.intersectPlane(floorPlane, floorPoint);
+      raycaster.far = floorHit ? raycaster.ray.origin.distanceTo(floorHit) : 80;
+      let hitOwner = 0;
+      let hitM = Infinity;
+      equipment.forEach((item, i) => {
+        if (!machines[i + 1]) return;
+        for (const hit of raycaster.intersectObject(item.object, true)) {
+          if (hit.distance >= hitM || !(hit.object instanceof THREE.Mesh) || !shown(hit.object)) continue;
+          hitM = hit.distance;
+          hitOwner = i + 1;
+          break;
+        }
+      });
+      const machine = machines[hitOwner];
+      // Everyone who follows the walk's goal hears of it over the bus, this mode included.
+      if (machine) bus.emit({ type: 'walkGoal', machine: machine.id, go: true });
+      else if (floorHit) goTo({ xM: floorHit.x, zM: floorHit.z }, null, routeTo({ xM: floorHit.x, zM: floorHit.z }));
+    },
+    applyTheme,
+    place(xM, zM, headingRad) {
+      const at = grid.nearestFit(xM, zM, 4, canReach);
+      if (!state.on || !at) return;
+      stop();
+      walker.place(at.xM, at.zM, headingRad);
+      eyes.begin(headingRad, true);
+      findGuide();
+    },
+    debugState() {
+      const { phase, sample } = inspector.debugState();
+      return { phase, sample, cameraM: Math.hypot(camera.position.x - walker.at.xM, camera.position.z - walker.at.zM) };
+    },
+    dispose() {
+      mode.end();
+      shell.dispose();
+      inspector.dispose();
+      guides.dispose();
+    },
+  };
+  return mode;
+}
+
+/** The raycaster looks at hidden meshes too. */
+function shown(object: THREE.Object3D): boolean {
+  for (let node: THREE.Object3D | null = object; node; node = node.parent) if (!node.visible) return false;
+  return true;
+}
