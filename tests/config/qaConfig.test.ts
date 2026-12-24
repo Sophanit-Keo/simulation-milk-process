@@ -42,12 +42,63 @@ describe('plant.json\'s qa block (schema 16)', () => {
     });
   });
 
+  it('leaves the plant\'s own settings room (H150)', () => {
+    const { qa, scm, yogurt } = plantConfig;
+    expect(plantConfig.standardization.siloTempC).toBeLessThanOrEqual(qa.rawMilkMaxC);
+    expect(plantConfig.product.fatPct).toBeGreaterThanOrEqual(qa.wholeMilkMinFatPct);
+    expect(plantConfig.flashCooling.coolerTempC).toBeLessThanOrEqual(qa.coolerMaxC);
+    expect(plantConfig.fillers.rejectFrac).toBeLessThanOrEqual(qa.packRejectMaxFrac);
+    expect(scm.sugar.syrupC).toBeGreaterThanOrEqual(qa.syrupMinC);
+    const between = [
+      [qa.fermentMinC, yogurt.ferment.tempC, qa.fermentMaxC],
+      [qa.stirredPhMin, yogurt.ferment.endPh, qa.stirredPhMax],
+      [qa.yogurtCoolerMinC, yogurt.cooling.outletC, qa.yogurtCoolerMaxC],
+      [qa.seedMinC, scm.cooling.seedC, qa.seedMaxC],
+      [qa.canStoreMinC, scm.store.tempC, qa.canStoreMaxC],
+    ];
+    expect(between).toEqual([
+      [41, 43, 43],
+      [4.5, 4.55, 4.65],
+      [15, 18, 20],
+      [30, 30, 35],
+      [15, 20, 25],
+    ]);
+    for (const [min, value, max] of between) expect(value >= min && value <= max).toBe(true);
+  });
+
   it('lists every key of the block', () => {
     expect([...QA_NUMBER_KEYS].sort()).toEqual(Object.keys(plantConfig.qa).sort());
   });
 
   it('is the only block no model reads: the cooler\'s limit is the store\'s own temperature', () => {
     expect(plantConfig.qa.coolerMaxC).toBe(plantConfig.warehouse.tempC);
+  });
+});
+
+describe('how many it takes to judge (H151)', () => {
+  const { fillers, qa, scm, yogurt } = plantConfig;
+  /** The chance of more than `most` faulty ones among `count`, each faulty with the chance `share`. */
+  const moreThan = (most: number, count: number, share: number): number => {
+    let one = (1 - share) ** count;
+    let upTo = one;
+    for (let i = 1; i <= most; i++) {
+      one *= ((count - i + 1) / i) * (share / (1 - share));
+      upTo += one;
+    }
+    return 1 - upTo;
+  };
+
+  it('packs: from 1,000 on, a filler that runs as it should is seldom out by chance', () => {
+    const most = Math.floor(qa.packRejectMaxFrac * qa.packsJudgedFrom);
+    expect(most).toBe(5);
+    expect(100 * moreThan(most, qa.packsJudgedFrom, fillers.rejectFrac)).toBeCloseTo(1.65, 2);
+    expect(100 * moreThan(2, 500, fillers.rejectFrac)).toBeCloseTo(8.0, 1);
+  });
+
+  it('cups and cans: the average of 100 strays far less than it lies over the label', () => {
+    const standardErrors = ({ targetG, sigmaG }: { targetG: number; sigmaG: number }, labelG: number): number => (targetG - labelG) / (sigmaG / Math.sqrt(qa.fillsJudgedFrom));
+    expect(standardErrors(yogurt.p8.fill, yogurt.p8.cupG)).toBeCloseTo(20, 6);
+    expect(standardErrors(scm.filler.fill, scm.filler.nominalG)).toBeCloseTo(7.8, 1);
   });
 });
 

@@ -2,7 +2,7 @@
 
 # UHT milk plant simulation: report
 
-A browser-based 3D simulation of one UHT milk plant, from the raw-milk silo to the truck, built over twelve weeks in six phases ([roadmap](../plan/09-development-roadmap.md)), and since then a yogurt wing beside it, Line P8, built in phases 15–21 ([chapter 2.6](#26-the-yogurt-line-line-p8)), and a sweetened condensed milk line, built in phase 32 ([chapter 2.7](#27-the-sweetened-condensed-milk-line)). This report gathers what was built, how it works, how it was checked and what it leaves out. Its technical chapter is `process`'s ([phase 6](../plan/agent-plan/phase-6-polish-and-present.md)); `lead` assembled the rest.
+A browser-based 3D simulation of one UHT milk plant, from the raw-milk silo to the truck, built over twelve weeks in six phases ([roadmap](../plan/09-development-roadmap.md)), and since then a yogurt wing beside it, Line P8, built in phases 15–21 ([chapter 2.6](#26-the-yogurt-line-line-p8)), a sweetened condensed milk line, built in phase 32 ([chapter 2.7](#27-the-sweetened-condensed-milk-line)), and a walk through all three as the plant's quality inspector, built in phase 33 ([chapter 2.8](#28-the-qa-walk)). This report gathers what was built, how it works, how it was checked and what it leaves out. Its technical chapter is `process`'s ([phase 6](../plan/agent-plan/phase-6-polish-and-present.md)); `lead` assembled the rest.
 
 ## 1. Goal and scope
 
@@ -73,8 +73,9 @@ Every expected value is worked by hand first, then tested. `process` writes the 
 | Demo script | The live demo's sequence replayed, every number the presenter quotes | `tests/sim/demoScript.test.ts` |
 | The yogurt line | Its formulas and runs (H122–H133), the 7-day run's cup conservation, its five faults (H134–H138), the yogurt demo replayed, and the UHT line's fingerprint unchanged | `tests/sim/yogurt/*.test.ts`, `tests/sim/yogurtDemoScript.test.ts` |
 | The condensed milk line | Its formulas (H139–H146), its first day event by event (H147), a ten-day run's conservation of milk, sugar and cans, and the other two lines' recorded numbers unchanged | `tests/sim/scm/*.test.ts`, `tests/fixtures/fixtures.test.ts` |
+| The QA walk | The 27 checks against the live model: none fails over a day of a plant that runs as it should, each fault that spoils milk, yogurt or packs fails the checks it should and no other; the limits (H150–H151); a way on foot to each of the 96 machines, among the grey boxes and among the loaded models; the inspector's feet, hands and cameras (H148–H149) | `tests/ui/walk/*.test.ts`, `tests/scene/walk/*.test.ts`, `tests/config/qa*.test.ts` |
 | Assets | Every model's size, nodes, budget, licence, and the committed files byte for byte | `assets/scripts/*.test.mjs` |
-| Browser | The app in Chromium: stages and camera, controls, KPIs, the liquid line and divert, the cleaning steps, the steam and energy, silo to truck, scenarios, tour, About, loading and error states, no console errors | `e2e/*.spec.ts` |
+| Browser | The app in Chromium: stages and camera, controls, KPIs, the liquid line and divert, the cleaning steps, the steam and energy, silo to truck, scenarios, tour, About, the QA walk with keys, mouse and touch, the full view, loading and error states, no console errors | `e2e/*.spec.ts` |
 
 At the defaults the 60-day run gives 349.8 pallets a day (hand calculation: about 350), OEE 91.0% (90.91%), 8.5% of production time throttled (about 9%), 2,421–2,626 pallets in quarantine (the review's range), 14.38 trucks a day, every one loaded on arrival, and stock growing by about 30 pallets a day ([phase 4 acceptance](../plan/hand-calculations.md#phase-4-acceptance-runs)).
 
@@ -95,7 +96,7 @@ The final number check (phase 6) compared what the screen shows with the review'
 
 ### 2.4 Performance
 
-The budget is 60 fps on a mid-range laptop with one shadow-casting light. At G3 the plant drew 222 draw calls and 244,266 triangles at the overview; with the yogurt wing, its heroes and its cold chain it drew 350 draw calls and about 367,000 triangles, and with the condensed milk line it draws 350 and about 556,000 (budget about 350 draw calls), and 127 to 282 at the stage stops ([perf baseline](../tests/perf/baseline.md)). Packs, trays and pallets are instanced meshes, and the 3D view moves a sample of them, not every pack. Static parts are merged into one mesh per material, and the hero models carry their ambient occlusion in their vertex colours. The gate G3 check drives a fixed camera path for 60 s at ×1 and ×10,000 and records the average and the 1% low (`node tests/perf/measure.mjs --path 60 --headed --channel chrome`). It needs the target laptop's GPU: the build machines only have software rendering, at about 4 fps.
+The budget is 60 fps on a mid-range laptop with one shadow-casting light. At G3 the plant drew 222 draw calls and 244,266 triangles at the overview; with the yogurt wing, its heroes and its cold chain it drew 350 draw calls and about 367,000 triangles, and with the condensed milk line and the QA walk's pipe bridges it draws 350 and about 561,000 (budget about 350 draw calls), 127 to 282 at the stage stops, and at most 262 on the walk ([perf baseline](../tests/perf/baseline.md)). Packs, trays and pallets are instanced meshes, and the 3D view moves a sample of them, not every pack. Static parts are merged into one mesh per material, and the hero models carry their ambient occlusion in their vertex colours. The gate G3 check drives a fixed camera path for 60 s at ×1 and ×10,000 and records the average and the 1% low (`node tests/perf/measure.mjs --path 60 --headed --channel chrome`). It needs the target laptop's GPU: the build machines only have software rendering, at about 4 fps.
 
 ### 2.5 3D assets
 
@@ -132,6 +133,17 @@ Phase 32 adds a third line in a hall of its own: stages 17–22, from its own mi
 - **The can store (22):** 24 cans a tray, 96 trays a pallet. A shift's batch waits 5 days for its yeast and mould plates, then leaves on trucks of 22 pallets (H145).
 
 It has no fault scenarios yet, and its machines are simplified shapes sized from the makers' data sheets, not hero models.
+
+### 2.8 The QA walk
+
+Phase 33 lets the viewer into the plant ([D39](../plan/DECISIONS.md#d39-the-qa-inspector-and-the-walk-through-the-plant)–[D41](../plan/DECISIONS.md#d41-the-qa-round-and-its-limits)). They steer a quality inspector in 3D from hall to hall, with keys, mouse or thumb as in a game, and check milk, packs, cups, cans and settings against their limits. It reads the simulation and changes nothing in it, but for one thing the quarantine panel could do already: the inspector may pass or fail the batch that the laboratory reads next.
+
+- **The round:** 27 checks, at least one at each of the 22 stages, in the order the milk takes. Each shows live readings with their limits, says why they matter, and gives a verdict: within limits, out of limits, or not judged yet, when a machine stands or a batch has only begun. Two limits are law (raw milk at 6 °C at most, whole milk with at least 3.5% fat); most of the others are the ones the model itself diverts, holds and throws out by.
+- **Walking:** machines and walls stop the inspector, a pipe overhead does not. What stands where is read from the 3D machines themselves, so no second floor plan has to be kept. They can also find their own way, round whatever drives by.
+- **The inspector** is modelled in code, as the machines are, in a dairy's hygiene clothing. Their steps are worked out from the metres walked, so the feet do not slide.
+- **The full view** gives the plant the whole window or the whole screen, with or without the walk.
+
+The walk's code loads when it is first asked for; until then the page downloads nothing of it.
 
 ## 3. Limitations
 

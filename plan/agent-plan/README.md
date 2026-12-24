@@ -38,6 +38,7 @@ Build the simulation with seven agents. Each one owns one part of the code, and 
 | 30. Cup filling room and Bench P8 in detail | after Y3 | scene | Line P8's feed valve, ionizer, dosing, foil and index drive in motion; the check gates' displays; the room's cup and foil supplies, operator, sterile air unit, CIP/SIP skid, QA bench and hygiene line | [Phase 30](phase-30-cup-filling-room.md) |
 | 31. The cup filling room's machines explained | after Y3 | process, ui, scene | A note for each machine of the room in stage 15's panel (what it does, how it works, what the 3D view shows) with live readings; name tags on the room's units; the check gates' platform, field, strobe and chute | [Phase 31](phase-31-cup-room-machines-explained.md) |
 | 32. The condensed milk line | after Y3 | process, sim, scene, ui, qa | A third line, stages 17–22: sweetened condensed milk from its milk silo through the evaporator and the crystallizing tanks to an Elmar piston filler, an Angelus can seamer and a can store | [Phase 32](phase-32-condensed-milk-line.md) |
+| 33. The QA walk | after Y3 | scene, ui, process, qa | A quality inspector whom the viewer walks through the plant, like a game: 27 checks along the three lines against their limits, a card for every machine, two cameras, and a full view | [Phase 33](phase-33-qa-walk.md) |
 
 ## The agents
 

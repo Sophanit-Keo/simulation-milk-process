@@ -164,6 +164,22 @@ Stages 17–22 ([plan 13](13-condensed-milk-line.md)), from the `scm` block of `
 | Trucks | 22 pallets, oldest batch first; one at a time, 30 min to back up, 20 min to load | [D3](DECISIONS.md#d3-truck-payload)'s load, [D29](DECISIONS.md#d29-the-yogurt-cold-chain-live-stage-16)'s times |
 | Opening state | Running at 06:00: one tank feeding, one crystallizing, one filling, one empty; 15 batches on hold (635 pallets) and one released | Sim assumption ([D38](DECISIONS.md#d38-the-condensed-milk-lines-opening-state-and-simplifications), H147) |
 
+### The QA walk's limits
+
+The round of the QA walk ([D41](DECISIONS.md#d41-the-qa-round-and-its-limits)) judges what the model makes against the model's own limits. Those that no model needs are in the `qa` block of `plant.json` (schema 16). Nothing in the model reads them.
+
+| Limit | Default | Basis |
+|---|---|---|
+| Raw milk | At most 6 °C | [Regulation (EC) 853/2004](https://www.legislation.gov.uk/eur/2004/853/annex/III/section/IX) |
+| Whole milk's fat | At least 3.5% | [Regulation (EU) 1308/2013](https://www.legislation.gov.uk/eur/2013/1308/annex/VII/part/IV/division/III) |
+| Preheating; the UHT cooler | 80 ± 5 °C; at most 25 °C | Sim assumptions |
+| Packs thrown out for their seals | At most 0.5% of a filler's, from 1,000 packs on (H151) | Sim assumptions |
+| Average weight of a batch | Not under the label, from 100 cups or cans on (H151) | [76/211/EEC](https://eur-lex.europa.eu/eli/dir/1976/211); the 100 a sim assumption |
+| Yogurt mix | The recipe ± 0.1% | Sim assumption |
+| Fermenting; stirred yogurt's end; the yogurt cooler | 41–43 °C; pH 4.50–4.65; 15–20 °C | [The P8 SOP](yogurt-sop-p8.md), steps 5, 6 and 6B |
+| Sugar syrup | At least 80 °C | Sim assumption |
+| Seeding; the can store | 30–35 °C; 15–25 °C | [Condensed milk](https://dairyprocessinghandbook.tetrapak.com/chapter/condensed-milk) |
+
 ## KPIs on screen
 
 - Liquid line: UHT throughput (L/h), F0 and B\*, litres diverted, aseptic tank level (%).

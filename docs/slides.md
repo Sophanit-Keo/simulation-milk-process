@@ -67,16 +67,25 @@ Thirteen slides, about 20 minutes with the live demos (slide 8, and the yogurt d
 
 *Say:* Run the yogurt demo; end on the scenario log, where the cold room's verdict explains why only one reefer left.
 
+## 8c. The QA walk
+
+- Into the plant as its quality inspector, as in a game: W A S D to walk, a drag to look round
+- 27 checks along the three lines: live readings, their limits, and why they matter
+- G: the inspector finds the way by themselves; E: inspect, and write it down
+- Start a fault on the way, and the arrows lead to the check that shows it
+
+*Say:* Press "Walk the plant", start the homogenizer's pressure loss from the Scenarios menu, and press G. Beside the machine, let the audience read the card and say what is wrong with the milk.
+
 ## 9. How it was checked
 
-- Every expected number worked by hand first, with its source (H1–H147)
-- About 2,300 unit tests: formulas, acceptance runs, a 60-day run, every scenario of the UHT and yogurt lines, ten days of condensed milk, the cleaning and energy, both demos
+- Every expected number worked by hand first, with its source (H1–H151)
+- About 2,500 unit tests: formulas, acceptance runs, a 60-day run, every scenario of the UHT and yogurt lines, ten days of condensed milk, the QA walk's 27 checks, the cleaning and energy, both demos
 - Browser tests in Chromium; asset checks on every model
 - The same seed gives the same run, every time
 
 ## 10. Performance
 
-- 350 draw calls and about 556,000 triangles at the overview with all three lines (budget about 350 draw calls)
+- 350 draw calls and about 561,000 triangles at the overview with all three lines (budget about 350 draw calls)
 - Instanced packs and pallets; one shadow-casting light; baked ambient occlusion
 - 60 fps check on the target laptop: a fixed 60 s camera path at ×1 and ×10,000
 

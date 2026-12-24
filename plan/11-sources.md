@@ -12,6 +12,7 @@
 - [Tetra Pak Dairy Processing Handbook: Mixers](https://dairyprocessinghandbook.tetrapak.com/chapter/mixers)
 - [UHT milk and milk products (INFLIBNET e-PG Pathshala module)](https://ebooks.inflibnet.ac.in/ftp04/chapter/uht-milk-and-milk-products/)
 - [Regulation (EC) No 853/2004, Annex III, Section IX](https://www.legislation.gov.uk/eur/2004/853/annex/III/section/IX)
+- [Regulation (EU) No 1308/2013, Annex VII, Part IV](https://www.legislation.gov.uk/eur/2013/1308/annex/VII/part/IV/division/III) (the fat in whole milk)
 - [FDA: Aseptic Processing and Packaging for the Food Industry](https://www.fda.gov/inspections-compliance-enforcement-and-criminal-investigations/inspection-guides/aseptic-processing-and-packaging-food-industry)
 - [Reinheimer & Demkow (1990), Comparison of rapid tests for assessing UHT milk sterility, Journal of Dairy Research](https://www.cambridge.org/core/journals/journal-of-dairy-research/article/abs/comparison-of-rapid-tests-for-assessing-uht-milk-sterility/4614AE5B275AC91DE2AA432FE6E1E919)
 - [GEA: Shelf-stable milk](https://www.gea.com/en/stories/shelf-stable-milk-conscientious-convenience/)
