@@ -270,6 +270,7 @@ export function createHud(
       if (target?.closest('dialog[open]')) return;
       if (event.key === 'Escape') {
         if (target?.closest(TEXT_TAKERS)) return;
+        if (viewTools.callOff()) return;
         if (panel.stage !== null || !viewTools.leaveFull()) bus.emit({ type: 'overview' });
         return;
       }

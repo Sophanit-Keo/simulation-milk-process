@@ -1,9 +1,9 @@
 // The screen of the QA walk (phase 33, D40): over a 3D view that fills the window, where to go next, a small map, the
 // machine in reach, the card, the board and the keys. It draws what the game says (walkGame.ts) and calls it for a key or
 // a button. The HUD loads it, and its styles, when the viewer first asks for the walk.
-import '../../styles/walk.css';
+import styles from '../../styles/walk.css?inline';
 import { ZONE_NAMES, type Command, type Snapshot, type StageId, type StageInfo, type ViewBus, type WalkLink } from '../../contracts';
-import { createLamp, el, onPress, setAttr, setText } from '../dom';
+import { el, onPress, setAttr, setText } from '../dom';
 import { formatNumber } from '../format';
 import type { FullView } from '../fullView';
 import { checkAt, CHECKS } from './checks';
@@ -145,13 +145,6 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
   const card = createWalkCard(game, stages, signal);
   const board = createWalkBoard(game, signal);
 
-  /* coming, or not */
-  const wait = el('p', 'walk-wait walk-glass');
-  wait.setAttribute('role', 'status');
-  wait.dataset.testid = 'walk-wait';
-  wait.append(createLamp('idle'), el('span', '', 'Getting the inspector ready…'));
-  wait.firstElementChild?.replaceWith(el('span', 'loading-dot'));
-
   const said = el('p', 'visually-hidden');
   said.setAttribute('aria-live', 'polite');
   said.dataset.testid = 'walk-said';
@@ -186,7 +179,10 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
   viewport.addEventListener('click', () => keys.looking && game.phase === 'on' && game.act(), { signal });
   const stick = createStick(keys.steering, signal);
 
-  root.append(aim, tools, mapBox, act.root, hints, stick, card.root, board.root, wait, said);
+  // The styles come inside this chunk: as a file of its own, one that failed to load would be left out of a second try.
+  const style = el('style', '', styles);
+  root.append(aim, tools, mapBox, act.root, hints, stick, card.root, board.root, said);
+  view.ownerDocument.head.append(style);
   view.append(root);
 
   const say = (text: string): void => setText(said, text);
@@ -212,14 +208,10 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
         board.map.build(state.halls, state.machines);
         say('You are in the plant, as its quality inspector. W A S D or the arrow keys walk, G takes you to the next check.');
       }
-      wait.hidden = phase !== 'coming';
       for (const part of [aim, tools, mapBox, stick]) part.hidden = phase !== 'on';
       onPhase(phase);
     }
-    if (phase !== 'on') {
-      act.root.hidden = true;
-      hints.hidden = true;
-    }
+    if (phase !== 'on') act.root.hidden = true; // the keys may already show while the walk loads
     if (game.board) {
       keys.steering.letGo();
       keys.look(false);
@@ -313,6 +305,7 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
     dispose() {
       listeners.abort();
       game.dispose();
+      style.remove();
       root.remove();
     },
   };

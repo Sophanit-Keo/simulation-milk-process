@@ -63,6 +63,13 @@ const BACKGROUNDS: Record<string, (theme: Record<string, string>) => Rgba> = {
   'selected rail row': (theme) => over(parseColour(theme['accent-soft']), parseColour(theme.raised)),
 };
 
+/** How much of the surface's colour each glass panel over the 3D view has, 0–1; the thumb stick carries no text and no lamp. */
+const GLASS_SHARES: number[] = ['full-view', 'walk'].flatMap((file) =>
+  [...readFileSync(new URL(`../../src/styles/${file}.css`, import.meta.url), 'utf8').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, selector]) => !selector.includes('.walk-stick'))
+    .flatMap(([, , body]) => [...body.matchAll(/color-mix\(in srgb, var\(--surface\) (\d+)%, transparent\)/g)].map((match) => Number(match[1]) / 100)),
+);
+
 describe('status lamp colours (tokens.css)', () => {
   it.each(Object.keys(THEMES))('keep 3:1 against every background a lamp sits on: %s theme', (name) => {
     const theme = THEMES[name];
@@ -74,6 +81,19 @@ describe('status lamp colours (tokens.css)', () => {
       }
     }
     expect(below).toEqual([]);
+  });
+
+  // Phase 33: the full view's bar and panel and the QA walk's cards float over the 3D view, and let a little of it through.
+  it.each(Object.keys(THEMES))('stay readable on the glass over the 3D view, whatever lies behind it, and so does its text: %s theme', (name) => {
+    const theme = THEMES[name];
+    const surface = parseColour(theme.surface);
+    // A white coat behind it, or a hall in the dark.
+    const behind = [parseColour('#ffffff'), parseColour('#000000')];
+    const glass = GLASS_SHARES.flatMap((share) => behind.map((colour) => over([surface[0], surface[1], surface[2], share], colour)));
+    expect(glass.length).toBeGreaterThan(6);
+    const least = (token: string): number => Math.min(...glass.map((background) => contrast(parseColour(theme[token]), background)));
+    for (const token of Object.values(LAMPS)) expect(least(token), `--${token} as a lamp`).toBeGreaterThanOrEqual(3);
+    for (const token of ['ink', 'muted', 'accent']) expect(least(token), `--${token} as text`).toBeGreaterThanOrEqual(4.5);
   });
 
   it('measures contrast the WCAG way', () => {

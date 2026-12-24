@@ -164,16 +164,21 @@ export function bindWalkKeys({ input, viewport, active, leading, press, onLook, 
   win.addEventListener(
     'pointermove',
     (event) => {
-      if (!active()) return;
-      if (looking()) {
-        input.lookYawRad += event.movementX * LOOK_RAD_PER_PX;
-        input.lookPitchRad -= event.movementY * LOOK_RAD_PER_PX;
-      } else if (drag?.id === event.pointerId) {
-        input.lookYawRad += (event.clientX - drag.xPx) * LOOK_RAD_PER_PX;
-        input.lookPitchRad -= (event.clientY - drag.yPx) * LOOK_RAD_PER_PX;
-        drag.xPx = event.clientX;
-        drag.yPx = event.clientY;
-      }
+      if (!active() || looking() || drag?.id !== event.pointerId) return;
+      input.lookYawRad += (event.clientX - drag.xPx) * LOOK_RAD_PER_PX;
+      input.lookPitchRad -= (event.clientY - drag.yPx) * LOOK_RAD_PER_PX;
+      drag.xPx = event.clientX;
+      drag.yPx = event.clientY;
+    },
+    { signal },
+  );
+  // A locked mouse has no place, only movements, and a mouse event is where every browser tells them.
+  win.addEventListener(
+    'mousemove',
+    (event) => {
+      if (!active() || !looking()) return;
+      input.lookYawRad += event.movementX * LOOK_RAD_PER_PX;
+      input.lookPitchRad -= event.movementY * LOOK_RAD_PER_PX;
     },
     { signal },
   );

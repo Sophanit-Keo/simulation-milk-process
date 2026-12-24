@@ -22,15 +22,19 @@ export interface ViewToolsOptions {
 }
 
 export interface ViewTools {
-  /** F, and Escape with nothing else to close. True if it did something. */
+  /** F. */
   toggleFull(): void;
+  /** Escape: calls off a walk that is still loading. True if there was one. */
+  callOff(): boolean;
+  /** Escape with nothing else to close. True if the view was full. */
   leaveFull(): boolean;
   frame(): void;
   update(snapshot: Snapshot): void;
   dispose(): void;
 }
 
-const FAILED = 'The walk could not load. Check the connection and try again.';
+/** Some browsers keep a file that failed to load as failed until the page is loaded anew. */
+const FAILED = 'The walk could not load. Check the connection and try again, or reload the page.';
 
 export function createViewTools({ app, view, viewport, bus, walk, stages, dispatch, stage, signal }: ViewToolsOptions): ViewTools {
   const root = el('div', 'view-tools');
@@ -52,7 +56,14 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
   note.hidden = true;
   if (walk) root.append(walkButton);
   root.append(fullButton, note);
-  view.append(root);
+  const wait = el('p', 'overlay overlay-loading view-wait');
+  wait.setAttribute('role', 'status');
+  wait.dataset.testid = 'view-wait';
+  const dot = el('span', 'loading-dot');
+  dot.setAttribute('aria-hidden', 'true');
+  wait.append(dot, 'Getting the inspector ready…');
+  wait.hidden = true;
+  view.append(root, wait);
 
   let walkHud: WalkHud | null = null;
   let loading = false;
@@ -63,6 +74,11 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
   let byKeyboard = false;
 
   const walking = (): boolean => app.dataset.walk !== undefined;
+  const setPhase = (phase: 'coming' | 'on' | null): void => {
+    if (phase) app.dataset.walk = phase;
+    else delete app.dataset.walk;
+    wait.hidden = phase !== 'coming';
+  };
   const full = createFullView({
     app,
     onChange: () => {
@@ -74,21 +90,22 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
   });
 
   const over = (failed: boolean): void => {
-    delete app.dataset.walk;
+    setPhase(null);
     if (!wasFull) full.leave();
     note.hidden = !failed;
     if (failed) setText(note, FAILED);
     if (byKeyboard) walkButton.focus();
   };
   const start = (): void => {
-    if (!walk || loading || walking()) return;
+    if (!walk || walking()) return;
     note.hidden = true;
     wasFull = full.on;
     byKeyboard = walkButton.matches(':focus-visible');
     // At once, while the browser still counts it as the viewer's click: later it would refuse the whole screen.
-    app.dataset.walk = 'coming';
+    setPhase('coming');
     full.enter();
     if (walkHud) return walkHud.start(stage());
+    if (loading) return; // called off and asked for again: it begins once it is there
     loading = true;
     import('./walk/walkHud').then(
       ({ createWalkHud }) => {
@@ -103,17 +120,17 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
           fullView: full,
           dispatch,
           onPhase: (phase) => {
-            if (phase === 'on' || phase === 'coming') app.dataset.walk = phase;
+            if (phase === 'on' || phase === 'coming') setPhase(phase);
             else over(phase === 'failed');
           },
         });
         if (snapshot) walkHud.update(snapshot);
-        walkHud.start(stage());
+        if (walking()) walkHud.start(stage());
       },
       (error: unknown) => {
         loading = false;
         console.error('The walk could not load:', error);
-        over(true);
+        if (walking()) over(true);
       },
     );
   };
@@ -128,6 +145,11 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
 
   return {
     toggleFull,
+    callOff() {
+      if (!walking() || walkHud) return false; // once it has loaded it has an Escape of its own
+      over(false);
+      return true;
+    },
     leaveFull() {
       if (!full.on || walking()) return false;
       full.leave();
@@ -141,6 +163,7 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
     dispose() {
       walkHud?.dispose();
       full.dispose();
+      wait.remove();
       root.remove();
     },
   };

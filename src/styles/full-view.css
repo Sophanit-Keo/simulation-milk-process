@@ -15,14 +15,14 @@
   max-width: calc(100% - 20px);
 }
 .view-tool {
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
   -webkit-backdrop-filter: blur(10px) saturate(1.3);
   backdrop-filter: blur(10px) saturate(1.3);
 }
 /* The tint lies over the glass: alone it would let the plant through behind the label. */
 .view-tool:hover:not(:disabled),
 .view-tool[aria-pressed='true'] {
-  background: linear-gradient(var(--accent-soft), var(--accent-soft)) color-mix(in srgb, var(--surface) 92%, transparent);
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)) color-mix(in srgb, var(--surface) 93%, transparent);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .view-tool {
@@ -38,6 +38,19 @@
   background: var(--surface);
   box-shadow: inset 3px 0 0 var(--bad);
   font-size: 13px;
+}
+
+/* The walk is on its way in: said once it takes longer than a moment. */
+.view .view-wait {
+  bottom: auto;
+  z-index: 4;
+  color: var(--ink);
+  animation: view-wait 200ms 250ms both;
+}
+@keyframes view-wait {
+  from {
+    opacity: 0;
+  }
 }
 
 /* The scenario's banner and the tour's caption share the view's top edge with the buttons: beside them where the view
@@ -87,7 +100,7 @@
 .app[data-full] :is(.bar, .panel) {
   position: absolute;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
   box-shadow:
