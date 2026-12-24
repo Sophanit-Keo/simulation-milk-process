@@ -75,7 +75,10 @@ export interface WalkState {
   auto: boolean;
   /** They were on their way by themselves and gave up: no way there, or something stands in it. Until they walk again. */
   heldUp: boolean;
-  /** The goal: a machine, how far it is along the way, and where it lies from the way the camera looks (radians, right positive). */
+  /**
+   * The goal: a machine, how far it is along the way (straight through while something shuts that), and where it lies from
+   * the way the camera looks (radians, right positive).
+   */
   goalId: string | null;
   goalM: number;
   goalBearingRad: number;

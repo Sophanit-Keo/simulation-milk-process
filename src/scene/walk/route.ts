@@ -1,6 +1,6 @@
 // The way from where the inspector stands to a point (phase 33, D40): A* over the walk grid's cells, eight ways, staying
 // an arm's length off the machines where there is room, then pulled straight between its corners.
-import { BODY_RADIUS_M, type PointXZ, type WalkGrid } from './walkGrid';
+import { BODY_RADIUS_M, CELL_M, type PointXZ, type WalkGrid } from './walkGrid';
 
 /** With this much room round the middle nobody brushes past a machine; a narrower passage costs more, not nothing. */
 const EASY_RADIUS_M = 0.55;
@@ -15,17 +15,35 @@ const NO_ROOM = 1;
 const NARROW = 2;
 const EASY = 3;
 
+/** A point to walk to, and what ending there costs on top of the way, in metres walked, if another would be better. */
+export interface RouteEnd extends PointXZ {
+  extraM?: number;
+}
+
 /**
- * The way from `from` to `to` as points to walk to in turn, `from` left out and `to` last; null if there is none.
- * Both must be points where a body fits (WalkGrid.nearestFit).
+ * The way from `from` to whichever of `ends` takes the least walking, each one's `extraM` counted, as points to walk to in
+ * turn: `from` left out and the end last; null if there is no way to any. All must be points where a body fits
+ * (WalkGrid.nearestFit).
  */
-export function findRoute(grid: WalkGrid, from: PointXZ, to: PointXZ): PointXZ[] | null {
-  if (grid.clearWalk(from.xM, from.zM, to.xM, to.zM, EASY_RADIUS_M)) return [{ ...to }];
+export function findRoute(grid: WalkGrid, from: PointXZ, ends: readonly RouteEnd[]): PointXZ[] | null {
+  // Nothing is nearer than straight through: if the end that promises most is a clear walk away, no other can beat it.
+  let first: PointXZ | null = null;
+  let leastM = Infinity;
+  for (const { xM, zM, extraM = 0 } of ends) {
+    const promiseM = Math.hypot(xM - from.xM, zM - from.zM) + extraM;
+    if (promiseM >= leastM) continue;
+    leastM = promiseM;
+    first = { xM, zM };
+  }
+  if (!first) return null;
+  if (grid.clearWalk(from.xM, from.zM, first.xM, first.zM, EASY_RADIUS_M)) return [first];
   const { columns, rows } = grid;
   const start = grid.rowOf(from.zM) * columns + grid.columnOf(from.xM);
-  const goal = grid.rowOf(to.zM) * columns + grid.columnOf(to.xM);
-  const goalColumn = goal % columns;
-  const goalRow = Math.floor(goal / columns);
+  const goals = ends.map(({ xM, zM, extraM = 0 }) => {
+    const column = grid.columnOf(xM);
+    const row = grid.rowOf(zM);
+    return { cell: row * columns + column, column, row, extra: extraM / CELL_M };
+  });
   const room = new Uint8Array(columns * rows);
   const cost = new Float32Array(columns * rows).fill(Infinity);
   const cameFrom = new Int32Array(columns * rows).fill(-1);
@@ -35,25 +53,35 @@ export function findRoute(grid: WalkGrid, from: PointXZ, to: PointXZ): PointXZ[]
     if (room[cell] !== UNKNOWN) return room[cell];
     const xM = grid.xOf(cell % columns);
     const zM = grid.zOf(Math.floor(cell / columns));
-    // The start and the goal are free at their exact points, if not at their cells' middles.
-    room[cell] = grid.fits(xM, zM, EASY_RADIUS_M) ? EASY : cell === start || cell === goal || grid.fits(xM, zM) ? NARROW : NO_ROOM;
+    room[cell] = grid.fits(xM, zM, EASY_RADIUS_M) ? EASY : grid.fits(xM, zM) ? NARROW : NO_ROOM;
     return room[cell];
   };
-  /** The least it can still cost: straight and diagonal steps with nothing in the way. */
+  // The start and the ends are free at their exact points, if not at their cells' middles.
+  for (const cell of [start, ...goals.map((goal) => goal.cell)]) if (roomAt(cell) === NO_ROOM) room[cell] = NARROW;
+  /** The least it can still cost: straight and diagonal steps to an end with nothing in the way. */
   const left = (cell: number): number => {
-    const dc = Math.abs((cell % columns) - goalColumn);
-    const dr = Math.abs(Math.floor(cell / columns) - goalRow);
-    return Math.max(dc, dr) + (DIAGONAL - 1) * Math.min(dc, dr);
+    const column = cell % columns;
+    const row = Math.floor(cell / columns);
+    let least = Infinity;
+    for (let i = 0; i < goals.length; i++) {
+      const dc = Math.abs(column - goals[i].column);
+      const dr = Math.abs(row - goals[i].row);
+      least = Math.min(least, Math.max(dc, dr) + (DIAGONAL - 1) * Math.min(dc, dr) + goals[i].extra);
+    }
+    return least;
   };
 
   const queue = createQueue();
   cost[start] = 0;
   queue.push(start, left(start));
   while (queue.size > 0) {
-    const cell = queue.pop();
-    if (cell === goal) return straighten(grid, from, to, cells(cameFrom, goal));
+    const item = queue.pop();
+    // An end is reached twice: as a cell to walk on from, then, once its extra is the least left to pay, for good.
+    if (item < 0) return straighten(grid, from, ends[-item - 1], cells(cameFrom, goals[-item - 1].cell));
+    const cell = item;
     if (done[cell] === 1) continue;
     done[cell] = 1;
+    for (let i = 0; i < goals.length; i++) if (goals[i].cell === cell) queue.push(-i - 1, cost[cell] + goals[i].extra);
     const column = cell % columns;
     const row = Math.floor(cell / columns);
     for (let i = 0; i < STEPS.length; i++) {
@@ -98,9 +126,10 @@ function cells(cameFrom: Int32Array, goal: number): number[] {
 
 /** Drops every point the walker can pass straight by: with room to spare where there is, else just past. */
 function straighten(grid: WalkGrid, from: PointXZ, to: PointXZ, found: readonly number[]): PointXZ[] {
+  if (found.length < 2) return [{ xM: to.xM, zM: to.zM }]; // they stand in its cell already
   const points = found.map((cell): PointXZ => ({ xM: grid.xOf(cell % grid.columns), zM: grid.zOf(Math.floor(cell / grid.columns)) }));
   points[0] = from;
-  points[points.length - 1] = to;
+  points[points.length - 1] = { xM: to.xM, zM: to.zM };
   const route: PointXZ[] = [];
   let at = 0;
   while (at < points.length - 1) {

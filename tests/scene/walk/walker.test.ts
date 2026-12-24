@@ -75,7 +75,7 @@ describe('the walker', () => {
       const walker = createWalker(floor);
       walker.place(-10, -5, 0);
       const to = { xM: 10, zM: -5 };
-      walker.follow(findRoute(floor, walker.at, to));
+      walker.follow(findRoute(floor, walker.at, [to]));
       let ended: RouteEnd | null = null;
       let fastest = 0;
       let frames = 0;

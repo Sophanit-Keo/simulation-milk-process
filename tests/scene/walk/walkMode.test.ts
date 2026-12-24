@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createViewBus, createWalkLink, type ViewBus, type ViewEvent, type WalkLink } from '../../../src/contracts';
+import { standsStill } from '../../../src/scene/equipment/still';
 import { ZONES } from '../../../src/scene/layout';
 import { REACH_M } from '../../../src/scene/walk/reach';
 import { createWalkMode, type WalkMode } from '../../../src/scene/walk/walkMode';
@@ -54,6 +55,13 @@ const machine = (id: string) => {
   const found = link.state.machines.find((one) => one.id === id);
   if (!found) throw new Error(`no machine ${id}`);
   return found;
+};
+/** Makes something a part of the plant whose copies stand at places in the hall: a machine's parts go by the machine's own. */
+const addToPlant = (part: THREE.Object3D): void => {
+  const { object } = plant.equipment[0];
+  part.position.copy(object.position).negate();
+  object.add(part);
+  part.updateWorldMatrix(true, true); // as the next frame's render does
 };
 /** Steps until `done`, `limitS` at most; how long it took. */
 const until = (done: () => boolean, limitS: number): number => {
@@ -187,10 +195,28 @@ describe('by themselves', () => {
     mode.update(DT_S);
     expect(link.state).toMatchObject({ auto: true, goalId: 'silo-b', heldUp: false });
     const wayM = link.state.goalM;
-    expect(wayM).toBeGreaterThan(8);
+    expect(wayM).toBeGreaterThan(5);
     expect(until(() => events.some(({ type }) => type === 'walkArrived'), 30)).toBeLessThan(max(4, wayM / WALK_MPS + 3));
     expect(events.at(-1)).toEqual({ type: 'walkArrived', machine: 'silo-b' });
     expect(link.state).toMatchObject({ auto: false, machineId: 'silo-b' });
+  });
+
+  // The heat exchanger's best place is behind it, and the row of machines leaves no gap to it for 20 m.
+  it('they look at a machine from the front if the way round it is long, and the light on the floor is where they will stand', () => {
+    mode.place(-44.5, -12.8, 0);
+    bus.emit({ type: 'walkGoal', machine: 'plate-heat-exchanger', go: true });
+    mode.update(DT_S);
+    expect(link.state.goalM).toBeLessThan(18);
+    const light = plant.scene.getObjectByName('walk-goal');
+    until(() => events.some(({ type }) => type === 'walkArrived'), 30);
+    expect(link.state).toMatchObject({ machineId: 'plate-heat-exchanger', heldUp: false });
+    expect(link.state.zM).toBeGreaterThan(machine('plate-heat-exchanger').zM);
+    expect(hypot(link.state.xM - (light?.position.x ?? 0), link.state.zM - (light?.position.z ?? 0))).toBeLessThan(0.3);
+    // Standing there, they are there: no other side is worth the walk.
+    bus.emit({ type: 'walkGoal', machine: null, go: false });
+    bus.emit({ type: 'walkGoal', machine: 'plate-heat-exchanger', go: false });
+    steps(1);
+    expect(link.state.goalM).toBeLessThan(0.5);
   });
 
   it('they set off only when told: a goal alone shows the way', () => {
@@ -213,6 +239,48 @@ describe('by themselves', () => {
     steps(1);
     expect(link.state.speedMps).toBe(0);
     expect(events.some(({ type }) => type === 'walkArrived')).toBe(false);
+  });
+
+  it('shut in, they stay where they are and say so, and how far it is straight through; let out, they go', () => {
+    const { xM, zM } = link.state;
+    // Four walls round them, as the grid reads whatever is drawn as copies: twice a second.
+    const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 4);
+    const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+    sides.forEach(([dx, dz], i) => walls.setMatrixAt(i, new THREE.Matrix4().makeScale(dx ? 0.3 : 2.4, 2, dz ? 0.3 : 2.4).setPosition(xM + dx, 1, zM + dz)));
+    addToPlant(walls);
+    steps(0.6);
+    bus.emit({ type: 'walkGoal', machine: 'silo-b', go: true });
+    steps(1);
+    expect(link.state).toMatchObject({ auto: false, heldUp: true, goalId: 'silo-b', xM, zM });
+    const { xM: siloXM, zM: siloZM } = machine('silo-b');
+    expect(abs(link.state.goalM - hypot(siloXM - xM, siloZM - zM)), 'to the silo’s side').toBeLessThan(4);
+    walls.removeFromParent();
+    steps(0.6);
+    bus.emit({ type: 'walkGoal', machine: 'silo-b', go: true });
+    steps(1);
+    expect(link.state).toMatchObject({ auto: true, heldUp: false });
+    expect(hypot(link.state.xM - xM, link.state.zM - zM)).toBeGreaterThan(1);
+  });
+
+  // The models load in their own time: a belt from the kit takes its grey box's place whenever it comes.
+  it('a belt that loads while they walk stands in the way from then on', () => {
+    const kit = new THREE.Group();
+    kit.name = 'kit';
+    const belt = standsStill(new THREE.InstancedMesh(new THREE.BoxGeometry(2, 1, 2), new THREE.MeshBasicMaterial(), 1));
+    belt.setMatrixAt(0, new THREE.Matrix4().makeTranslation(-50, 0.5, -0.2));
+    kit.add(belt);
+    const offM = (): number => {
+      mode.place(-50, -0.2, 0);
+      mode.update(DT_S);
+      return hypot(link.state.xM + 50, link.state.zM + 0.2);
+    };
+    expect(offM()).toBeLessThan(0.05);
+    addToPlant(kit);
+    steps(1.1);
+    expect(offM()).toBeGreaterThan(1.2);
+    kit.removeFromParent();
+    steps(1.1);
+    expect(offM()).toBeLessThan(0.05);
   });
 
   it('at the machine already, they arrive at once', () => {

@@ -72,6 +72,7 @@ import {
   type TruckNode,
   type VehicleSizeM,
 } from './packs/vehicles';
+import { standsStill } from './still';
 import type { Equipment, EquipmentContext, EquipmentFactory } from './types';
 
 // Grey-box motion. It shows what runs, so it stays on under prefers-reduced-motion, but it is slower than
@@ -852,8 +853,8 @@ function racks(kit: Kit): Equipment {
       for (const yM of at.RACK_BEAM_Y_M) beams.push({ atM: [midXM, yM, zM + sideM], sizeM: [at.RACK_BAYS * at.RACK_BAY_M, 0.12, 0.07] });
     }
   }
-  b.instanced('uprights', 'box', 'steelDark', uprights, { castShadow: true });
-  b.instanced('beams', 'box', 'rack', beams, { castShadow: true });
+  standsStill(b.instanced('uprights', 'box', 'steelDark', uprights, { castShadow: true }));
+  standsStill(b.instanced('beams', 'box', 'rack', beams, { castShadow: true }));
 
   // A pallet and its load in every place, in fill order; the counts show the snapshot's stock.
   const slots = at.rackSlots();

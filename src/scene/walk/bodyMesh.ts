@@ -1,6 +1,6 @@
 // The QA inspector's body (phase 33, D39), modelled in code as the machines are: rings of points drawn along each limb,
 // skinned to the skeleton (skeleton.ts) and coloured by vertex, so the whole figure is one mesh, one material and one draw
-// call, about 5,000 triangles. Hygiene clothing for a dairy: hair net, mask, safety glasses, white coat, gloves and safety
+// call, about 7,700 triangles. Hygiene clothing for a dairy: hair net, mask, safety glasses, white coat, gloves and safety
 // shoes; "QA" on the back, which is what the camera behind them sees most.
 import * as THREE from 'three';
 import type { PointM } from '../layout';

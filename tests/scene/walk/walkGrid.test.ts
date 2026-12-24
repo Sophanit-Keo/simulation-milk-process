@@ -115,14 +115,14 @@ describe('the way from one point to another', () => {
   };
 
   it('is a straight line across an open floor', () => {
-    expect(findRoute(floor(), { xM: -5, zM: -5 }, { xM: 5, zM: 4 })).toEqual([{ xM: 5, zM: 4 }]);
+    expect(findRoute(floor(), { xM: -5, zM: -5 }, [{ xM: 5, zM: 4 }])).toEqual([{ xM: 5, zM: 4 }]);
   });
 
   it('goes round a wall through its door, in few straight stretches', () => {
     const grid = floor([-0.1, 0.1, -10, 6], [-0.1, 0.1, 7.2, 10]);
     const from = { xM: -5, zM: -5 };
     const to = { xM: 5, zM: -5 };
-    const route = findRoute(grid, from, to);
+    const route = findRoute(grid, from, [to]);
     expect(route).not.toBeNull();
     if (!route) return;
     expect(route.at(-1)).toEqual(to);
@@ -135,7 +135,7 @@ describe('the way from one point to another', () => {
 
   it('keeps an arm’s length off a machine where there is room, and squeezes through where there is not', () => {
     const wide = floor([-1, 1, -1, 1]);
-    const round = findRoute(wide, { xM: -4, zM: 0 }, { xM: 4, zM: 0 });
+    const round = findRoute(wide, { xM: -4, zM: 0 }, [{ xM: 4, zM: 0 }]);
     // Round the box, not brushing its sides: the nearest it comes is about half a metre.
     let at: PointXZ = { xM: -4, zM: 0 };
     for (const point of round ?? []) {
@@ -144,12 +144,38 @@ describe('the way from one point to another', () => {
     }
     // A passage 0.8 m wide is the only way.
     const narrow = floor([-0.4, 0.4, -10, 0], [-0.4, 0.4, 0.8, 10]);
-    const through = findRoute(narrow, { xM: -4, zM: -6 }, { xM: 4, zM: -6 });
+    const through = findRoute(narrow, { xM: -4, zM: -6 }, [{ xM: 4, zM: -6 }]);
     expect(through).not.toBeNull();
     expectWalkable(narrow, { xM: -4, zM: -6 }, through ?? []);
   });
 
+  it('goes to whichever end is the least walk, with what each costs on top', () => {
+    // Behind a wall 8 m long: 9 m to walk, though only 2.5 m off.
+    const grid = floor([-0.1, 0.1, -4, 4]);
+    const from = { xM: -1.5, zM: 0 };
+    const behind = { xM: 1, zM: 0 };
+    const beside = { xM: -1.5, zM: 1.5 };
+    const endOf = (extraM: number): PointXZ | undefined => findRoute(grid, from, [behind, { ...beside, extraM }])?.at(-1);
+    expect(endOf(0)).toEqual(beside);
+    expect(endOf(6)).toEqual(beside);
+    expect(endOf(10)).toEqual(behind);
+    // One that cannot be reached is no way at all.
+    const shut = floor([-0.1, 0.1, -10, 10]);
+    expect(findRoute(shut, from, [behind, { ...beside, extraM: 10 }])?.at(-1)).toEqual(beside);
+  });
+
+  it('is the end itself for one who stands there already, however little room there is', () => {
+    const passage = floor([-0.4, 0.4, -10, 0], [-0.4, 0.4, 0.8, 10]);
+    const from = { xM: 0.02, zM: 0.42 };
+    const end = { xM: 0, zM: 0.4 };
+    expect(findRoute(passage, from, [end])).toEqual([end]);
+    // Also where another end promises more, straight through a wall.
+    const walled = floor([-0.1, 0.1, -10, 10]);
+    expect(findRoute(walled, { xM: -2, zM: 0 }, [{ xM: 1, zM: 0 }, { xM: -2, zM: 0, extraM: 7 }])).toEqual([{ xM: -2, zM: 0 }]);
+  });
+
   it('says so when there is no way', () => {
-    expect(findRoute(floor([-0.1, 0.1, -10, 10]), { xM: -5, zM: 0 }, { xM: 5, zM: 0 })).toBeNull();
+    expect(findRoute(floor([-0.1, 0.1, -10, 10]), { xM: -5, zM: 0 }, [{ xM: 5, zM: 0 }])).toBeNull();
+    expect(findRoute(floor(), { xM: -5, zM: 0 }, [])).toBeNull();
   });
 });

@@ -28,6 +28,7 @@ import {
 } from '../../src/scene/equipment/yogurt/stackers';
 import { yogurtLine } from '../../src/scene/equipment/yogurtLine';
 import { ZONES } from '../../src/scene/layout';
+import { RUN_MPS, WALK_MPS } from '../../src/scene/walk/walker';
 import { createSim } from '../../src/sim';
 import { plantConfig } from '../helpers/plantConfig';
 import { stubMatchMedia, stubTheme } from './browserStubs';
@@ -294,6 +295,15 @@ describe('the rapid doors (phase 29)', () => {
     });
     expect(upS - startS).toBeGreaterThan(DOOR.openS - 0.11);
     expect(upS - startS).toBeLessThan(DOOR.openS + 0.06);
+  });
+
+  it('are over the head of someone who runs at them, and all the way up for one who walks (H149)', () => {
+    const upFrac = (mps: number): number => Math.min(1, DOOR.onFootM / mps / DOOR.openS);
+    expect(upFrac(RUN_MPS)).toBeCloseTo(0.768, 3);
+    const clearM = DOOR_IDS.map((id) => upFrac(RUN_MPS) * DOOR_AT[id].heightM);
+    [1.996, 1.804, 1.804, 2.303].forEach((expectedM, i) => expect(clearM[i], DOOR_IDS[i]).toBeCloseTo(expectedM, 3));
+    expect(Math.min(...clearM)).toBeGreaterThan(1.77); // the inspector with the hair net on: 1.76 m
+    expect(upFrac(WALK_MPS)).toBe(1);
   });
 
   it('open for someone on foot as well, over the head of one who runs through, and also while the clock stands (phase 33)', () => {

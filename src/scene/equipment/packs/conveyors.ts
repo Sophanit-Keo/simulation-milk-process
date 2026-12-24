@@ -3,6 +3,7 @@
 // instanced and share one material, so the kit's palette texture reaches the GPU once (assets/README.md,
 // "Texture copies").
 import * as THREE from 'three';
+import { standsStill } from '../still';
 import type { EquipmentContext } from '../types';
 import type { BuiltFixture, FixtureBuilder, InstanceM } from './builder';
 import type { FloorPointM } from './layout';
@@ -292,7 +293,7 @@ export function greyRollers(
     b.part('box', 'rubber', [turn.atM[0], topM - 0.05, turn.atM[1]], [widthM, 0.1, widthM], { parent: layer, castShadow: true });
     if (topM > 0.4) b.part('box', 'steelDark', [turn.atM[0], (topM - 0.1) / 2, turn.atM[1]], [LEG_SIZE_M, topM - 0.1, LEG_SIZE_M], { parent: layer });
   }
-  return b.instanced('rollers', 'cylLo', 'steel', rollers, { parent: layer });
+  return standsStill(b.instanced('rollers', 'cylLo', 'steel', rollers, { parent: layer }));
 }
 
 /* loading the kit */
@@ -371,7 +372,7 @@ export function swapInKit(
       pieces.forEach((piece, i) => {
         const { geometry, nodeMatrix } = loaded[i] as LoadedPiece;
         const own = placements.filter((p) => p.piece === piece);
-        const mesh = new THREE.InstancedMesh(geometry, material, own.length);
+        const mesh = standsStill(new THREE.InstancedMesh(geometry, material, own.length));
         mesh.name = piece;
         own.forEach((p, k) => mesh.setMatrixAt(k, _local.multiplyMatrices(toRoot, p.matrix).multiply(nodeMatrix)));
         mesh.castShadow = options.castShadow;

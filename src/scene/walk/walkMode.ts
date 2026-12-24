@@ -9,8 +9,8 @@ import { createWalkEyes } from './cameras';
 import { createGuides } from './guides';
 import { createInspector } from './inspector';
 import { createPlantCells, drives, STREAM_IDS } from './plantCells';
-import { isReached, reachableCells, REACH_M, standingSpot } from './reach';
-import { findRoute, routeLengthM } from './route';
+import { isReached, reachableCells, REACH_M, standingSpots } from './reach';
+import { findRoute, routeLengthM, type RouteEnd } from './route';
 import { BUILDING_BOUNDS, createShell } from './shell';
 import { createWalker, headingOf, RUN_MPS, WALK_MPS, wrapRad } from './walker';
 import { createWalkGrid, type PointXZ } from './walkGrid';
@@ -22,12 +22,18 @@ const STEPS_BACK_M = [3, 2.4, 1.8, 1.2, 0.6];
 
 /** What moves in the plant is read again this often: a forklift drives 1 m meanwhile. */
 const MOVING_EVERY_S = 0.5;
-/** Hero models load in their own time, and stand a little differently from the grey boxes they replace. */
-const HEROES_EVERY_S = 1;
+/** The models load in their own time, and stand a little differently from the grey boxes they replace. */
+const MODELS_EVERY_S = 1;
 /** The way to the goal is checked against where they are this often, and worked out anew once they have left it. */
 const GUIDE_EVERY_S = 0.25;
 /** Held up on the way by themselves, they look for another way this many times. */
 const TRIES = 3;
+/**
+ * They look at a machine from the best place there is (reach.ts), unless the best on another side, at most this much worse,
+ * saves them a detour: at least so many metres of walking, and one more for each metre that it is worse.
+ */
+const OTHER_SIDE_M = 4;
+const DETOUR_M = 6;
 
 /** ← and → turn the view this fast, a third of the way round in a second. */
 const TURN_RAD_PER_S = 2.1;
@@ -90,18 +96,18 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
   const eyes = createWalkEyes(camera, grid);
 
   const halls: readonly WalkHall[] = ZONES.map(({ id, rect }) => ({ zone: id, ...rect }));
-  /** By the machine's number in the grid (plantCells.ts): the machines one can walk up to, and where to stand for them. */
+  /** By the machine's number in the grid (plantCells.ts): the machines one can walk up to. */
   let machines: readonly (WalkMachine | null)[] = [];
-  let spots: readonly (PointXZ | null)[] = [];
   let reached: Uint8Array = new Uint8Array(0);
-  let heroes = -1;
+  let models = -1;
 
-  let goal: { machine: WalkMachine; owner: number } | null = null;
+  /** The next machine to look at, and the places to look at it from, the best first. */
+  let goal: { machine: WalkMachine; owner: number; sides: readonly RouteEnd[] } | null = null;
   /** The way to the goal from where they stand, and which of its points comes next. */
   let guide: readonly PointXZ[] | null = null;
   let guideNext = 0;
   /** Where they are going by themselves: to the goal's machine, or to a point the viewer clicked. */
-  let going: { to: PointXZ; owner: number | null; triesLeft: number } | null = null;
+  let going: { ends: readonly RouteEnd[]; owner: number | null; triesLeft: number } | null = null;
   /** The machine they have just walked up to, told on the next frame. */
   let arrivedAt: WalkMachine | null = null;
   /** The machine on the card, and what the hand holds. */
@@ -114,7 +120,7 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
   let left: (PointXZ & { headingRad: number }) | null = null;
 
   let sinceMovingS = 0;
-  let sinceHeroesS = 0;
+  let sinceModelsS = 0;
   let sinceGuideS = 0;
 
   /** Where the inspector is, and the viewer's camera behind them: the doors stay open while either is near (Equipment.openFor). */
@@ -130,41 +136,49 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
   const ownerOfId = (id: string): number => equipment.findIndex((item) => item.id === id) + 1;
   const canReach = (xM: number, zM: number): boolean => isReached(grid, reached, xM, zM);
 
-  const heroCount = (): number => equipment.filter((item) => item.object.getObjectByName(`${item.object.name}-hero`)).length;
+  /** How many have taken a model for their grey box: a hero machine its own (heroes.ts), a belt the kit's (packs/conveyors.ts). */
+  const modelCount = (): number => equipment.filter(({ object }) => object.getObjectByName(`${object.name}-hero`) ?? object.getObjectByName('kit')).length;
 
   /** Reads the plant's machines into the grid, and works out which of them can be walked up to. */
   const readPlant = (): void => {
-    heroes = heroCount();
+    models = modelCount();
     grid.clear('moving'); // a forklift in the aisle shuts nothing off for good
     cells.readStill();
     const start = grid.nearestFit(START.xM, START.zM, 6) ?? START;
     reached = reachableCells(grid, start);
-    const found: (WalkMachine | null)[] = [null];
-    const places: (PointXZ | null)[] = [null];
-    equipment.forEach((item, i) => {
+    const found = equipment.map((item, i): WalkMachine | null => {
       const [xM, , zM] = item.labelAnchorM;
-      const spot = STREAM_IDS.includes(item.id) || drives(item) ? null : standingSpot(grid, reached, i + 1, { xM, zM });
-      places.push(spot);
-      found.push(spot && { id: item.id, label: item.label, stage: item.stage, xM, zM });
+      if (STREAM_IDS.includes(item.id) || drives(item) || standingSpots(grid, reached, i + 1, { xM, zM }, 0).length === 0) return null;
+      return { id: item.id, label: item.label, stage: item.stage, xM, zM };
     });
-    machines = found;
-    spots = places;
+    machines = [null, ...found];
     state.machines = found.filter((machine) => machine !== null);
     cells.readMoving();
     sinceMovingS = 0;
   };
 
-  const routeTo = (to: PointXZ): readonly PointXZ[] | null => {
+  /** The places to look at a machine from, the best on each side of it, the best of all first. */
+  const sidesOf = (owner: number): readonly RouteEnd[] => {
+    const machine = machines[owner];
+    if (!machine) return [];
+    const sides = standingSpots(grid, reached, owner, machine, OTHER_SIDE_M);
+    return sides.map(({ xM, zM, costM }, i) => ({ xM, zM, extraM: i === 0 ? 0 : DETOUR_M + costM - sides[0].costM }));
+  };
+  const routeTo = (ends: readonly RouteEnd[]): readonly PointXZ[] | null => {
     const from = grid.nearestFit(walker.at.xM, walker.at.zM, 1);
     // A pallet or a forklift may stand there just now.
-    const end = grid.nearestFit(to.xM, to.zM, 2.5, canReach);
-    return from && end ? findRoute(grid, from, end) : null;
+    const free = ends.flatMap(({ xM, zM, extraM }) => {
+      const end = grid.nearestFit(xM, zM, 2.5, canReach);
+      return end ? [{ ...end, extraM }] : [];
+    });
+    return from && findRoute(grid, from, free);
   };
+  /** The way to the goal from here, round it only where that is worth the walk; the light on the floor marks its end. */
   const findGuide = (): void => {
-    const spot = goal && spots[goal.owner];
-    guide = spot ? routeTo(spot) : null;
+    guide = goal && routeTo(goal.sides);
     guideNext = 0;
     sinceGuideS = 0;
+    guides.showGoal(guide?.at(-1) ?? goal?.sides.at(0) ?? null);
   };
 
   const stop = (): void => {
@@ -172,14 +186,14 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
     walker.follow(null);
     guides.showPoint(null);
   };
-  /** Sets them on their way by themselves; `owner` is the machine at the end of it. */
-  const goTo = (to: PointXZ, owner: number | null, route: readonly PointXZ[] | null): void => {
+  /** Sets them on their way by themselves, to one of `ends`; `owner` is the machine there. */
+  const goTo = (ends: readonly RouteEnd[], owner: number | null, route: readonly PointXZ[] | null): void => {
     stop();
     inspecting = null;
     faceOwner = null;
     state.heldUp = route === null;
     if (!route) return;
-    going = { to, owner, triesLeft: TRIES };
+    going = { ends, owner, triesLeft: TRIES };
     walker.follow(route);
     if (owner === null) guides.showPoint(route[route.length - 1]);
   };
@@ -236,9 +250,8 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
   const setGoal = (id: string | null, go: boolean): void => {
     const owner = id === null ? 0 : ownerOfId(id);
     const machine = machines[owner] ?? null;
-    goal = machine && { machine, owner };
+    goal = machine && { machine, owner, sides: sidesOf(owner) };
     findGuide();
-    guides.showGoal(goal && spots[goal.owner]);
     if (!go || !goal) return;
     if (state.machineId === goal.machine.id) {
       stop();
@@ -246,13 +259,12 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
       arrivedAt = goal.machine;
       return;
     }
-    goTo(spots[goal.owner] as PointXZ, goal.owner, guide);
+    goTo(goal.sides, goal.owner, guide);
   };
 
   /** Keeps the way to the goal in step with where they walk: past its corners, and anew once they have left it. */
   const refreshGuide = (): void => {
-    const spot = goal && spots[goal.owner];
-    if (!spot) return;
+    if (!goal) return;
     const { xM, zM } = walker.at;
     if (guide && grid.clearWalk(xM, zM, guide[guideNext].xM, guide[guideNext].zM)) {
       while (guideNext < guide.length - 1 && grid.clearWalk(xM, zM, guide[guideNext + 1].xM, guide[guideNext + 1].zM)) guideNext++;
@@ -276,17 +288,18 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
     state.zone = zoneAt(xM, zM)?.zone ?? null;
     state.auto = going !== null;
     state.goalId = goal?.machine.id ?? null;
-    state.goalM = guide ? routeLengthM(walker.at, guide, guideNext) : 0;
+    const spot = goal?.sides.at(0);
+    state.goalM = guide ? routeLengthM(walker.at, guide, guideNext) : spot ? Math.hypot(spot.xM - xM, spot.zM - zM) : 0;
     state.goalBearingRad = goal ? wrapRad(headingOf(goal.machine.xM - xM, goal.machine.zM - zM) - eyes.viewRad) : 0;
   };
 
   /** A few steps back from where one stands to look at a machine, so the walk opens on it and not up against it. */
   const startBy = (owner: number): (PointXZ & { headingRad: number }) | null => {
     const machine = machines[owner];
-    const spot = spots[owner];
+    const spot = sidesOf(owner).at(0);
     if (!machine || !spot) return null;
     const awayM = Math.hypot(spot.xM - machine.xM, spot.zM - machine.zM);
-    let at = spot;
+    let at: PointXZ = spot;
     for (const backM of awayM > 0 ? STEPS_BACK_M : []) {
       const xM = spot.xM + ((spot.xM - machine.xM) / awayM) * backM;
       const zM = spot.zM + ((spot.zM - machine.zM) / awayM) * backM;
@@ -294,7 +307,7 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
       at = { xM, zM };
       break;
     }
-    return { ...at, headingRad: headingOf(machine.xM - at.xM, machine.zM - at.zM) };
+    return { xM: at.xM, zM: at.zM, headingRad: headingOf(machine.xM - at.xM, machine.zM - at.zM) };
   };
 
   const applyTheme = (): void => {
@@ -358,11 +371,14 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
     update(dtS) {
       if (!state.on) return;
       sinceMovingS += dtS;
-      sinceHeroesS += dtS;
+      sinceModelsS += dtS;
       sinceGuideS += dtS;
-      if (sinceHeroesS >= HEROES_EVERY_S) {
-        sinceHeroesS = 0;
-        if (heroCount() !== heroes) readPlant();
+      if (sinceModelsS >= MODELS_EVERY_S) {
+        sinceModelsS = 0;
+        if (modelCount() !== models) {
+          readPlant();
+          if (goal) goal.sides = sidesOf(goal.owner);
+        }
       }
       if (sinceMovingS >= MOVING_EVERY_S) {
         sinceMovingS = 0;
@@ -393,8 +409,8 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
       }
       const ended = walker.update(dtS, Math.sin(wantedRad) * wantedMps, -Math.cos(wantedRad) * wantedMps, faceRad, stepsBack || (first && !ownWay));
       if (ended && going) {
-        const { to, owner, triesLeft } = going;
-        const another = ended === 'stuck' && triesLeft > 1 ? routeTo(to) : null;
+        const { ends, owner, triesLeft } = going;
+        const another = ended === 'stuck' && triesLeft > 1 ? routeTo(ends) : null;
         if (another) {
           going.triesLeft = triesLeft - 1;
           walker.follow(another);
@@ -483,7 +499,10 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
       const machine = machines[hitOwner];
       // Everyone who follows the walk's goal hears of it over the bus, this mode included.
       if (machine) bus.emit({ type: 'walkGoal', machine: machine.id, go: true });
-      else if (floorHit) goTo({ xM: floorHit.x, zM: floorHit.z }, null, routeTo({ xM: floorHit.x, zM: floorHit.z }));
+      else if (floorHit) {
+        const there = [{ xM: floorHit.x, zM: floorHit.z }];
+        goTo(there, null, routeTo(there));
+      }
     },
     applyTheme,
     place(xM, zM, headingRad) {

@@ -1,11 +1,13 @@
 // Reads the plant's meshes into the walk grid (phase 33, D40), so the inspector walks round what the 3D view shows: no
 // second table of footprints to keep in step with the machines. Triangles are sampled more closely than a cell is wide.
 // What moves (the vehicles, and whatever is drawn as instances: packs, pallets, cups, cans, cranes) is read again twice a
-// second as boxes, which costs a few milliseconds.
+// second as boxes, which costs a few milliseconds. Instances that never move, belts and racks, are read once with the rest
+// (equipment/still.ts): taken for something that moves, a belt would seem to leave a way through where there never is one.
 import * as THREE from 'three';
 import type { Equipment } from '../equipment';
 import { SCM_CANS_ID } from '../equipment/scmLine';
 import { instanceHalfWidth } from '../equipment/scm/movers';
+import { neverMoves } from '../equipment/still';
 import { FLOOR_M, GRID_TOP_M, MAX_OWNERS, NO_OWNER, type Layer, type WalkGrid } from './walkGrid';
 
 /** Triangles are sampled at least this often: closer than a cell, so a wall has no holes. */
@@ -29,7 +31,7 @@ export const drives = (item: Equipment): boolean => item.labelAnchorNowM !== und
 export interface PlantCells {
   /** The machine with a number, for WalkGrid.ownersNear; undefined for NO_OWNER. */
   machineOf(owner: number): Equipment | undefined;
-  /** Reads what stands still: when a walk begins, and again once more hero models have loaded. */
+  /** Reads what stands still: when a walk begins, and again once more models have loaded. */
   readStill(): void;
   /** Reads what moves. */
   readMoving(): void;
@@ -61,6 +63,7 @@ export function createPlantCells(grid: WalkGrid, equipment: readonly Equipment[]
         const owner = ownerOf(item, i);
         eachMesh(item.object, (mesh) => {
           if (!(mesh instanceof THREE.InstancedMesh)) markTriangles(grid, mesh, owner);
+          else if (neverMoves(mesh)) markInstances(grid, 'still', mesh, owner);
         });
       });
       equipment.forEach((item, i) => {
@@ -84,8 +87,9 @@ export function createPlantCells(grid: WalkGrid, equipment: readonly Equipment[]
         // The frame's own render brings the matrices up to date; a vehicle hidden until now has none yet.
         if (vehicle) item.object.updateWorldMatrix(true, true);
         eachMesh(item.object, (mesh) => {
-          if (mesh instanceof THREE.InstancedMesh) markInstances(grid, mesh, owner);
-          else if (vehicle) markPosed(grid, 'moving', boundsOf(mesh), 1, mesh.matrixWorld, owner);
+          if (mesh instanceof THREE.InstancedMesh) {
+            if (!neverMoves(mesh)) markInstances(grid, 'moving', mesh, owner);
+          } else if (vehicle) markPosed(grid, 'moving', boundsOf(mesh), 1, mesh.matrixWorld, owner);
         });
       });
     },
@@ -142,7 +146,7 @@ function markRows(grid: WalkGrid, tip: THREE.Vector3, p: THREE.Vector3, q: THREE
   }
 }
 
-function markInstances(grid: WalkGrid, mesh: THREE.InstancedMesh, owner: number): void {
+function markInstances(grid: WalkGrid, layer: Layer, mesh: THREE.InstancedMesh, owner: number): void {
   const bounds = boundsOf(mesh);
   // The curtains of the rapid doors (yogurt/dispatchBoxes.ts) are up by the time anybody gets to them.
   const opens = mesh.userData.opensForWalkers as ReadonlySet<number> | undefined;
@@ -150,7 +154,7 @@ function markInstances(grid: WalkGrid, mesh: THREE.InstancedMesh, owner: number)
     if (opens?.has(i)) continue;
     mesh.getMatrixAt(i, _matrix);
     _matrix.premultiply(mesh.matrixWorld);
-    markPosed(grid, 'moving', bounds, instanceHalfWidth(mesh, i), _matrix, owner);
+    markPosed(grid, layer, bounds, instanceHalfWidth(mesh, i), _matrix, owner);
   }
 }
 

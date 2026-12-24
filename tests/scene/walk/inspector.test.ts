@@ -45,9 +45,13 @@ const at = (joint: JointName): THREE.Vector3 => {
 };
 
 describe('the stride', () => {
-  it('grows with the speed, and its rate stays a person’s', () => {
+  it('grows with the speed, and its rate stays a person’s (H148)', () => {
     // 100 to 130 steps a minute walking, 150 to 190 running; a stride is two steps.
     const stepsPerMin = (mps: number): number => (2 * 60 * mps) / strideM(mps);
+    expect(strideM(WALK_MPS)).toBeCloseTo(1.5, 3);
+    expect(stepsPerMin(WALK_MPS)).toBeCloseTo(120, 1);
+    expect(strideM(RUN_MPS)).toBeCloseTo(2.512, 3);
+    expect(stepsPerMin(RUN_MPS)).toBeCloseTo(181.5, 1);
     expect(stepsPerMin(WALK_MPS)).toBeGreaterThan(100);
     expect(stepsPerMin(WALK_MPS)).toBeLessThan(130);
     expect(stepsPerMin(RUN_MPS)).toBeGreaterThan(150);
@@ -227,5 +231,8 @@ describe('what they cost to draw', () => {
     const triangles = (index ? index.count : attributes.position.count) / 3;
     expect(triangles).toBeGreaterThan(2000);
     expect(triangles).toBeLessThan(12_000);
+    // 1.76 m from the floor to the top of the hair net, which a rapid door must clear (H149).
+    meshes[0].geometry.computeBoundingBox();
+    expect(meshes[0].geometry.boundingBox?.max.y).toBeCloseTo(1.764, 3);
   });
 });
