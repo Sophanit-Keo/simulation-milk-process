@@ -54,17 +54,21 @@
 }
 
 /* The scenario's banner and the tour's caption share the view's top edge with the buttons: beside them where the view
-   has the width, else a row lower. (Two classes each: app.css, which places them first, comes after this file.) */
+   has the width, else a row lower. The hint for the mouse goes where it would lie under the legend. (Two classes each:
+   app.css, which places them first, comes after this file.) */
 .view {
   container: view / inline-size;
 }
 .view .overlay-scenario {
   max-width: min(460px, calc(100% - 262px));
 }
-@container view (max-width: 640px) {
+@container view (max-width: 650px) {
   .view .overlay-scenario {
     top: 54px;
     max-width: calc(100% - 20px);
+  }
+  .view .overlay-hint {
+    display: none;
   }
 }
 @container view (max-width: 1120px) {
@@ -73,12 +77,15 @@
   }
 }
 
-/* the full view */
+/* the full view (--bar-high: fullView.ts) */
 .app[data-full] {
   --full-top: max(10px, env(safe-area-inset-top));
   --full-right: max(10px, env(safe-area-inset-right));
   --full-bottom: max(10px, env(safe-area-inset-bottom));
   --full-left: max(10px, env(safe-area-inset-left));
+  --under-bar: calc(var(--full-top) + var(--bar-high, 50px) + 10px);
+  --tools-top: var(--full-top);
+  --notes-top: var(--under-bar);
   position: fixed;
   inset: 0;
   display: block;
@@ -123,40 +130,59 @@
 /* The picked stage's panel, on the right under the buttons; with none picked there is nothing to say. */
 .app[data-full] .panel {
   z-index: 4;
-  top: calc(var(--full-top) + 48px);
+  top: calc(var(--tools-top) + 44px);
   right: var(--full-right);
   width: min(320px, calc(100% - 20px));
-  max-height: calc(100% - var(--full-top) - 48px - 56px);
+  max-height: calc(100% - var(--tools-top) - 44px - 56px);
 }
 .app[data-full] .panel:has(> .how:not([hidden])) {
   display: none;
 }
 .app[data-full] .view-tools {
-  top: var(--full-top);
+  top: var(--tools-top);
   right: var(--full-right);
 }
 .app[data-full] .overlay-scenario {
-  top: calc(var(--full-top) + 62px);
+  top: var(--notes-top);
   left: var(--full-left);
   max-width: min(460px, calc(100% - 360px));
 }
 .app[data-full] .overlay-tour {
-  top: calc(var(--full-top) + 62px);
+  top: var(--notes-top);
 }
 
-@media (max-width: 1100px) {
+/* The tour's caption goes to the left, beside the panel. */
+@media (max-width: 1260px) {
+  .app[data-full] .overlay-tour {
+    left: var(--full-left);
+    width: min(560px, calc(100% - 360px));
+    transform: none;
+  }
+}
+@media (max-width: 1150px) {
   .app[data-full] .bar .run {
     display: none;
   }
 }
-/* A phone: the bar across the top, the buttons under it, the panel a sheet from below. */
-@media (max-width: 720px) {
-  .app[data-full] .bar {
-    right: var(--full-right);
-    max-width: none;
+/* No room for the bar beside the buttons: they go under it. */
+@media (max-width: 1040px) {
+  .app[data-full] {
+    --tools-top: var(--under-bar);
   }
-  .app[data-full] .view-tools {
-    top: calc(var(--full-top) + 104px);
+  .app[data-full] .bar {
+    max-width: calc(100% - var(--full-left) - var(--full-right));
+  }
+}
+/* A phone: the bar in two rows, the scenario's banner under the buttons, the panel a sheet from below. */
+@media (max-width: 720px) {
+  .app[data-full] {
+    --notes-top: calc(var(--tools-top) + 44px);
+  }
+  .app[data-full] .bar > .btn {
+    display: none; /* "Next event" */
+  }
+  .app[data-full] .bar > .seg {
+    order: 1;
   }
   .app[data-full] .panel {
     top: auto;
@@ -166,7 +192,12 @@
     max-height: 46%;
   }
   .app[data-full] :is(.overlay-scenario, .overlay-tour) {
-    top: calc(var(--full-top) + 148px);
+    width: auto;
     max-width: calc(100% - 20px);
+  }
+  /* One at a time: the tour's caption, else the picked stage's panel, else the banner. */
+  .app[data-full]:has(.overlay-tour:not([hidden])) .panel,
+  .app[data-full]:not([data-walk]):has(.panel > .how[hidden]) :is(.overlay-scenario, .overlay-legend) {
+    display: none;
   }
 }

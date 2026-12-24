@@ -62,15 +62,16 @@
 }
 .app[data-walk] .bar {
   left: 50%;
+  width: max-content;
   max-width: none;
   flex-wrap: nowrap;
   transform: translateX(-50%);
 }
 .app[data-walk] .overlay-scenario {
-  left: 50%;
+  right: 0;
+  left: 0;
   max-width: min(420px, calc(100% - 20px));
-  transform: translateX(-50%);
-  animation: none;
+  margin-inline: auto;
 }
 .app[data-walk] .view:has(.walk[data-board='true']) .overlay-scenario {
   display: none;
@@ -81,15 +82,27 @@
   }
 }
 
+/* The left edge: where to go at its top, the small map at its foot. */
+.walk-side {
+  top: var(--full-top);
+  bottom: var(--full-bottom);
+  left: var(--full-left);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  width: 290px;
+  pointer-events: none;
+}
+
 /* where to go */
 .walk-aim {
-  top: var(--full-top);
-  left: var(--full-left);
-  width: 290px;
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: 9px;
   padding: 10px 12px 12px;
+  pointer-events: auto;
 }
 .walk-hall {
   margin: 0;
@@ -210,12 +223,9 @@
 
 /* the maps */
 .walk-map {
-  left: var(--full-left);
-  bottom: var(--full-bottom);
   width: 240px;
   aspect-ratio: 60 / 41;
-  overflow: hidden;
-  pointer-events: none;
+  overflow: hidden; /* it gets smaller where the objective leaves it less room */
 }
 .plant-map {
   display: block;
@@ -630,14 +640,13 @@
   .walk-stick {
     display: block;
   }
-  /* The thumb's place; the map goes under the objective, the keys are of no use. */
-  .walk-map {
-    top: calc(var(--full-top) + 144px);
-    bottom: auto;
-    width: 190px;
+  /* The thumb's place is the lower left: the map goes under the objective. The keys are of no use. */
+  .walk-side {
+    bottom: calc(var(--full-bottom) + 148px);
+    justify-content: flex-start;
   }
-  .walk-aim:has(.walk-note:not([hidden])) ~ .walk-map {
-    display: none;
+  .walk-map {
+    width: 190px;
   }
   .walk .btn > kbd,
   .walk-hints,
@@ -653,8 +662,9 @@
   }
 }
 
-/* A tablet: no room for the speeds beside the objective and the tools; Pause stays. */
-@media (max-width: 1180px) {
+/* A tablet or a small window: no room for the speeds between the objective and the tools; Pause stays. A scenario's banner
+   lies between the objective and the card, and where that is too narrow, where the card goes while none is open. */
+@media (max-width: 1269px) {
   .app[data-walk] .bar .seg > .btn:not(.btn-pause) {
     display: none;
   }
@@ -664,8 +674,31 @@
   .app[data-walk] .bar .btn-pause::after {
     content: none;
   }
+  .app[data-walk] .overlay-scenario {
+    right: calc(var(--full-right) + 372px);
+    left: calc(var(--full-left) + 298px);
+  }
 }
+@media (max-width: 1119px) {
+  .app[data-walk] .overlay-scenario {
+    right: var(--full-right);
+  }
+  .app[data-walk] .view:has(.walk[data-card='true']) .overlay-scenario {
+    display: none;
+  }
+}
+/* Narrower still, as a tablet held upright: the objective goes under the clock. */
 @media (max-width: 1000px) {
+  .app[data-walk] .bar {
+    left: var(--full-left);
+    transform: none;
+  }
+  .walk-side {
+    top: calc(var(--full-top) + 58px);
+  }
+  .walk[data-card='true'] .walk-hints {
+    display: none;
+  }
   .walk-board {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
@@ -680,7 +713,7 @@
   }
 }
 
-/* A phone, upright or on its side: the clock and Pause are all the bar has room for. */
+/* A phone, upright or on its side, or a window as small: the clock and Pause are all the bar has room for. */
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) {
   .app[data-walk] .bar {
     gap: 6px;
@@ -708,6 +741,9 @@
   .walk-goal {
     font-size: 16px;
   }
+  .walk-aim:has(.walk-note:not([hidden])) .btn {
+    display: none; /* the note goes, and the button comes back, once they are led round what stands in the way */
+  }
   .walk-board {
     top: calc(var(--full-top) + 56px);
     padding: 12px;
@@ -722,10 +758,16 @@
     right: auto;
     left: var(--full-left);
   }
-  .walk-aim {
-    top: calc(var(--full-top) + 58px);
+  .app[data-walk] .overlay-scenario {
+    top: auto;
+    bottom: calc(var(--full-bottom) + 148px); /* over the stick and the machine in reach */
+    left: var(--full-left);
+  }
+  .walk-side {
     right: var(--full-right);
     width: auto;
+  }
+  .walk-aim {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -738,9 +780,11 @@
     right: var(--full-right);
     left: calc(var(--full-left) + 148px);
     bottom: calc(var(--full-bottom) + 46px);
-    justify-content: center;
     max-width: none;
     transform: none;
+  }
+  .walk .btn.walk-prompt {
+    justify-content: center;
   }
   .walk-card {
     top: auto;
@@ -755,19 +799,32 @@
 }
 /* On its side: the objective and the card stand left and right, the round's list beside its map. */
 @media (max-height: 500px) and (orientation: landscape) {
+  .app[data-walk] {
+    --bar: 212px; /* the clock and Pause, and the gap beside them */
+    --tools: 195px; /* four buttons, and the gap beside them */
+  }
   .app[data-walk] .bar {
-    right: calc(var(--full-right) + 154px);
+    right: calc(var(--full-right) + var(--tools));
     left: auto;
   }
-  .walk-aim {
-    width: 236px;
+  .app[data-walk] .overlay-scenario {
+    top: calc(var(--full-top) + 54px);
+    right: var(--full-right);
+    left: calc(var(--full-left) + 244px);
+  }
+  .app[data-walk] .view:has(.walk[data-card='true']) .overlay-scenario {
+    display: none;
+  }
+  .walk-side {
+    top: var(--full-top);
+    width: min(236px, calc(100% - var(--full-left) - var(--full-right) - var(--tools) - var(--bar)));
   }
   .walk-prompt {
     max-width: 300px;
   }
   .walk-card {
     top: calc(var(--full-top) + 54px);
-    width: 340px;
+    width: min(340px, calc(100% - var(--full-left) - var(--full-right) - 244px));
     max-height: calc(100% - var(--full-top) - var(--full-bottom) - 54px);
   }
   .walk-board {
@@ -780,5 +837,39 @@
   }
   .walk-lists {
     overflow-y: auto;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .app[data-walk] {
+    --tools: 154px; /* three: the keys are of no use */
+  }
+}
+/* The smallest phones: of the bar only Pause. */
+@media (max-width: 350px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .app[data-walk] {
+    --bar: 102px;
+  }
+  .app[data-walk] .bar .clock {
+    display: none;
+  }
+}
+/* So small a window with a keyboard: the machine in reach is named beside the list of keys, upright above it, and a
+   scenario's banner comes once the list has gone. */
+@media (max-width: 720px) and (pointer: fine), (max-height: 500px) and (orientation: landscape) and (pointer: fine) {
+  .walk:has(.walk-hints:not([hidden])) .walk-prompt {
+    right: calc(var(--full-right) + 252px);
+    left: var(--full-left);
+    width: fit-content;
+    margin-inline: auto;
+    transform: none;
+  }
+  .app[data-walk] .view:has(.walk-hints:not([hidden])) .overlay-scenario {
+    display: none;
+  }
+}
+@media (max-width: 720px) and (orientation: portrait) and (pointer: fine) {
+  .walk:has(.walk-hints:not([hidden])) .walk-prompt {
+    right: var(--full-right);
+    bottom: calc(var(--full-bottom) + 293px);
   }
 }

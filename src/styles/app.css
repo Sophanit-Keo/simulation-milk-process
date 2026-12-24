@@ -784,7 +784,7 @@ a.link {
   bottom: auto;
   left: 10px;
   max-width: min(460px, calc(100% - 20px));
-  flex-direction: column;
+  flex-flow: column nowrap;
   align-items: stretch;
   gap: 4px;
   padding: 9px 12px;
@@ -885,10 +885,14 @@ a.link {
   color: var(--bad);
   overflow-wrap: anywhere;
 }
+/* The name, then the summary: beside it where there is room, else on a line of its own. The × keeps its corner. */
 .sc-head {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 2px 7px;
+  padding-right: 24px;
 }
 .sc-head .lamp {
   width: 9px;
@@ -909,7 +913,9 @@ a.link {
   white-space: nowrap;
 }
 .sc-hide {
-  margin-left: auto;
+  position: absolute;
+  top: 0;
+  right: 0;
   padding: 0 4px;
   border: 0;
   border-radius: 6px;

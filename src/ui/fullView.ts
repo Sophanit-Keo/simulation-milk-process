@@ -32,6 +32,9 @@ export function createFullView({ app, onChange, staysInWindow, signal }: FullVie
   const win = doc.defaultView ?? window;
   const canScreen = doc.fullscreenEnabled === true && typeof doc.documentElement.requestFullscreen === 'function';
   const keyboard = (win.navigator as Navigator & { keyboard?: KeyboardLock }).keyboard;
+  // What hangs under the clock's bar keeps clear of it by its height, which depends on how many rows it takes.
+  const bar = app.querySelector<HTMLElement>('.bar');
+  const barSize = new ResizeObserver(() => app.style.setProperty('--bar-high', `${bar?.offsetHeight ?? 0}px`));
   let on = false;
   let scrolledPx = 0;
 
@@ -60,7 +63,9 @@ export function createFullView({ app, onChange, staysInWindow, signal }: FullVie
     if (on) {
       scrolledPx = win.scrollY;
       app.dataset.full = 'true';
+      if (bar) barSize.observe(bar);
     } else {
+      barSize.disconnect();
       delete app.dataset.full;
       win.scrollTo(0, scrolledPx); // on a phone the page scrolls, and the full view took its length away
     }

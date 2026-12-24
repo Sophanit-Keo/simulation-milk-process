@@ -127,6 +127,8 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
   const map = createPlantMap('small');
   const mapBox = el('div', 'walk-map walk-glass');
   mapBox.append(map.root);
+  const side = el('div', 'walk-side'); // one column, so that the map stays clear of the objective however long that gets
+  side.append(aim, mapBox);
   const act = keyButton('btn walk-prompt walk-glass', 'walk-act', '', 'E');
   act.root.append(act.label); // the key first: the one to press
   onPress(act.root, () => press('act'), signal);
@@ -181,7 +183,7 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
 
   // The styles come inside this chunk: as a file of its own, one that failed to load would be left out of a second try.
   const style = el('style', '', styles);
-  root.append(aim, tools, mapBox, act.root, hints, stick, card.root, board.root, said);
+  root.append(side, tools, act.root, hints, stick, card.root, board.root, said);
   view.ownerDocument.head.append(style);
   view.append(root);
 
