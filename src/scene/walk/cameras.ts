@@ -26,6 +26,13 @@ const CLOSEST_M = 0.35;
 const EASE_OUT_PER_S = 3.5;
 /** Nearer than this the inspector would fill the view, so they do not show. */
 const HIDE_WITHIN_M = 0.75;
+/**
+ * Beside a machine the view comes round behind them; with less room there than this it goes to a side instead, by the
+ * first of these angles that has it, or by the one with the most. It looks again this often: a forklift may have left.
+ */
+const ROOM_BEHIND_M = 1.7;
+const ASIDE_RAD = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.55, -1.55] as const;
+const LOOK_ASIDE_EVERY_S = 0.5;
 
 /** Looking down (−) and up (+): the follow camera must not dig into the floor, the eyes may look at the shoes. */
 const START_PITCH_RAD = -0.2;
@@ -75,6 +82,8 @@ export function createWalkEyes(view: THREE.PerspectiveCamera, grid: WalkGrid): W
   let outM = FOLLOW_M;
   let shoulderM = SHOULDER_M;
   let holdS = 0;
+  let asideRad = 0;
+  let sinceAsideS = Infinity;
 
   const from = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fovDeg: 40 };
   let blendS = 0;
@@ -100,26 +109,45 @@ export function createWalkEyes(view: THREE.PerspectiveCamera, grid: WalkGrid): W
     pitchRad = Math.min(up, Math.max(down, pitchRad));
   };
 
+  /** The point past the shoulder that the follow camera looks at, and the way back from it to the camera. */
+  let aimXM = 0;
+  let aimZM = 0;
+  const back = new THREE.Vector3();
+  /** Sets both for a view along `yawRad`, and says how far back the camera can stand: `wantedM`, or up to what is in its way. */
+  const roomM = (at: Readonly<PointXZ>, yawRad: number, wantedM: number): number => {
+    const rightX = Math.cos(yawRad);
+    const rightZ = Math.sin(yawRad);
+    // Past the shoulder, unless a wall is there.
+    const asideM = shoulderM * grid.clearSight(at.xM, LOOK_AT_M, at.zM, at.xM + rightX * (shoulderM + 0.1), LOOK_AT_M, at.zM + rightZ * (shoulderM + 0.1));
+    aimXM = at.xM + rightX * asideM;
+    aimZM = at.zM + rightZ * asideM;
+    const level = Math.cos(pitchRad);
+    back.set(-rightZ * level, -Math.sin(pitchRad), rightX * level);
+    const sightM = wantedM + OFF_WALL_M;
+    return Math.max(CLOSEST_M, sightM * grid.clearSight(aimXM, LOOK_AT_M, aimZM, aimXM + back.x * sightM, LOOK_AT_M + back.y * sightM, aimZM + back.z * sightM) - OFF_WALL_M);
+  };
+  /** Which side to look from while they inspect a machine: behind them if there is room. */
+  const findAside = ({ at, headingRad }: WalkSubject): void => {
+    sinceAsideS = 0;
+    if (roomM(at, headingRad + asideRad, INSPECT_M) >= ROOM_BEHIND_M) return;
+    let mostM = 0;
+    for (const rad of ASIDE_RAD) {
+      const freeM = roomM(at, headingRad + rad, INSPECT_M);
+      if (freeM < mostM + 0.2) continue;
+      mostM = freeM;
+      asideRad = rad;
+      if (freeM >= ROOM_BEHIND_M) return;
+    }
+  };
+
   const follow = (dtS: number, { at, inspecting }: WalkSubject): void => {
     if (!followed || Math.hypot(at.xM - followed.xM, at.zM - followed.zM) > 3) followed = { xM: at.xM, zM: at.zM };
     followed.xM += (at.xM - followed.xM) * ease(LAG_PER_S, dtS);
     followed.zM += (at.zM - followed.zM) * ease(LAG_PER_S, dtS);
     shoulderM += ((inspecting ? INSPECT_SHOULDER_M : SHOULDER_M) - shoulderM) * ease(5, dtS);
-    const rightX = Math.cos(viewRad);
-    const rightZ = Math.sin(viewRad);
-    // Past the shoulder, unless a wall is there.
-    const asideM = shoulderM * grid.clearSight(followed.xM, LOOK_AT_M, followed.zM, followed.xM + rightX * (shoulderM + 0.1), LOOK_AT_M, followed.zM + rightZ * (shoulderM + 0.1));
-    const atXM = followed.xM + rightX * asideM;
-    const atZM = followed.zM + rightZ * asideM;
-    const level = Math.cos(pitchRad);
-    const backX = -Math.sin(viewRad) * level;
-    const backY = -Math.sin(pitchRad);
-    const backZ = Math.cos(viewRad) * level;
-    const wantedM = inspecting ? Math.min(distanceM, INSPECT_M) : distanceM;
-    const sightM = wantedM + OFF_WALL_M;
-    const freeM = Math.max(CLOSEST_M, sightM * grid.clearSight(atXM, LOOK_AT_M, atZM, atXM + backX * sightM, LOOK_AT_M + backY * sightM, atZM + backZ * sightM) - OFF_WALL_M);
+    const freeM = roomM(followed, viewRad, inspecting ? Math.min(distanceM, INSPECT_M) : distanceM);
     outM = freeM < outM ? freeM : outM + (freeM - outM) * ease(EASE_OUT_PER_S, dtS);
-    position.set(atXM + backX * outM, LOOK_AT_M + backY * outM, atZM + backZ * outM);
+    position.set(aimXM + back.x * outM, LOOK_AT_M + back.y * outM, aimZM + back.z * outM);
   };
 
   const fovFor = (kind: WalkCamera): number => {
@@ -170,7 +198,12 @@ export function createWalkEyes(view: THREE.PerspectiveCamera, grid: WalkGrid): W
     },
     update(dtS, subject, still) {
       holdS = Math.max(0, holdS - dtS);
-      if (holdS === 0 && subject.swingPerS > 0) viewRad = wrapRad(viewRad + wrapRad(subject.headingRad - viewRad) * ease(subject.swingPerS, dtS));
+      sinceAsideS += dtS;
+      if (camera !== 'follow' || !subject.inspecting) {
+        asideRad = 0;
+        sinceAsideS = Infinity;
+      } else if (sinceAsideS >= LOOK_ASIDE_EVERY_S) findAside(subject);
+      if (holdS === 0 && subject.swingPerS > 0) viewRad = wrapRad(viewRad + wrapRad(subject.headingRad + asideRad - viewRad) * ease(subject.swingPerS, dtS));
 
       if (camera === 'follow') follow(dtS, subject);
       else {

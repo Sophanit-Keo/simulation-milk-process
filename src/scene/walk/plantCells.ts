@@ -144,7 +144,10 @@ function markRows(grid: WalkGrid, tip: THREE.Vector3, p: THREE.Vector3, q: THREE
 
 function markInstances(grid: WalkGrid, mesh: THREE.InstancedMesh, owner: number): void {
   const bounds = boundsOf(mesh);
+  // The curtains of the rapid doors (yogurt/dispatchBoxes.ts) are up by the time anybody gets to them.
+  const opens = mesh.userData.opensForWalkers as ReadonlySet<number> | undefined;
   for (let i = 0; i < mesh.count; i++) {
+    if (opens?.has(i)) continue;
     mesh.getMatrixAt(i, _matrix);
     _matrix.premultiply(mesh.matrixWorld);
     markPosed(grid, 'moving', bounds, instanceHalfWidth(mesh, i), _matrix, owner);

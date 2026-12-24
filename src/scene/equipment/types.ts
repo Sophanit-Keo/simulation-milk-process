@@ -86,6 +86,12 @@ export interface Equipment {
    * quarantine blocks, take their real size while someone stands beside them.
    */
   atEyeLevel?(on: boolean): void;
+  /**
+   * Optional: opens the machine's doors for someone on foot at one of `points`, as the cold chain's rapid doors do for a
+   * stacker. The QA walk calls it every frame with where the inspector and the viewer's camera are (the same array each
+   * time), and once with none when it ends.
+   */
+  openFor?(points: readonly { readonly xM: number; readonly zM: number }[]): void;
   /** Disposes the module's own geometries and materials (never the shared ones). */
   dispose(): void;
 }

@@ -295,6 +295,40 @@ describe('the rapid doors (phase 29)', () => {
     expect(upS - startS).toBeGreaterThan(DOOR.openS - 0.11);
     expect(upS - startS).toBeLessThan(DOOR.openS + 0.06);
   });
+
+  it('open for someone on foot as well, over the head of one who runs through, and also while the clock stands (phase 33)', () => {
+    const { xM, zM, heightM } = DOOR_AT.cold;
+    const still = snap(5, [pallet(1, 'coldRoom')]);
+    for (const running of [true, false]) {
+      const stackers = createStackers();
+      stackers.advance(still, 0.1);
+      const walker = { xM, zM: zM + 5 };
+      stackers.openFor([walker]);
+      let wentUp = false;
+      const passed = new Set<DoorId>(['cold']);
+      for (let i = 1; walker.zM > zM - 5; i++) {
+        // The same snapshot again and again is a paused clock.
+        stackers.advance(running ? snap(5 + i / 60, [pallet(1, 'coldRoom')]) : still, 1 / 60);
+        const awayM = Math.abs(walker.zM - zM);
+        if (awayM > DOOR.onFootM + 0.1 && !wentUp) expect(stackers.doors.cold).toBe(0);
+        if (awayM < 0.3) {
+          wentUp = true;
+          expect(heightM * stackers.doors.cold).toBeGreaterThan(1.85);
+        }
+        for (const id of DOOR_IDS) {
+          if (Math.hypot(walker.xM - DOOR_AT[id].xM, walker.zM - DOOR_AT[id].zM) <= DOOR.onFootM) passed.add(id);
+          if (!passed.has(id)) expect(stackers.doors[id], id).toBe(0);
+        }
+        walker.zM -= 3.8 / 60;
+      }
+      expect(wentUp).toBe(true);
+      expect(passed.size).toBeLessThan(DOOR_IDS.length);
+      // Behind them it rolls down by the sim's clock.
+      stackers.openFor([]);
+      for (let i = 1; i < 90; i++) stackers.advance(snap(20 + i / 60, [pallet(1, 'coldRoom')]), 1 / 60);
+      expect(stackers.doors.cold).toBe(0);
+    }
+  });
 });
 
 describe('the sim leads the stackers (phase 29)', () => {

@@ -108,7 +108,9 @@ export function footAt(phase: number, lengthM: number, run: number, out: FootAt)
   const t3 = t2 * t;
   out.aheadM = (2 * t3 - 3 * t2 + 1) * fromAheadM + (t3 - 2 * t2 + t) * pull + (3 * t2 - 2 * t3) * toAheadM + (t3 - t2) * pull;
   const liftM = lerp(0.045 * Math.min(1, lengthM / 1.2), 0.23, run);
-  out.ankleM = lerp(fromAnkleM, toAnkleM, smooth(0, 1, t)) + liftM * Math.sin(Math.PI * t ** lerp(0.8, 0.6, run));
+  // Highest early in the swing (running, a third of the way), and off the floor at a runner's 3 to 4 m/s, not in one frame.
+  const early = lerp(0.38, 1.17, run);
+  out.ankleM = lerp(fromAnkleM, toAnkleM, smooth(0, 1, t)) + liftM * Math.sin((Math.PI * t * (1 + early)) / (1 + early * t));
   out.slopeRad = lerp(-pushRad, heelRad, smooth(0.05, 0.88, t)) - lerp(0.05, 0.62, run) * Math.sin(Math.PI * Math.min(1, t * 1.35));
   out.toeRad = lerp(42 * DEG, 0, smooth(0, 0.3, t));
   return out;

@@ -44,7 +44,7 @@ export interface WalkDetail {
   sample: string | null;
   cameraM: number;
 }
-export type WalkDebug = Omit<WalkState, 'halls' | 'machines'> & WalkDetail & { machines: string[] };
+export type WalkDebug = Omit<WalkState, 'halls' | 'machines'> & WalkDetail & { machines: { id: string; xM: number; zM: number }[] };
 
 export type EquipmentState = Readonly<Record<string, number | string | boolean>>;
 
@@ -110,7 +110,7 @@ export function installDebugHook(sources: DebugSources): DebugHook {
       const walk = sources.walk();
       if (!walk) return null;
       const { halls: _halls, machines, ...state } = walk.state;
-      return { ...state, ...walk.detail, machines: machines.map(({ id }) => id) };
+      return { ...state, ...walk.detail, machines: machines.map(({ id, xM, zM }) => ({ id, xM, zM })) };
     },
     placeInspector: (xM, zM, headingRad = 0) => sources.placeInspector(xM, zM, headingRad),
   };

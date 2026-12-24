@@ -37,6 +37,10 @@ const SWING_INSPECT_PER_S = 2.2;
 const SWING_LED_PER_S = 1.1;
 /** A machine they already have on the card stays theirs a little beyond REACH_M, so a step back does not close it. */
 const KEEP_WITHIN_M = 2.7;
+/** Up against the machine on the card they step back from it, for a moment at most, till the raised hand has room. */
+const ARM_ROOM_M = 0.62;
+const STEP_BACK_MPS = 0.7;
+const STEP_BACK_S = 0.9;
 /** Which machine they mean: the nearest, less one that lies to their back (worth this many metres), more the goal's. */
 const BEHIND_COST_M = 1.1;
 const GOAL_WORTH_M = 0.8;
@@ -102,6 +106,7 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
   let arrivedAt: WalkMachine | null = null;
   /** The machine on the card, and what the hand holds. */
   let inspecting: { owner: number; sample: WalkSample | null } | null = null;
+  let stepBackS = 0;
   /** After an arrival they turn to the machine; the first key ends that. */
   let faceOwner: number | null = null;
 
@@ -112,6 +117,11 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
   let sinceHeroesS = 0;
   let sinceGuideS = 0;
 
+  /** Where the inspector is, and the viewer's camera behind them: the doors stay open while either is near (Equipment.openFor). */
+  const onFoot = [
+    { xM: 0, zM: 0 },
+    { xM: 0, zM: 0 },
+  ];
   const eyeM = new THREE.Vector3();
   const raycaster = new THREE.Raycaster();
   const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -FLOOR_Y_M);
@@ -197,12 +207,13 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
     nearZM = cellZM;
   };
 
+  /** The nearest cell of the machine they look at, and how far it is; Infinity for none. */
   let faceXM = 0;
   let faceZM = 0;
-  let faceFound = false;
-  const facePoint = (owner: number, _distanceM: number, cellXM: number, cellZM: number): void => {
+  let faceM = Infinity;
+  const facePoint = (owner: number, distanceM: number, cellXM: number, cellZM: number): void => {
     if (owner !== (inspecting?.owner ?? faceOwner)) return;
-    faceFound = true;
+    faceM = distanceM;
     faceXM = cellXM;
     faceZM = cellZM;
   };
@@ -213,10 +224,10 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
   const machineFaceRad = (): number | null => {
     const owner = inspecting?.owner ?? faceOwner;
     const machine = owner === null ? null : machines[owner];
+    faceM = Infinity;
     if (!machine) return null;
-    faceFound = false;
     grid.ownersNear(walker.at.xM, walker.at.zM, KEEP_WITHIN_M, facePoint);
-    if (!faceFound) return null;
+    if (faceM === Infinity) return null;
     const cellRad = headingOf(faceXM - walker.at.xM, faceZM - walker.at.zM);
     const labelRad = headingOf(machine.xM - walker.at.xM, machine.zM - walker.at.zM);
     return wrapRad(cellRad + wrapRad(labelRad - cellRad) / 2);
@@ -326,7 +337,10 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
       state.auto = false;
       state.machineId = null;
       state.goalId = null;
-      for (const item of equipment) item.atEyeLevel?.(false);
+      for (const item of equipment) {
+        item.atEyeLevel?.(false);
+        item.openFor?.([]);
+      }
       for (const object of [shell.object, inspector.object, guides.object]) object.removeFromParent();
     },
     handle(event) {
@@ -336,6 +350,7 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
       else if (event.type === 'inspect') {
         const owner = event.machine === null ? 0 : ownerOfId(event.machine);
         inspecting = machines[owner] ? { owner, sample: event.sample } : null;
+        stepBackS = inspecting ? STEP_BACK_S : 0;
         faceOwner = null;
         if (inspecting) stop();
       }
@@ -360,8 +375,9 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
       const first = eyes.camera === 'first';
       const pushFrac = Math.min(1, Math.hypot(input.rightFrac, input.forwardFrac));
       const led = pushFrac > STICK_DEAD;
-      const wantedMps = led ? pushFrac * (input.run ? RUN_MPS : WALK_MPS) : 0;
-      const wantedRad = eyes.viewRad + Math.atan2(input.rightFrac, input.forwardFrac);
+      const pushRad = Math.atan2(input.rightFrac, input.forwardFrac);
+      let wantedMps = led ? pushFrac * (input.run ? RUN_MPS : WALK_MPS) : 0;
+      let wantedRad = eyes.viewRad + pushRad;
       if (led) {
         if (going) stop();
         faceOwner = null;
@@ -369,7 +385,13 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
       }
       const ownWay = going !== null;
       const faceRad = machineFaceRad() ?? (first || input.turnFrac !== 0 ? eyes.viewRad : null);
-      const ended = walker.update(dtS, Math.sin(wantedRad) * wantedMps, -Math.cos(wantedRad) * wantedMps, faceRad, first && !ownWay);
+      stepBackS -= dtS;
+      const stepsBack = !led && inspecting !== null && stepBackS > 0 && faceM < ARM_ROOM_M;
+      if (stepsBack) {
+        wantedMps = STEP_BACK_MPS;
+        wantedRad = headingOf(walker.at.xM - faceXM, walker.at.zM - faceZM);
+      }
+      const ended = walker.update(dtS, Math.sin(wantedRad) * wantedMps, -Math.cos(wantedRad) * wantedMps, faceRad, stepsBack || (first && !ownWay));
       if (ended && going) {
         const { to, owner, triesLeft } = going;
         const another = ended === 'stuck' && triesLeft > 1 ? routeTo(to) : null;
@@ -400,7 +422,7 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
 
       // The inspector: the feet by how far they went, the head to what they look at.
       const goesMps = walker.speedMps;
-      const backward = first && led && Math.cos(wantedRad - walker.headingRad) < -0.2;
+      const backward = stepsBack || (first && led && Math.cos(wantedRad - walker.headingRad) < -0.2);
       let lookYawRad = wrapRad(eyes.viewRad - walker.headingRad);
       if (!first) {
         if (near && goesMps < 0.3) lookYawRad = wrapRad(headingOf(nearXM - walker.at.xM, nearZM - walker.at.zM) - walker.headingRad);
@@ -417,14 +439,19 @@ export function createWalkMode({ scene, camera, equipment, fixtures, bus, link }
         sample: inspecting?.sample ?? null,
       });
 
-      // The view swings round behind them, unless they walk toward it: then it would never come to rest.
-      const besideRad = wrapRad(walker.headingRad - eyes.viewRad);
+      // The view swings round behind them, unless they are to walk toward it: then it would never come to rest.
       let swingPerS = 0;
-      if (inspecting || faceOwner !== null) swingPerS = SWING_INSPECT_PER_S;
-      else if (ownWay) swingPerS = SWING_AUTO_PER_S;
-      else if (led && !first && Math.abs(besideRad) < 2) swingPerS = SWING_LED_PER_S * Math.abs(Math.sin(besideRad));
+      if (led) {
+        if (!first && Math.abs(pushRad) < 2) swingPerS = SWING_LED_PER_S * Math.abs(Math.sin(walker.headingRad - eyes.viewRad));
+      } else if (ownWay) swingPerS = SWING_AUTO_PER_S;
+      else if (inspecting || faceOwner !== null) swingPerS = SWING_INSPECT_PER_S;
       eyes.update(dtS, { at: walker.at, headingRad: walker.headingRad, eyeM: inspector.eyeM(eyeM), swingPerS, inspecting: inspecting !== null }, reducedMotion.matches);
       inspector.object.visible = !eyes.tooClose;
+      onFoot[0].xM = walker.at.xM;
+      onFoot[0].zM = walker.at.zM;
+      onFoot[1].xM = camera.position.x;
+      onFoot[1].zM = camera.position.z;
+      for (const item of equipment) item.openFor?.(onFoot);
 
       guides.showRoute(walker.at, guide && near?.id !== goal?.machine.id ? guide : null, guideNext);
       guides.update(dtS, walker.at, reducedMotion.matches);
