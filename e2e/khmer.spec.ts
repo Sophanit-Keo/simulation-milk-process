@@ -213,9 +213,17 @@ test('the button turns the screen to Khmer and back, and the plant stands as it 
   await afterHudUpdates(page);
   expect(await textsIn(page, '#app'), 'every English text is back').toEqual(english);
 
+  // A banner that was put away stays away.
+  const banner = page.getByTestId('scenario-banner');
+  await expect(banner).toBeVisible();
+  await banner.getByRole('button', { name: 'Hide the scenario banner' }).click();
+  await expect(banner).toBeHidden();
+
   // The choice holds for the next visit, on both pages.
   await toggle(page).click();
   await expect(html(page)).toHaveAttribute('lang', 'km');
+  await afterHudUpdates(page);
+  await expect(banner).toBeHidden();
   expect(await page.evaluate((key) => localStorage.getItem(key), LANG_KEY)).toBe('km');
   await page.reload();
   await waitForClock(page);

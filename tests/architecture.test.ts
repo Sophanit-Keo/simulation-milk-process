@@ -80,8 +80,9 @@ describe('architecture: src/sim and src/contracts stay headless', () => {
     expect(three).toEqual([]);
   });
 
-  it.each(files.map((file) => [file.path, file] as const))('%s does not import src/scene or src/ui', (_path, file) => {
-    const viewOrUi = moduleSpecifiers(file.text).filter((spec) => /(^|\/)(scene|ui)(\/|$)/.test(spec));
+  // Nor src/i18n: the model writes English, and the screen translates it (phase 34, D42).
+  it.each(files.map((file) => [file.path, file] as const))('%s does not import src/scene, src/ui or src/i18n', (_path, file) => {
+    const viewOrUi = moduleSpecifiers(file.text).filter((spec) => /(^|\/)(scene|ui|i18n)(\/|$)/.test(spec));
     expect(viewOrUi).toEqual([]);
   });
 

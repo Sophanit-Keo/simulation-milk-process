@@ -29,10 +29,20 @@ export function runTimes(run: Pick<ScenarioRunSnapshot, 'startedS' | 'endedS'>):
   return t`Started ${formatSimTime(run.startedS)} · ${run.endedS === null ? tr('acting now') : t`stopped acting ${formatSimTime(run.endedS)}`}`;
 }
 
+/** What decides whether the banner shows. */
+export interface BannerMemory {
+  /** The run the viewer hid. */
+  hiddenRun: number | null;
+  /** The run seen over last, and when (real time). */
+  over: { run: number; atMs: number } | null;
+}
+
 export interface ScenarioLog {
   update(snapshot: Snapshot): void;
   /** Opens the dialog with every scenario's log. */
   open(): void;
+  /** For the log that takes over from this one in the other language (phase 34). */
+  banner(): BannerMemory;
   dispose(): void;
 }
 
@@ -60,7 +70,7 @@ function reportLink(): HTMLAnchorElement {
   return link;
 }
 
-export function createScenarioLog(view: HTMLElement, signal: AbortSignal): ScenarioLog {
+export function createScenarioLog(view: HTMLElement, signal: AbortSignal, from: BannerMemory = { hiddenRun: null, over: null }): ScenarioLog {
   const banner = el('section', 'overlay overlay-scenario');
   banner.dataset.testid = 'scenario-banner';
   banner.setAttribute('aria-live', 'polite');
@@ -102,10 +112,8 @@ export function createScenarioLog(view: HTMLElement, signal: AbortSignal): Scena
   dialog.append(body, foot);
   document.body.append(dialog);
 
-  let hiddenRun: number | null = null;
+  let { hiddenRun, over } = from;
   let shownRun: number | null = null;
-  /** The run seen over last, and when (real time). */
-  let over: { run: number; atMs: number } | null = null;
   /** What the dialog last drew; null until it first draws, so an empty log draws its "none yet" line too. */
   let runsKey: string | null = null;
   let lastSnapshot: Snapshot | null = null;
@@ -178,6 +186,7 @@ export function createScenarioLog(view: HTMLElement, signal: AbortSignal): Scena
       if (dialog.open) renderRuns(snapshot.scenarios.runs);
     },
     open: openDialog,
+    banner: () => ({ hiddenRun, over }),
     dispose() {
       if (dialog.open) dialog.close();
       dialog.remove();

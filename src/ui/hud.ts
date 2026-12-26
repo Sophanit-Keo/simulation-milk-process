@@ -23,7 +23,7 @@ import { createKpiStrip } from './kpiStrip';
 import { createMachineNotes, notesFor } from './machineNotes';
 import { createPipeLegend } from './pipeLegend';
 import { createProductPicker } from './productPicker';
-import { createScenarioLog } from './scenarioLog';
+import { createScenarioLog, type BannerMemory } from './scenarioLog';
 import { createScenarioMenu } from './scenarioMenu';
 import { createScmBatchList } from './scmBatchList';
 import { createSetpointSlider, SETPOINT_SLIDERS } from './setpointSlider';
@@ -62,6 +62,8 @@ export interface HudState {
   batch: number | null;
   setpoints: Partial<Record<SetpointKey, number>>;
   history: TrendHistory;
+  /** Which scenario's banner is put away. */
+  banner: BannerMemory;
   /** The QA round so far. What was written down stays in the language it was written in. */
   round?: Round | undefined;
 }
@@ -175,7 +177,7 @@ export function createHud(
   };
 
   const bar = createTopBar(barRoot, send, signal);
-  const scenarioLog = createScenarioLog(viewRoot, signal);
+  const scenarioLog = createScenarioLog(viewRoot, signal, options.from?.banner);
   const scenarioMenu = createScenarioMenu({
     dispatch: send,
     onStarted: (stage) => bus.emit({ type: 'selectStage', stage }),
@@ -337,7 +339,7 @@ export function createHud(
     frame: () => viewTools.frame(),
     dispatch: send,
     sentSetpoints: () => ({ ...sentSetpoints }),
-    state: () => ({ stage: panel.stage, batch: selectedBatch, setpoints: { ...sentSetpoints }, history, round: viewTools.round }),
+    state: () => ({ stage: panel.stage, batch: selectedBatch, setpoints: { ...sentSetpoints }, history, banner: scenarioLog.banner(), round: viewTools.round }),
     dispose() {
       listeners.abort();
       stopListening();
