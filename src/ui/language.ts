@@ -45,6 +45,11 @@ function keepLang(lang: Lang): void {
   history.replaceState(history.state, '', url);
 }
 
+/** The address of the app's other page. If this page's address names a language, as a shared link does, that one's does too. */
+export function pageLink(path: string): string {
+  return new URLSearchParams(location.search).has('lang') ? `${path}?lang=${currentLang()}` : path;
+}
+
 /** Each language by its own name, and what its button does, in both: a viewer who reads only one must find it. */
 const BUTTONS: Readonly<Record<Lang, { name: string; title: string }>> = {
   en: { name: 'English', title: 'Show in English · បង្ហាញជាភាសាអង់គ្លេស' },

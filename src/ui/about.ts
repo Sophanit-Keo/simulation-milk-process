@@ -4,7 +4,7 @@
 import aboutEnglish from '../data/about.md?raw';
 import { aboutText, tr } from '../i18n';
 import { el } from './dom';
-import { createLangToggle } from './language';
+import { createLangToggle, pageLink } from './language';
 import { parseMarkdown, type Block, type TextRun } from './markdown';
 import { createThemeToggle } from './theme';
 
@@ -62,7 +62,7 @@ export function createAbout(bar: HTMLElement, signal: AbortSignal): About {
   open.setAttribute('aria-haspopup', 'dialog');
   // The Factory board (factory.html, phase 9): the real factory's UHT plants and lines, live from Let Report.
   const factory = el('a', 'link about-open', tr('Factory'));
-  factory.href = 'factory.html';
+  factory.href = pageLink('factory.html');
   factory.dataset.testid = 'factory-link';
   factory.title = tr("Factory board: the real factory's UHT plants and lines, live from Let Report");
   // The Light / Dark switch (phase 11, D21), after the two links.

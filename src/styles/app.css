@@ -851,6 +851,12 @@ a.link {
 .overlay-loading[hidden] {
   display: none;
 }
+/* Without JavaScript: the note in both languages, beside each other or in two lines. */
+noscript .overlay-loading {
+  width: max-content;
+  max-width: 90%;
+  border-radius: 14px;
+}
 .loading-dot {
   width: 8px;
   height: 8px;
@@ -1766,7 +1772,7 @@ kbd {
   .kpi[data-kpi='sterility'] {
     grid-column: span 2;
   }
-  /* The title and its links on one row of a phone 390 px wide; on a narrower one the last link goes under them. */
+  /* The title and its links on one row of a phone 390 px wide; on a narrower one see below. */
   .brand-title {
     flex-wrap: wrap;
     gap: 0 5px;
@@ -1783,6 +1789,15 @@ kbd {
   }
   .btn-pause {
     min-width: 58px;
+  }
+}
+/* Too narrow for one row: the links stand together under the title, in line with it. Khmer needs this sooner (khmer.css). */
+@media (max-width: 389px) {
+  .brand h1 {
+    flex-basis: 100%;
+  }
+  .brand h1 + .link {
+    margin-left: -4px;
   }
 }
 

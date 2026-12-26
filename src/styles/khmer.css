@@ -126,6 +126,15 @@
     grid-template-columns: 236px minmax(0, 1fr);
   }
 }
+/* A phone up to 419 px wide: the title's row has no room for all four links, so they stand together under it. */
+@media (max-width: 419px) {
+  :root:lang(km) .brand h1 {
+    flex-basis: 100%;
+  }
+  :root:lang(km) .brand h1 + .link {
+    margin-left: -4px;
+  }
+}
 /* A phone: the banner's summary wraps rather than end in "…". */
 @media (max-width: 720px) {
   :root:lang(km) .sc-summary {

@@ -233,6 +233,22 @@ test('the button turns the screen to Khmer and back, and the plant stands as it 
   await expect(page.getByTestId('factory-signin').getByRole('heading')).toHaveText('ចូលគណនី');
 });
 
+test('a link in Khmer leads on in Khmer: from the plant to the Factory board and back', async ({ page }) => {
+  await without3d(page);
+  await page.goto('/?lang=km');
+  await waitForClock(page);
+  await page.getByTestId('factory-link').click();
+  await expect(page.getByTestId('factory-signin').getByRole('heading')).toHaveText('ចូលគណនី');
+  await page.getByTestId('plant-link').click();
+  await waitForClock(page);
+  await expect(page.getByTestId('factory-link')).toHaveText('រោងចក្រ');
+  expect(await page.evaluate((key) => localStorage.getItem(key), LANG_KEY), 'the link says so, not a choice made here').toBeNull();
+  await toggle(page).click();
+  await expect(html(page)).toHaveAttribute('lang', 'en');
+  await page.getByTestId('factory-link').click();
+  await expect(page.getByTestId('factory-signin').getByRole('heading'), 'and in English after the button').toHaveText('Sign in');
+});
+
 test('no English is left in Khmer: every stage, batch, dialog, tour and scenario', async ({ page }) => {
   await without3d(page);
   await page.goto('/?lang=km');
@@ -270,11 +286,11 @@ for (const [width, height] of [[1440, 900], [1280, 720], [1024, 768], [390, 844]
   });
 
 for (const lang of ['en', 'km'])
-  test(`the scenario menu (${lang}) opens on the screen where the bar takes two rows and its button stands at the left`, async ({ page }) => {
+  test(`the top bar (${lang}) at any width: the scenario menu opens on the screen, and the title's four buttons keep together`, async ({ page }) => {
     await without3d(page);
     await page.goto(`/?lang=${lang}`);
     await waitForClock(page);
-    for (const width of [1440, 1200, 1101, 900, 390]) {
+    for (const width of [1440, 1200, 1101, 900, 430, 412, 390, 375, 360]) {
       await page.setViewportSize({ width, height: 800 });
       await press(page, 'scenario-menu');
       const menu = await page.locator('#scenario-menu-list').boundingBox();
@@ -284,6 +300,9 @@ for (const lang of ['en', 'km'])
       expect(menu.x + menu.width, `${width} px: its right side`).toBeLessThanOrEqual(width);
       expect(menu.x < button.x + button.width && button.x < menu.x + menu.width && menu.y > button.y, `${width} px: under its button`).toBe(true);
       await press(page, 'scenario-menu');
+      const buttons = await Promise.all(['about', 'factory-link', 'theme-toggle', 'lang-toggle'].map((id) => page.getByTestId(id).boundingBox()));
+      const tops = buttons.map((box) => box?.y ?? NaN);
+      expect(Math.max(...tops) - Math.min(...tops), `${width} px: the four buttons are in one row`).toBeLessThan(8);
     }
   });
 

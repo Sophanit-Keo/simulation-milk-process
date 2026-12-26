@@ -15,7 +15,7 @@ import type { Status } from '../contracts';
 import { msg, t, tr } from '../i18n';
 import { createLamp, el, setAttr, setLamp, setText } from '../ui/dom';
 import { formatDuration, formatNumber, withUnit } from '../ui/format';
-import { createLangToggle } from '../ui/language';
+import { createLangToggle, pageLink } from '../ui/language';
 import { createThemeToggle } from '../ui/theme';
 import { POLL_MS, type FactorySelection, type FactoryView, type FactoryViewMode, type LineView, type LiveState, type UhtView } from './types';
 
@@ -501,7 +501,7 @@ export function createBoard(root: HTMLElement, options: BoardOptions): Board {
   // Focus lands here after signing in, so it is not left on the hidden form.
   title.tabIndex = -1;
   const back = el('a', 'link fb-back', tr('3D plant'));
-  back.href = './';
+  back.href = pageLink('./');
   back.dataset.testid = 'plant-link';
   back.title = tr('Back to the 3D simulation of the UHT milk plant');
   titleRow.append(title, back);

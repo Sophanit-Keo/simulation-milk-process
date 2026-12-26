@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { parseMarkdown, type Block, type TextRun } from '../../src/ui/markdown';
 import { stubTheme } from '../scene/browserStubs';
-import { englishIn, entriesOf, flaws, hasKhmer, numbersIn, samePlaces, SCREEN_FILES } from './khmer';
+import { englishIn, entriesOf, flaws, hasKhmer, numbersIn, samePlaces, SCREEN_FILES, SIM_FILE } from './khmer';
 import { allTexts, hasWords } from './sourceTexts';
 
 stubTheme();
@@ -17,6 +17,7 @@ afterAll(() => vi.unstubAllGlobals());
 const files = SCREEN_FILES.map((file) => ({ file, entries: entriesOf(file) }));
 const entries = files.flatMap(({ file, entries: all }) => all.map(([english, khmer]) => ({ file, english, khmer })));
 const khmerOf = new Map(entries.map(({ english, khmer }) => [english, khmer]));
+const readText = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
 describe('the Khmer texts', () => {
   it('reads every place that the English stands in', () => {
@@ -74,15 +75,35 @@ describe('the Khmer texts', () => {
 describe('a name in quotes', () => {
   it('is the one on screen, letter for letter', () => {
     const onScreen = new Set(khmerOf.values());
-    const about = readFileSync(new URL('../../src/i18n/km/about.md', import.meta.url), 'utf8');
-    const quoted = [...entries.map(({ khmer }) => khmer), about].flatMap((text) => [...text.matchAll(/«([^»]+)»/g)].map(([, name]) => name ?? ''));
+    const quoted = [...entries.map(({ khmer }) => khmer), readText('src/i18n/km/about.md')].flatMap((text) => [...text.matchAll(/«([^»]+)»/g)].map(([, name]) => name ?? ''));
     expect(quoted.length).toBeGreaterThan(10);
     expect(quoted.filter((name) => !onScreen.has(name))).toEqual([]);
   });
 });
 
+describe('the glossary', () => {
+  it('lists the words that the app uses', () => {
+    const said = [...entries.map(({ khmer }) => khmer), ...entriesOf(SIM_FILE).map(([, khmer]) => khmer), readText('src/i18n/km/about.md')].join('\n');
+    const words = [...readText('plan/khmer-glossary.md').matchAll(/^\|[^|]+\|([^|]+)\|$/gm)].flatMap(([, cell]) => (cell ?? '').split(',').map((word) => word.trim()).filter(hasKhmer));
+    expect(words.length).toBeGreaterThan(200);
+    expect(words.filter((word) => !said.includes(word))).toEqual([]);
+  });
+});
+
+describe('before the scripts run, and without them', () => {
+  it.each(['index.html', 'factory.html'])('%s says in both languages that it loads, and that it needs JavaScript', (page) => {
+    const html = readText(page);
+    for (const note of [/<p [^>]*loading"[^>]*>(.*?)<\/p>/, /<noscript>(.*?)<\/noscript>/]) {
+      const said = note.exec(html)?.[1] ?? '';
+      const [whole = '', , khmer = ''] = /<(span|p)[^>]* lang="km"[^>]*>([^<]*)<\/\1>/.exec(said) ?? [];
+      expect(khmer).toSatisfy(hasKhmer);
+      expect(said.replace(whole, '').replace(/<[^>]*>/g, '')).toMatch(/^[A-Z][A-Za-z ]+[.…]\s?$/);
+    }
+  });
+});
+
 describe('the About page in Khmer', () => {
-  const read = (path: string): Block[] => parseMarkdown(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'));
+  const read = (path: string): Block[] => parseMarkdown(readText(path));
   const english = read('src/data/about.md');
   const khmer = read('src/i18n/km/about.md');
   const partsOf = (block: Block): TextRun[][] => (block.type === 'list' ? block.items : [block.runs]);
