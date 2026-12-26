@@ -36,6 +36,7 @@
     .flow-does,
     .flow-name,
     .flow-reading,
+    .fs-empty,
     .hint,
     .how,
     .log-text,
@@ -51,6 +52,7 @@
     .sc-entry,
     .sc-last,
     .tour-line,
+    .tour-step,
     .trend-key,
     .val dt,
     .val-state dd,
@@ -65,7 +67,6 @@
     .walk-sum,
     .walk-tip,
     .walk-value,
-    .webgl-missing,
     .yogurt-batch-head
   ) {
   line-height: 1.6;

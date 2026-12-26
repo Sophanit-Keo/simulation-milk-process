@@ -362,7 +362,7 @@ export const createFactoryScene: CreateFactoryScene = (host, options) => {
           name = uht.name;
           value = uht.overCapacity ? `${uht.stateText} · ${t`over by ${formatNumber(uht.drawLph - uht.capacityLph)} L/h`}` : uht.stateText;
           status = uht.lamp;
-          words = `${name}: ${value}`;
+          words = t`${name}: ${value}`;
         }
         setAttr(label.button, 'data-testid', `scene-uht-${name}`);
       } else {
@@ -372,7 +372,7 @@ export const createFactoryScene: CreateFactoryScene = (host, options) => {
           value = line.statusText;
           trouble = troublesText(line);
           status = line.lamp;
-          words = `${name}, ${fillerText(line)}: ${value}${trouble ? `, ${trouble}` : ''}`;
+          words = t`${`${name}, ${fillerText(line)}`}: ${trouble ? `${value}, ${trouble}` : value}`;
         }
         setAttr(label.button, 'data-testid', `scene-line-${name}`);
       }

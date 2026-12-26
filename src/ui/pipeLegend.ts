@@ -66,7 +66,8 @@ export function createPipeLegend(view: HTMLElement): PipeLegend {
     },
     dispose() {
       group.remove();
-      if (legend) setAttr(legend, 'aria-label', tr(MILK_LEGEND_LABEL));
+      // As index.html has it, in English: that is what pageText.ts reads and translates when the language changes.
+      if (legend) setAttr(legend, 'aria-label', MILK_LEGEND_LABEL);
     },
   };
 }

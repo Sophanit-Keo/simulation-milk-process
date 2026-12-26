@@ -78,6 +78,7 @@
   "Back to the whole factory floor (Esc)": "ត្រឡប់ទៅជាន់រោងចក្រទាំងមូល (Esc)",
   "Let Report lists no UHT plants or UHT lines yet.": "Let Report មិនទាន់មានប្រព័ន្ធ UHT ឬខ្សែ UHT ទេ។",
   "over by {0} L/h": "លើស {0} L/h",
+  "{0}: {1}": "{0}៖ {1}",
   "The 3D view needs WebGL 2, which this browser does not support or has turned off. The board beside it still shows the factory.": "ទិដ្ឋភាព 3D ត្រូវការ WebGL 2 ដែលកម្មវិធីរុករកនេះមិនគាំទ្រ ឬបានបិទ។ ផ្ទាំងនៅក្បែរវានៅតែបង្ហាញរោងចក្រ។",
   "Factory board · UHT milk plant": "ផ្ទាំងរោងចក្រ · រោងចក្រទឹកដោះគោ UHT",
   "Loading the factory board…": "កំពុងបើកផ្ទាំងរោងចក្រ…"

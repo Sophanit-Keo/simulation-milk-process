@@ -526,7 +526,7 @@ function createNoWebGlWorld(host: HTMLElement): World {
   };
   say();
   watchLang(say, shown.signal);
-  message.style.cssText = 'margin:0;padding:24px;max-width:48ch;line-height:1.4'; // readable before any app CSS
+  message.style.cssText = 'margin:0;padding:24px;max-width:48ch;line-height:1.6'; // readable before any app CSS, Khmer too
   host.append(message);
   return {
     update() {},
