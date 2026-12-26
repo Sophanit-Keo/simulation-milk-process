@@ -122,7 +122,7 @@ Tour, at the top of the stage list, flies the camera through the ten stages in o
 
 ## In English and Khmer
 
-The button beside Light and Dark switches the whole app between English and Khmer. The plant runs on as it was, and the browser remembers the choice. The English is the original. The Khmer was written for this project, and nobody who works with milk in Khmer has checked it yet: the [glossary](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/plan/khmer-glossary.md) lists the words it uses and says how to correct one ([D42](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/plan/DECISIONS.md#d42-khmer-beside-the-english)).
+The button beside Light and Dark switches the whole app between English and Khmer. The plant runs on as it was, and the browser remembers the choice. The English is the original, and technical words stay in English in the Khmer too: the names of the machines and their parts, the steps of the process, and the words of the laboratory and the control room. The Khmer was written for this project, and nobody who works with milk in Khmer has checked it yet: the [glossary](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/plan/khmer-glossary.md) lists the words it uses and says how to correct one ([D42](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/plan/DECISIONS.md#d42-khmer-beside-the-english)).
 
 ## Accepted simplifications
 

@@ -8,7 +8,7 @@ import { placesOf } from '../../src/i18n/template';
 import { createSim } from '../../src/sim';
 import { SCENARIO_MENU } from '../../src/ui/scenarioMenu';
 import { copyConfig } from '../helpers/plantConfig';
-import { englishIn, entriesOf, flaws, numbersIn, SIM_FILE } from './khmer';
+import { englishIn, entriesOf, flaws, numbersIn, SIM_FILE, technicalLost, touches } from './khmer';
 import { MADE_TEXTS, modelTexts } from './simTexts';
 
 const entries = entriesOf(SIM_FILE);
@@ -47,6 +47,10 @@ describe('the Khmer of the model\'s messages', () => {
     expect(entries.filter(([english, khmer]) => placesOf(khmer).some((place) => !placesOf(english).includes(place)))).toEqual([]);
     expect(entries.filter(([english, khmer]) => numbersIn(english).join(' ') !== numbersIn(khmer).join(' '))).toEqual([]);
     expect(entries.map(([english, khmer]) => ({ khmer, flaws: flaws(english, khmer), english: englishIn(khmer) })).filter((each) => each.flaws.length + each.english.length > 0)).toEqual([]);
+  });
+
+  it('keeps the technical words in English, and says each one that its English names', () => {
+    expect(entries.map(([english, khmer]) => ({ english, khmer, lost: technicalLost(english, khmer) })).filter(({ lost }) => lost.length > 0)).toEqual([]);
   });
 
   it('is found for each message with values of its own in it, whatever other message looks like it', () => {
@@ -89,7 +93,8 @@ describe('the model runs in Khmer', () => {
     const translate = createSimTranslator(simTexts, (text) => missing.push(text));
     const shown = [...texts].map((text) => ({ text, khmer: translate(text) }));
     expect(missing).toEqual([]);
-    expect(shown.filter(({ khmer }) => englishIn(khmer).length > 0)).toEqual([]);
+    expect(shown.filter(({ khmer }) => englishIn(khmer).length > 0 || touches(khmer))).toEqual([]);
+    expect(shown.map(({ text, khmer }) => ({ text, khmer, lost: technicalLost(text, khmer) })).filter(({ lost }) => lost.length > 0)).toEqual([]);
     const numbers = (text: string): string => (text.match(/\d+(?:[.,:]\d+)*/g) ?? []).sort().join(' ');
     expect(shown.filter(({ text, khmer }) => numbers(text) !== numbers(khmer))).toEqual([]);
   }

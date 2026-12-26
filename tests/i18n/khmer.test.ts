@@ -1,14 +1,15 @@
 // The Khmer of the app (phase 34, D42): every English text on screen has it, none is left over from a text that is gone,
-// its values and numbers are the English's, and it is Khmer. simMessages.test.ts holds the model's messages to the same.
+// its values and numbers are the English's, and it is Khmer but for the technical words, which stay in English.
+// simMessages.test.ts holds the model's messages to the same.
 //
 // A test here fails after an English text has changed: put the new English on the left in its file under src/i18n/km, and
-// its Khmer on the right. plan/khmer-glossary.md has the words the Khmer uses.
+// its Khmer on the right. plan/khmer-glossary.md has the words the Khmer uses, and those that stay in English.
 import { readFileSync } from 'node:fs';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { parseMarkdown, type Block, type TextRun } from '../../src/ui/markdown';
 import { stubTheme } from '../scene/browserStubs';
-import { englishIn, entriesOf, flaws, hasKhmer, numbersIn, samePlaces, SCREEN_FILES, SIM_FILE } from './khmer';
-import { allTexts, hasWords } from './sourceTexts';
+import { englishIn, entriesOf, flaws, hasKhmer, KHMER_WORDS, numbersIn, samePlaces, SCREEN_FILES, SIM_FILE, technicalLost, TECHNICAL_WORDS } from './khmer';
+import { allTexts } from './sourceTexts';
 
 stubTheme();
 const shown = allTexts();
@@ -53,11 +54,12 @@ describe('the Khmer texts', () => {
     expect(all.filter(([english, khmer]) => numbersIn(english).join(' ') !== numbersIn(khmer).join(' '))).toEqual([]);
   });
 
-  it.each(files)('$file: every text with words in it is Khmer, with no English left in it', ({ entries: all }) => {
-    // A unit reads the same in both: "L/h", "mm".
-    const same = all.filter(([english, khmer]) => english !== khmer);
-    expect(same.filter(([, khmer]) => hasWords(khmer.replace(/\{\d+\}/g, '')) && !hasKhmer(khmer))).toEqual([]);
+  it.each(files)('$file: is in Khmer, with no English in it but the technical words', ({ entries: all }) => {
     expect(all.map(([, khmer]) => ({ khmer, english: englishIn(khmer) })).filter(({ english }) => english.length > 0)).toEqual([]);
+  });
+
+  it.each(files)('$file: says each technical word that its English names', ({ entries: all }) => {
+    expect(all.map(([english, khmer]) => ({ english, khmer, lost: technicalLost(english, khmer) })).filter(({ lost }) => lost.length > 0)).toEqual([]);
   });
 
   it.each(files)('$file: is written cleanly', ({ entries: all }) => {
@@ -82,11 +84,23 @@ describe('a name in quotes', () => {
 });
 
 describe('the glossary', () => {
-  it('lists the words that the app uses', () => {
-    const said = [...entries.map(({ khmer }) => khmer), ...entriesOf(SIM_FILE).map(([, khmer]) => khmer), readText('src/i18n/km/about.md')].join('\n');
-    const words = [...readText('plan/khmer-glossary.md').matchAll(/^\|[^|]+\|([^|]+)\|$/gm)].flatMap(([, cell]) => (cell ?? '').split(',').map((word) => word.trim()).filter(hasKhmer));
-    expect(words.length).toBeGreaterThan(200);
-    expect(words.filter((word) => !said.includes(word))).toEqual([]);
+  const said = [...entries.map(({ khmer }) => khmer), ...entriesOf(SIM_FILE).map(([, khmer]) => khmer), readText('src/i18n/km/about.md')].join('\n');
+
+  it('lists the words that the app uses in Khmer', () => {
+    expect(KHMER_WORDS.length).toBeGreaterThan(100);
+    expect(KHMER_WORDS.filter((word) => !said.includes(word))).toEqual([]);
+  });
+
+  it('lists the technical words that the app leaves in English, each once', () => {
+    expect(TECHNICAL_WORDS.length).toBeGreaterThan(150);
+    expect(TECHNICAL_WORDS.filter((word, i) => TECHNICAL_WORDS.indexOf(word) !== i)).toEqual([]);
+    // As it is written in the list, with its capital: "Holding tube", not "holding tube".
+    expect(TECHNICAL_WORDS.filter((word) => !new RegExp(`(?<![A-Za-z-])${word}(?![A-Za-z-])`).test(said))).toEqual([]);
+  });
+
+  it('has no word in both lists', () => {
+    expect(TECHNICAL_WORDS.filter(hasKhmer)).toEqual([]);
+    expect(KHMER_WORDS.filter((word) => !hasKhmer(word))).toEqual([]);
   });
 });
 
@@ -125,9 +139,22 @@ describe('the About page in Khmer', () => {
     expect(pairs.filter(({ en, km }) => numbersIn(plain(en)).join(' ') !== numbersIn(plain(km)).join(' ')).map(({ en, km }) => [plain(en), plain(km)])).toEqual([]);
   });
 
-  it('is in Khmer throughout: only the names of sources, makers and laws are not', () => {
+  it('is in Khmer throughout: only the technical words and the names of sources, makers and laws are not', () => {
     // A heading or paragraph is Khmer; a source in a list may be only its English name.
     for (const [i, block] of khmer.entries()) if (block.type !== 'list') expect(hasKhmer(plain(block.runs)), plain(partsOf(english[i])[0])).toBe(true);
     expect(pairs.map(({ km }) => flaws('', plain(km))).filter((each) => each.length > 0)).toEqual([]);
+  });
+
+  it('keeps the technical words in English, and says each one that its English names', () => {
+    // Without the links, which are the sources' own English names in both.
+    const words = (runs: readonly TextRun[]): string => plain(runs.filter(({ href }) => !href));
+    const lost = pairs.map(({ en, km }) => ({ english: words(en), khmer: words(km), lost: technicalLost(words(en), words(km)) }));
+    expect(lost.filter((each) => each.lost.length > 0)).toEqual([]);
+    // Two books, a paper's number, and a unit that only this page has.
+    const names = /Dairy Processing Handbook|CRC Handbook|BAT 21|psig/g;
+    const sources = khmer.findIndex((block) => block.type === 'heading' && plain(block.runs) === 'ប្រភពឯកសារ');
+    expect(sources).toBeGreaterThan(50);
+    const told = khmer.slice(0, sources).flatMap(partsOf).map((runs) => ({ khmer: words(runs), english: englishIn(words(runs).replace(names, ' ')) }));
+    expect(told.filter((each) => each.english.length > 0)).toEqual([]);
   });
 });

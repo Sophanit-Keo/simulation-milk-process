@@ -22,7 +22,7 @@ import { CHECKS } from '../../src/ui/walk/checks';
 import { factsOf, WALK_MACHINES } from '../../src/ui/walk/machines';
 import { copyConfig } from '../helpers/plantConfig';
 import { stubTheme } from '../scene/browserStubs';
-import { englishIn, inKhmer, showEnglish, showKhmer } from './khmer';
+import { englishIn, inKhmer, showEnglish, showKhmer, touches } from './khmer';
 
 stubTheme();
 const stages = parseStages(stagesJson);
@@ -72,7 +72,7 @@ describe('the live texts in Khmer', () => {
   const sim = createSim(copyConfig());
   sim.dispatch({ type: 'setSpeed', speed: 10_000 });
   const opened = sim.snapshot().timeS;
-  /** Each text with English left in it, once, by the part it stands in. */
+  /** The first text of each part with English left in it, or with an English word that touches a Khmer one. */
   const english = new Map<string, string>();
   const parts = new Set<string>();
   let seen = 0;
@@ -81,8 +81,7 @@ describe('the live texts in Khmer', () => {
     for (const [part, text] of readouts(snapshot)) {
       seen += 1;
       parts.add(part.split(' ')[0] ?? part);
-      const left = englishIn(text);
-      if (left.length > 0 && !english.has(part)) english.set(part, text);
+      if ((englishIn(text).length > 0 || touches(text)) && !english.has(part)) english.set(part, text);
     }
   }
 
