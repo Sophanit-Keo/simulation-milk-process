@@ -18,7 +18,7 @@
   "Fault scenarios": "ស្ថានភាពបញ្ហា",
   "UHT line": "ខ្សែ UHT",
   "Reset scenarios": "កែស្ថានភាពទាំងអស់",
-  "Put every running fault right; what it caused runs its course.": "ជួសជុលបញ្ហាទាំងអស់ដែលកំពុងមាន រីឯផលវិបាកវានៅបន្តរហូតចប់។",
+  "Put every running fault right; what it caused runs its course.": "ជួសជុលបញ្ហាទាំងអស់ដែលកំពុងមាន រីឯផលវិបាករបស់វានៅបន្តរហូតចប់។",
   "Scenario log": "កំណត់ហេតុស្ថានភាព",
   "What each scenario did, step by step, and why.": "អ្វីដែលស្ថានភាពនីមួយៗបានធ្វើ មួយជំហានម្ដងៗ និងមូលហេតុ។",
   "Not now: {0}": "ឥឡូវមិនបាន៖ {0}",
