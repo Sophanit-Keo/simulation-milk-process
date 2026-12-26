@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import type { Snapshot, StageId, Status } from '../contracts';
+import { tr, watchLang } from '../i18n';
 import type { Equipment } from './equipment';
 
 /** Closer than this a label shows its name and value; further away only its lamp (the preview's compact badges). */
@@ -35,6 +36,7 @@ interface Label {
   item: Equipment;
   object: CSS2DObject;
   element: HTMLElement;
+  name: HTMLElement;
   value: HTMLElement;
   /** The ring round the lamp, for a machine with a labelRing. */
   ring: HTMLElement | null;
@@ -58,7 +60,7 @@ export function createEquipmentLabels(equipment: readonly Equipment[], labelRoot
     lamp.className = 'equipment-lamp';
     const name = document.createElement('span');
     name.className = 'equipment-name';
-    name.textContent = item.label;
+    name.textContent = tr(item.label);
     const value = document.createElement('span');
     value.className = 'equipment-value';
     let ring: HTMLElement | null = null;
@@ -82,6 +84,7 @@ export function createEquipmentLabels(equipment: readonly Equipment[], labelRoot
       item,
       object,
       element,
+      name,
       value,
       ring,
       shownRing: null,
@@ -93,6 +96,12 @@ export function createEquipmentLabels(equipment: readonly Equipment[], labelRoot
       meant: false,
     };
   });
+
+  // In the other language (phase 34) each has its name at once, and its value with the next refresh.
+  const labelled = new AbortController();
+  watchLang(() => {
+    for (const { item, name } of labels) name.textContent = tr(item.label);
+  }, labelled.signal);
 
   // A machine whose labelText throws is reported once and keeps its last text; the rest carry on.
   const failed = new Set<string>();
@@ -166,6 +175,7 @@ export function createEquipmentLabels(equipment: readonly Equipment[], labelRoot
       }
     },
     dispose() {
+      labelled.abort();
       for (const label of labels) label.object.removeFromParent(); // CSS2DObject removes its element on 'removed'
     },
   };

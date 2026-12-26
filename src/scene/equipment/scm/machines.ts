@@ -1,6 +1,7 @@
 // The condensed milk line's machines (phase 32): what each is called, what its label says, and its static parts, drawn
 // into the hall's one mesh (hall.ts) in world metres. What moves in and on them is processMotion.ts's, canLine.ts's and
 // storeMotion.ts's.
+import { t, tr } from '../../../i18n';
 import type { ScmSnapshot, ScmStageId, Snapshot } from '../../../contracts';
 import plantJson from '../../../data/plant.json';
 import type { PointM } from '../../layout';
@@ -154,7 +155,7 @@ const separator: HallMachine = {
     m.part('cylLo', 'paint', [xM + 0.36, 0.5, zM + 0.1], [0.2, 0.62, 0.2], ALONG_X);
     panel(m, xM + 0.42, 1.2, zM - 0.45, 0.5, 0.55, 0.16);
   },
-  labelText: ({ milk }) => labelValue(milk.fatPct, 2, '% fat'),
+  labelText: ({ milk }) => t`${labelValue(milk.fatPct, 2, '%')} fat`,
 };
 
 const milkTank: HallMachine = {
@@ -305,7 +306,7 @@ const densityMeter: HallMachine = {
     m.part('cylLo', 'steel', [xM, yM, zM], [0.13, 0.34, 0.13], ALONG_Z);
     m.box('paint', [xM, yM + 0.24, zM], [0.26, 0.24, 0.22]);
   },
-  labelText: ({ evaporator: e }) => (e.sugarRatioPct > 0 ? labelValue(e.sugarRatioPct, 1, '% sugar in water') : ''),
+  labelText: ({ evaporator: e }) => (e.sugarRatioPct > 0 ? t`${labelValue(e.sugarRatioPct, 1, '%')} sugar in water` : ''),
 };
 
 /* stage 19 */
@@ -386,7 +387,7 @@ const canConveyors: HallMachine = {
     const wormToM = at.FILLER.xM - at.FILLER.starDxM;
     m.tube('steelDark', [at.WORM_FROM_X_M - 0.05, at.BELT_Y_M + 0.045, at.LINE_Z_M + 0.085], [wormToM - 0.1, at.BELT_Y_M + 0.045, at.LINE_Z_M + 0.085], 0.018);
   },
-  labelText: ({ canning }) => labelValue(canning.cansMade, 0, 'cans made'),
+  labelText: ({ canning }) => t`${labelValue(canning.cansMade, 0, '')} cans made`,
 };
 
 const depalletizer: HallMachine = {
@@ -409,7 +410,7 @@ const depalletizer: HallMachine = {
     m.box('wood', [at.CAN_STACK.xM, 0.07, zM], [at.CAN_STACK.lengthM, 0.14, at.CAN_STACK.widthM]);
     for (const yM of [0.6, 1.15]) m.tube('safety', [xM - lengthM / 2 + 0.06, yM, zM + depthM / 2 - 0.06], [xM + lengthM / 2 - 0.06, yM, zM + depthM / 2 - 0.06], 0.025);
   },
-  labelText: (scm) => labelValue(scm.canning.supply.cansPct, 0, '% cans'),
+  labelText: (scm) => t`${labelValue(scm.canning.supply.cansPct, 0, '%')} cans`,
 };
 
 const canSterilizer: HallMachine = {
@@ -429,7 +430,7 @@ const canSterilizer: HallMachine = {
     m.tube('paint', [xM - lengthM / 2 + 0.2, heightM + 0.06, zM - 0.25], [xM + lengthM / 2 - 0.2, heightM + 0.06, zM - 0.25], 0.06);
     for (const dx of [-0.9, 0, 0.9]) m.box('steelDark', [xM + dx, 1.25, zM + depthM / 2 + 0.01], [0.7, 0.62, 0.03]);
   },
-  labelText: ({ canning }) => (canning.state === 'running' ? 'steam on' : ''),
+  labelText: ({ canning }) => (canning.state === 'running' ? tr('steam on') : ''),
 };
 
 /** A star wheel's plate and hub, over the belt's height; its fingers go round with the cans (canLine.ts). */
@@ -594,7 +595,10 @@ const seamBench: HallMachine = {
     // The cans cut open for the last teardown.
     for (let i = 0; i < at.SEAMER.heads; i++) m.part('cylLo', 'steel', [xM + 0.02 + i * 0.13, topM + 0.03, zM + 0.22], [at.CAN_M.radiusM, 0.06, at.CAN_M.radiusM]);
   },
-  labelText: (scm) => labelValue(leastOverlapPct(scm), 0, '% overlap'),
+  labelText(scm) {
+    const overlap = labelValue(leastOverlapPct(scm), 0, '%');
+    return overlap && t`${overlap} overlap`;
+  },
 };
 
 /** The lids' magazines, side by side, and the chute that slides them to the seamer. */
@@ -612,7 +616,7 @@ const lidSupply: HallMachine = {
     for (const dx of LID_STACKS.dxM) for (const dz of [-0.06, 0.06]) m.part('cyl8', 'steelDark', [xM + dx + dz, LID_STACKS.fromM + LID_STACKS.heightM / 2, zM - 0.055], [0.008, LID_STACKS.heightM, 0.008]);
     m.box('steelDark', [LID_CHUTE.from[0], 1.1, LID_CHUTE.from[2] + 0.06], [0.06, 0.8, 0.06]);
   },
-  labelText: (scm) => labelValue(scm.canning.supply.lidsPct, 0, '% lids'),
+  labelText: (scm) => t`${labelValue(scm.canning.supply.lidsPct, 0, '%')} lids`,
 };
 
 /* stage 22 */
@@ -650,7 +654,7 @@ const palletizer: HallMachine = {
     rollers(m, xM + 0.12, zM, lengthM - 0.26, 1.1, 'x');
     m.box('dark', [xM + 0.6, 1.4, zM + depthM / 2 + 0.02], [0.4, 0.5, 0.08]);
   },
-  labelText: ({ store }) => labelValue(store.openTrays, 0, `of ${plantJson.scm.store.traysPerPallet} trays`),
+  labelText: ({ store }) => t`${labelValue(store.openTrays, 0, '')} of ${plantJson.scm.store.traysPerPallet} trays`,
 };
 
 const palletConveyor: HallMachine = {
@@ -666,7 +670,7 @@ const palletConveyor: HallMachine = {
     const outEastM = at.DOCK.wallXM - 0.08;
     rollers(m, (outWestM + outEastM) / 2, at.STATION_Z_M, outEastM - outWestM, 1.1, 'x');
   },
-  labelText: ({ store }) => labelValue(store.palletsMade, 0, 'pallets made'),
+  labelText: ({ store }) => t`${labelValue(store.palletsMade, 0, '')} pallets made`,
 };
 
 const rack: HallMachine = {
@@ -718,7 +722,7 @@ const releaseBench: HallMachine = {
   },
   labelText(scm, snapshot) {
     const hours = nextReleaseH(scm, snapshot.timeS);
-    return hours === undefined ? '' : `next in ${labelValue(hours, 0, 'h')}`;
+    return hours === undefined ? '' : t`next in ${labelValue(hours, 0, 'h')}`;
   },
 };
 

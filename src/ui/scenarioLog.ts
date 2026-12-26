@@ -4,6 +4,7 @@
 // with the reason behind it: the scenario's own steps and the plant's reactions to it. The banner and each
 // scenario in the dialog link to Let Report, which opens its new-report form filled in for that fault (D18).
 import { isYogurtScenario, type LogEntry, type ScenarioRunSnapshot, type Snapshot } from '../contracts';
+import { t, tr, trSim } from '../i18n';
 import { createLamp, el, onPress, setAttr, setLamp, setText } from './dom';
 import { LOG_KIND_TEXT, LOG_LAMP } from './eventLog';
 import { formatSimTime } from './format';
@@ -25,7 +26,7 @@ export function bannerRun(runs: readonly ScenarioRunSnapshot[], hiddenRun: numbe
 
 /** "Started day 8 · 06:00 · over day 8 · 07:53", or "· running" while it still acts on the plant. */
 export function runTimes(run: Pick<ScenarioRunSnapshot, 'startedS' | 'endedS'>): string {
-  return `Started ${formatSimTime(run.startedS)} · ${run.endedS === null ? 'acting now' : `stopped acting ${formatSimTime(run.endedS)}`}`;
+  return t`Started ${formatSimTime(run.startedS)} · ${run.endedS === null ? tr('acting now') : t`stopped acting ${formatSimTime(run.endedS)}`}`;
 }
 
 export interface ScenarioLog {
@@ -41,20 +42,20 @@ function entryItem(entry: LogEntry): HTMLLIElement {
   const lamp = el('span', 'lamp');
   lamp.dataset.status = LOG_LAMP[entry.kind];
   lamp.setAttribute('role', 'img');
-  lamp.setAttribute('aria-label', LOG_KIND_TEXT[entry.kind]);
+  lamp.setAttribute('aria-label', tr(LOG_KIND_TEXT[entry.kind]));
   const time = el('time', '', formatSimTime(entry.timeS));
   time.dateTime = `PT${Math.floor(Math.max(0, entry.timeS))}S`;
-  li.append(lamp, ' ', time, ' ', el('span', 'sc-what', entry.message));
-  if (entry.why) li.append(' ', el('span', 'sc-why', entry.why));
+  li.append(lamp, ' ', time, ' ', el('span', 'sc-what', trSim(entry.message)));
+  if (entry.why) li.append(' ', el('span', 'sc-why', trSim(entry.why)));
   return li;
 }
 
 /** "Report in Let Report": a link that opens Let Report in a new tab, its href set by whoever shows it. */
 function reportLink(): HTMLAnchorElement {
-  const link = el('a', 'link sc-report', 'Report in Let Report');
+  const link = el('a', 'link sc-report', tr('Report in Let Report'));
   link.target = '_blank';
   link.rel = 'noopener';
-  link.title = 'Open Let Report in a new tab, with this fault filled in as a trouble report';
+  link.title = tr('Open Let Report in a new tab, with this fault filled in as a trouble report');
   link.dataset.testid = 'scenario-report';
   return link;
 }
@@ -63,19 +64,19 @@ export function createScenarioLog(view: HTMLElement, signal: AbortSignal): Scena
   const banner = el('section', 'overlay overlay-scenario');
   banner.dataset.testid = 'scenario-banner';
   banner.setAttribute('aria-live', 'polite');
-  banner.setAttribute('aria-label', 'Fault scenario');
+  banner.setAttribute('aria-label', tr('Fault scenario'));
   banner.hidden = true;
   const lamp = createLamp('warn');
   const name = el('strong', 'sc-name');
   const summary = el('span', 'sc-summary');
   const hide = el('button', 'sc-hide', '×');
   hide.type = 'button';
-  hide.title = 'Hide until the next scenario';
-  hide.setAttribute('aria-label', 'Hide the scenario banner');
+  hide.title = tr('Hide until the next scenario');
+  hide.setAttribute('aria-label', tr('Hide the scenario banner'));
   const head = el('div', 'sc-head');
   head.append(lamp, name, summary, hide);
   const last = el('p', 'sc-last');
-  const openLog = el('button', 'link sc-open', 'What happened and why');
+  const openLog = el('button', 'link sc-open', tr('What happened and why'));
   openLog.type = 'button';
   openLog.dataset.testid = 'scenario-log-open';
   const report = reportLink();
@@ -89,11 +90,11 @@ export function createScenarioLog(view: HTMLElement, signal: AbortSignal): Scena
   dialog.dataset.testid = 'scenario-log';
   dialog.setAttribute('aria-labelledby', 'scenario-log-title');
   const body = el('div', 'about-body');
-  const title = el('h2', '', 'What happened and why');
+  const title = el('h2', '', tr('What happened and why'));
   title.id = 'scenario-log-title';
   const runsBox = el('div', 'sc-runs');
   body.append(title, runsBox);
-  const close = el('button', 'btn', 'Close');
+  const close = el('button', 'btn', tr('Close'));
   close.type = 'button';
   close.dataset.testid = 'scenario-log-close';
   const foot = el('div', 'about-foot');
@@ -114,16 +115,16 @@ export function createScenarioLog(view: HTMLElement, signal: AbortSignal): Scena
     if (key === runsKey) return;
     runsKey = key;
     if (runs.length === 0) {
-      runsBox.replaceChildren(el('p', 'sc-none', 'No scenario has run yet. Pick one from the Scenarios menu in the top bar.'));
+      runsBox.replaceChildren(el('p', 'sc-none', tr('No scenario has run yet. Pick one from the Scenarios menu in the top bar.')));
       return;
     }
     runsBox.replaceChildren(
       ...runs.map((run) => {
         const section = el('section', 'sc-run');
         section.dataset.run = String(run.run);
-        const heading = el('h3', '', scenarioName(run.id, run.variant));
+        const heading = el('h3', '', tr(scenarioName(run.id, run.variant)));
         // The yogurt line's runs say so (phase 20); the UHT line's read as they did.
-        const meta = el('p', 'sc-meta', `${isYogurtScenario(run.id) ? 'Yogurt line · ' : ''}${runTimes(run)} · ${run.summary}`);
+        const meta = el('p', 'sc-meta', `${isYogurtScenario(run.id) ? `${tr('Yogurt line')} · ` : ''}${runTimes(run)} · ${trSim(run.summary)}`);
         const href = letReportHref(run);
         if (href) {
           const link = reportLink();
@@ -165,10 +166,10 @@ export function createScenarioLog(view: HTMLElement, signal: AbortSignal): Scena
       banner.hidden = run === null;
       if (run) {
         shownRun = run.run;
-        setText(name, scenarioName(run.id, run.variant));
-        setText(summary, run.summary);
+        setText(name, tr(scenarioName(run.id, run.variant)));
+        setText(summary, trSim(run.summary));
         const latest = run.log.at(-1);
-        setText(last, latest ? `${formatSimTime(latest.timeS)} · ${latest.message}` : '');
+        setText(last, latest ? `${formatSimTime(latest.timeS)} · ${trSim(latest.message)}` : '');
         setLamp(lamp, latest ? LOG_LAMP[latest.kind] : 'warn');
         const href = letReportHref(run);
         setAttr(report, 'href', href);

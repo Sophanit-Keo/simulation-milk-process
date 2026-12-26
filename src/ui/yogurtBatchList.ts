@@ -2,6 +2,7 @@
 // oldest first, where its pallets stand and when the first is released. It reads the snapshot's pallets; a batch whose
 // pallets have all left by reefer drops off the list.
 import type { ColdChainSnapshot, Snapshot, YogurtPallet } from '../contracts';
+import { inSentence, msg, t, tr } from '../i18n';
 import { el, setText } from './dom';
 import { formatDuration, formatNumber } from './format';
 import type { PanelPart } from './stagePanel';
@@ -36,31 +37,31 @@ export function yogurtBatchRows(chain: ColdChainSnapshot | undefined): YogurtBat
 }
 
 const PLACE_WORDS: readonly [YogurtPallet['place'], string][] = [
-  ['staging', 'waiting'],
-  ['warmRoom', 'warm room'],
-  ['chiller', 'chiller'],
-  ['coldRoom', 'cold room'],
-  ['reefer', 'on a reefer'],
+  ['staging', msg('waiting')],
+  ['warmRoom', msg('warm room')],
+  ['chiller', msg('chiller')],
+  ['coldRoom', msg('cold room')],
+  ['reefer', msg('on a reefer')],
 ];
 
 /** Where a batch's pallets stand, in words: "12 cold room · 4 chiller". */
 export function batchPlacesText(row: YogurtBatchRow): string {
   return PLACE_WORDS.filter(([place]) => row.places[place] > 0)
-    .map(([place, words]) => `${formatNumber(row.places[place])} ${words}`)
+    .map(([place, words]) => `${formatNumber(row.places[place])} ${tr(words)}`)
     .join(' · ');
 }
 
 /** When it is released: "released, 8 pallets", "first out in 3 h 10 min", or "setting and chilling". */
 export function batchReleaseText(row: YogurtBatchRow, timeS: number): string {
-  if (row.released > 0) return `${formatNumber(row.released)} released`;
-  if (row.releaseS !== null) return `first out in ${formatDuration(Math.max(0, row.releaseS - timeS))}`;
-  return 'not yet in the cold room';
+  if (row.released > 0) return t`${formatNumber(row.released)} released`;
+  if (row.releaseS !== null) return t`first out in ${formatDuration(Math.max(0, row.releaseS - timeS))}`;
+  return tr('not yet in the cold room');
 }
 
 export function createYogurtBatchList(host: HTMLElement): PanelPart {
   const box = el('section', 'batches yogurt-batches');
   box.dataset.testid = 'yogurt-batch-list';
-  const title = el('h3', 'eyebrow', 'Yogurt batches in the cold chain');
+  const title = el('h3', 'eyebrow', tr('Yogurt batches in the cold chain'));
   title.id = 'yogurt-batch-list-title';
   const list = el('ul', 'batch-rows');
   list.setAttribute('aria-labelledby', title.id);
@@ -72,14 +73,14 @@ export function createYogurtBatchList(host: HTMLElement): PanelPart {
       const rows = yogurtBatchRows(coldChainOf(snapshot));
       const lines = rows.map((row) => ({
         code: row.code,
-        head: `${row.code} · ${productName(row.product).toLowerCase()} · ${formatNumber(row.cups)} cups`,
+        head: t`${row.code} · ${inSentence(productName(row.product))} · ${formatNumber(row.cups)} cups`,
         detail: `${batchPlacesText(row)} · ${batchReleaseText(row, snapshot.timeS)}`,
       }));
       const key = JSON.stringify(lines);
       if (key === shown) return;
       shown = key;
       if (lines.length === 0) {
-        list.replaceChildren(el('li', 'batch-hint', 'No yogurt pallets in the cold chain'));
+        list.replaceChildren(el('li', 'batch-hint', tr('No yogurt pallets in the cold chain')));
         return;
       }
       list.replaceChildren(

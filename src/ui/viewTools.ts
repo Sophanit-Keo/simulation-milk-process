@@ -2,8 +2,10 @@
 // view". The walk's screen comes in a chunk of its own the first time it is asked for, so a viewer who only watches the
 // plant never loads it.
 import type { Command, Snapshot, StageId, StageInfo, ViewBus, WalkLink } from '../contracts';
+import { msg, tr } from '../i18n';
 import { el, onPress, setAttr, setText } from './dom';
 import { createFullView } from './fullView';
+import type { Round } from './walk/round';
 import type { WalkHud } from './walk/walkHud';
 
 export interface ViewToolsOptions {
@@ -18,10 +20,14 @@ export interface ViewToolsOptions {
   dispatch(command: Command): void;
   /** The stage on the panel, by whose machine the walk begins, or null. */
   stage(): StageId | null;
+  /** The QA round so far, from the HUD that this one takes over from. */
+  round?: Round | undefined;
   signal: AbortSignal;
 }
 
 export interface ViewTools {
+  /** The QA round so far, once there has been a walk. */
+  readonly round: Round | undefined;
   /** F. */
   toggleFull(): void;
   /** Escape: calls off a walk that is still loading. True if there was one. */
@@ -34,12 +40,12 @@ export interface ViewTools {
 }
 
 /** Some browsers keep a file that failed to load as failed until the page is loaded anew. */
-const FAILED = 'The walk could not load. Check the connection and try again, or reload the page.';
+const FAILED = msg('The walk could not load. Check the connection and try again, or reload the page.');
 
-export function createViewTools({ app, view, viewport, bus, walk, stages, dispatch, stage, signal }: ViewToolsOptions): ViewTools {
+export function createViewTools({ app, view, viewport, bus, walk, stages, dispatch, stage, round, signal }: ViewToolsOptions): ViewTools {
   const root = el('div', 'view-tools');
   root.setAttribute('role', 'group');
-  root.setAttribute('aria-label', '3D view');
+  root.setAttribute('aria-label', tr('3D view'));
   const button = (label: string, testId: string, title: string): HTMLButtonElement => {
     const node = el('button', 'btn view-tool', label);
     node.type = 'button';
@@ -47,8 +53,8 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
     node.title = title;
     return node;
   };
-  const walkButton = button('Walk the plant', 'walk', 'Walk through the plant as its quality inspector, and check it');
-  const fullButton = button('Full view', 'full-view', 'The 3D view over the whole window (F)');
+  const walkButton = button(tr('Walk the plant'), 'walk', tr('Walk through the plant as its quality inspector, and check it'));
+  const fullButton = button(tr('Full view'), 'full-view', tr('The 3D view over the whole window (F)'));
   fullButton.setAttribute('aria-keyshortcuts', 'F');
   const note = el('p', 'view-note');
   note.setAttribute('role', 'status');
@@ -61,7 +67,7 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
   wait.dataset.testid = 'view-wait';
   const dot = el('span', 'loading-dot');
   dot.setAttribute('aria-hidden', 'true');
-  wait.append(dot, 'Getting the inspector ready…');
+  wait.append(dot, tr('Getting the inspector ready…'));
   wait.hidden = true;
   view.append(root, wait);
 
@@ -82,8 +88,8 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
   const full = createFullView({
     app,
     onChange: () => {
-      setText(fullButton, full.on ? 'Leave full view' : 'Full view');
-      setAttr(fullButton, 'title', full.on ? 'Back to the rail, the log and the KPIs (F or Esc)' : 'The 3D view over the whole window (F)');
+      setText(fullButton, full.on ? tr('Leave full view') : tr('Full view'));
+      setAttr(fullButton, 'title', full.on ? tr('Back to the rail, the log and the KPIs (F or Esc)') : tr('The 3D view over the whole window (F)'));
     },
     staysInWindow: walking,
     signal,
@@ -93,7 +99,7 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
     setPhase(null);
     if (!wasFull) full.leave();
     note.hidden = !failed;
-    if (failed) setText(note, FAILED);
+    if (failed) setText(note, tr(FAILED));
     if (byKeyboard) walkButton.focus();
   };
   const start = (): void => {
@@ -119,6 +125,7 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
           stages,
           fullView: full,
           dispatch,
+          round,
           onPhase: (phase) => {
             if (phase === 'on' || phase === 'coming') setPhase(phase);
             else over(phase === 'failed');
@@ -144,6 +151,9 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
   onPress(fullButton, toggleFull, signal);
 
   return {
+    get round() {
+      return walkHud?.game.round ?? round;
+    },
     toggleFull,
     callOff() {
       if (!walking() || walkHud) return false; // once it has loaded it has an Escape of its own

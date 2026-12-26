@@ -12,8 +12,10 @@
 // (segments) so the stylesheet can set the numbers apart, e.g. the draw as a large readout. A segmented text
 // reads exactly as before (its spans joined), so the tests and screen readers get the same words.
 import type { Status } from '../contracts';
+import { msg, t, tr } from '../i18n';
 import { createLamp, el, setAttr, setLamp, setText } from '../ui/dom';
-import { formatDuration, formatNumber } from '../ui/format';
+import { formatDuration, formatNumber, withUnit } from '../ui/format';
+import { createLangToggle } from '../ui/language';
 import { createThemeToggle } from '../ui/theme';
 import { POLL_MS, type FactorySelection, type FactoryView, type FactoryViewMode, type LineView, type LiveState, type UhtView } from './types';
 
@@ -39,50 +41,49 @@ export interface LiveInfo {
   lastChangeMs: number | null;
 }
 
-const POLL_TEXT = `Updating every ${formatNumber(POLL_MS / 1000)} s`;
-
 /**
  * The live state: "Live · last change 14:02:11" while the socket is joined ("Live" before any change),
  * "Reconnecting…" while it reconnects ("Connecting…" the first time), and "Updating every 15 s" once it is
  * stopped or has been reconnecting for longer than a poll, when only the poll brings changes.
  */
 export function liveText(info: LiveInfo, nowMs: number): string {
-  if (info.state === 'live') return info.lastChangeMs === null ? 'Live' : `Live · last change ${clockTime(info.lastChangeMs)}`;
-  if (info.state === 'offline' || nowMs - info.sinceMs > POLL_MS) return POLL_TEXT;
-  return info.everLive ? 'Reconnecting…' : 'Connecting…';
+  if (info.state === 'live') return info.lastChangeMs === null ? tr('Live') : t`Live · last change ${clockTime(info.lastChangeMs)}`;
+  if (info.state === 'offline' || nowMs - info.sinceMs > POLL_MS) return t`Updating every ${formatNumber(POLL_MS / 1000)} s`;
+  return info.everLive ? tr('Reconnecting…') : tr('Connecting…');
 }
 
 const LIVE_LAMP: Readonly<Record<LiveState, Status>> = { live: 'ok', connecting: 'warn', offline: 'idle' };
 
 /** Let Report's severities, 0 to 3. */
-const SEVERITY = ['low', 'medium', 'high', 'critical'] as const;
+const SEVERITY = [msg('low'), msg('medium'), msg('high'), msg('critical')] as const;
 
 /** The filler and its speed: "A3/Speed · 24,000 packs/h · 100 ml", saying which part Let Report leaves out. */
 export function fillerText(line: Pick<LineView, 'filler' | 'packsPerH' | 'packMl'>): string {
-  if (!line.filler && line.packsPerH === null && line.packMl === null) return 'Filler not set in Let Report';
+  if (!line.filler && line.packsPerH === null && line.packMl === null) return tr('Filler not set in Let Report');
   return [
-    line.filler || 'filler not set',
-    line.packsPerH === null ? 'speed not set' : `${formatNumber(line.packsPerH)} packs/h`,
-    line.packMl === null ? 'pack size not set' : `${formatNumber(line.packMl)} ml`,
+    line.filler || tr('filler not set'),
+    line.packsPerH === null ? tr('speed not set') : withUnit(formatNumber(line.packsPerH), 'packs/h'),
+    line.packMl === null ? tr('pack size not set') : withUnit(formatNumber(line.packMl), 'ml'),
   ].join(' · ');
 }
 
 /** "Whole milk 1 L · lot L2410-03"; '' with neither. */
 export function productText(line: Pick<LineView, 'product' | 'lot'>): string {
-  return [line.product, line.lot ? `lot ${line.lot}` : ''].filter(Boolean).join(' · ');
+  return [line.product, line.lot ? t`lot ${line.lot}` : ''].filter(Boolean).join(' · ');
 }
 
 /** "Output 42 of 100", or "Output 42" with no target. */
 export function outputText(line: Pick<LineView, 'qty' | 'target'>): string {
-  return line.target > 0 ? `Output ${formatNumber(line.qty)} of ${formatNumber(line.target)}` : `Output ${formatNumber(line.qty)}`;
+  return line.target > 0 ? t`Output ${formatNumber(line.qty)} of ${formatNumber(line.target)}` : t`Output ${formatNumber(line.qty)}`;
 }
 
 /** "2 open troubles · high"; '' with none. The severity is in words, so the colour is never the only cue. */
 export function troublesText(line: Pick<LineView, 'openTroubles' | 'worstSev'>): string {
   if (line.openTroubles <= 0) return '';
-  const count = `${formatNumber(line.openTroubles)} open trouble${line.openTroubles === 1 ? '' : 's'}`;
+  const number = formatNumber(line.openTroubles);
+  const count = line.openTroubles === 1 ? t`${number} open trouble` : t`${number} open troubles`;
   const severity = line.worstSev === null ? undefined : SEVERITY[Math.min(3, Math.max(0, Math.round(line.worstSev)))];
-  return severity ? `${count} · ${severity}` : count;
+  return severity ? `${count} · ${tr(severity)}` : count;
 }
 
 /** "4 of 6 lines running · 7,910 of 16,000 L/h", over the lines and UHTs the board shows. */
@@ -91,9 +92,9 @@ export function summaryText(view: FactoryView): string {
   const running = lines.filter((line) => line.status === 'running').length;
   const drawLph = view.uhts.reduce((sum, uht) => sum + uht.drawLph, 0);
   const capacityLph = view.uhts.reduce((sum, uht) => sum + uht.capacityLph, 0);
-  const lineWord = lines.length === 1 ? 'line' : 'lines';
-  const draw = capacityLph > 0 ? ` · ${formatNumber(drawLph)} of ${formatNumber(capacityLph)} L/h` : '';
-  return `${formatNumber(running)} of ${formatNumber(lines.length)} ${lineWord} running${draw}`;
+  const lineWord = lines.length === 1 ? msg('line') : msg('lines');
+  const inUse = t`${formatNumber(running)} of ${formatNumber(lines.length)} ${tr(lineWord)} running`;
+  return capacityLph > 0 ? `${inUse} · ${t`${formatNumber(drawLph)} of ${formatNumber(capacityLph)} L/h`}` : inUse;
 }
 
 // ───── Segments: a text as spans, for the look (pure, so tests can call them) ─────
@@ -103,15 +104,21 @@ export type Segment = readonly [className: string, text: string];
 
 const SEP = ' · ';
 
-/** "5,550 of 8,000 L/h" → the draw, " of ", the capacity, " L/h"; "5,550 L/h" → the draw and " L/h". */
-function flowSegments(value: string): Segment[] {
-  const match = /^(.*?)(?:( of )(.*?))?( L\/h)?$/.exec(value);
-  if (!match) return [['fb-num', value]];
-  const [, draw, of, capacity, unit] = match;
-  const parts: Segment[] = [['fb-num', draw]];
-  if (of !== undefined && capacity !== undefined) parts.push(['fb-of', of], ['fb-num fb-num-of', capacity]);
-  if (unit !== undefined) parts.push(['fb-unit', unit]);
-  return parts.filter(([, text]) => text !== '');
+/** A number with its commas and points. */
+const NUMBER = /(\d[\d,.]*)/;
+
+/**
+ * A readout: "Output 42 of 100" → the word, the number, " of ", the number it is out of; "5,550 of 8,000 L/h" the same,
+ * with its unit after it. By where the numbers stand, so it holds in either language (phase 34).
+ */
+export function readoutSegments(text: string): Segment[] {
+  // split() with a group gives the words and the numbers in turn.
+  const [word = '', number = '', of = '', whole = '', ...rest] = text.split(NUMBER);
+  const parts: Segment[] =
+    whole === ''
+      ? [['fb-k', word], ['fb-num', number], ['fb-unit', of]]
+      : [['fb-k', word], ['fb-num', number], ['fb-of', of], ['fb-num fb-num-of', whole], ['fb-unit', rest.join('')]];
+  return parts.filter(([, part]) => part !== '');
 }
 
 /**
@@ -121,7 +128,7 @@ function flowSegments(value: string): Segment[] {
 export function stateSegments(stateText: string): Segment[] {
   const at = stateText.indexOf(SEP);
   if (at < 0) return [['fb-state-only', stateText]];
-  return [['fb-state-word', stateText.slice(0, at)], ['fb-sep', SEP], ...flowSegments(stateText.slice(at + SEP.length))];
+  return [['fb-state-word', stateText.slice(0, at)], ['fb-sep', SEP], ...readoutSegments(stateText.slice(at + SEP.length))];
 }
 
 /** "TBA/19 · 7,500 packs/h · 100 ml" → the filler as a chip, then its speed and pack size. */
@@ -132,21 +139,22 @@ export function fillerSegments(line: Pick<LineView, 'filler' | 'packsPerH' | 'pa
   return [['fb-spec', text]];
 }
 
-/** Numbers (with their commas and points) apart from the words around them: "4 of 6 lines" → "4", " of ", "6", " lines". */
-export function numberSegments(text: string, numClass = 'fb-num', wordClass = 'fb-word'): Segment[] {
+/** Numbers apart from the words around them: "4 of 6 lines" → "4", " of ", "6", " lines". */
+export function numberSegments(text: string, wordClass = 'fb-word', number = NUMBER): Segment[] {
   return text
-    .split(/(\d[\d,.]*)/)
+    .split(number)
     .filter((part) => part !== '')
-    .map((part): Segment => [/^\d/.test(part) ? numClass : wordClass, part]);
+    .map((part): Segment => [/^\d/.test(part) ? 'fb-num' : wordClass, part]);
 }
 
-/** "Output 42 of 100" → the word, then 42 / 100 as a readout. */
-export function outputSegments(text: string): Segment[] {
-  const match = /^(Output )(.*?)(?:( of )(.*))?$/.exec(text);
-  if (!match) return [['fb-num', text]];
-  const [, word, qty, of, target] = match;
-  const parts: Segment[] = [['fb-k', word], ['fb-num', qty]];
-  if (of !== undefined && target !== undefined) parts.push(['fb-of', of], ['fb-num fb-num-of', target]);
+/** A percentage, its sign as large as its number: "69 % load". */
+const PERCENTAGE = /(\d[\d,.]* %)/;
+
+/** "running for 2 h 05 min", with `value` "2 h 05 min" → the words, then the clock as a readout. */
+export function valueSegments(text: string, value: string): Segment[] {
+  const at = text.indexOf(value);
+  if (at < 0) return [['fb-k', text]];
+  const parts: Segment[] = [['fb-k', text.slice(0, at)], ['fb-num', value], ['fb-k', text.slice(at + value.length)]];
   return parts.filter(([, part]) => part !== '');
 }
 
@@ -205,7 +213,7 @@ function linesKey(lines: readonly LineView[]): string {
 
 /** "Show in 3D": shown only in the 3D view (factory.css), where it flies the floor's camera to its card or row. */
 function locateButton(testId: string, onLocate: () => void): HTMLButtonElement {
-  const node = button('Show in 3D', 'link fb-locate', testId);
+  const node = button(tr('Show in 3D'), 'link fb-locate', testId);
   node.addEventListener('click', onLocate);
   return node;
 }
@@ -269,19 +277,19 @@ function createLineRow(onLocate: Locate): LineRowView {
       setAttr(root, 'data-status', line.status);
       setLamp(lamp, line.lamp);
       setText(name, line.name);
-      setAttr(locate, 'aria-label', `Show ${line.name} in 3D`);
+      setAttr(locate, 'aria-label', t`Show ${line.name} in 3D`);
       setText(status, line.statusText);
       setSegments(filler, fillerSegments(line));
 
       const productLine = productText(line);
       const clock = line.lotRunS === null ? '' : formatDuration(line.lotRunS);
       setText(product, productLine);
-      setSegments(lotClock, clock === '' ? [] : [['fb-k', 'running for '], ['fb-num', clock]]);
+      setSegments(lotClock, clock === '' ? [] : valueSegments(t`running for ${clock}`, clock));
       show(product, productLine !== '');
       show(lotClock, clock !== '');
       show(lotRow, productLine !== '' || clock !== '');
 
-      setSegments(output, outputSegments(outputText(line)));
+      setSegments(output, readoutSegments(outputText(line)));
       show(outBar, line.target > 0);
       setWidth(outFill, widthOf(line.qty, line.target));
       const trouble = troublesText(line);
@@ -374,7 +382,7 @@ function createUhtCard(onLocate: Locate): UhtCardView {
   over.dataset.testid = 'over-capacity';
   over.hidden = true;
 
-  const linesLabel = el('p', 'fb-label fb-lines-label', 'Lines');
+  const linesLabel = el('p', 'fb-label fb-lines-label', tr('Lines'));
   const lines = createLineList(onLocate);
   root.append(head, readout, meter, over, linesLabel, lines.root);
 
@@ -382,21 +390,21 @@ function createUhtCard(onLocate: Locate): UhtCardView {
     root,
     update(uht) {
       uhtName = uht.name;
-      setAttr(locate, 'aria-label', `Show ${uht.name} in 3D`);
+      setAttr(locate, 'aria-label', t`Show ${uht.name} in 3D`);
       setAttr(root, 'data-testid', `uht-${uht.name}`);
       setAttr(root, 'data-state', uht.state);
       setLamp(lamp, uht.lamp);
       setText(name, uht.name);
-      setSegments(capacity, [['fb-k', 'Capacity '], ['fb-num', formatNumber(uht.capacityLph)], ['fb-unit', ' L/h']]);
+      setSegments(capacity, readoutSegments(t`Capacity ${formatNumber(uht.capacityLph)} L/h`));
       setSegments(state, stateSegments(uht.stateText));
 
       const loadPct = Number.isFinite(uht.loadPct) ? Math.max(0, uht.loadPct) : 0;
       setWidth(fill, widthOf(loadPct, 100));
       setAttr(meter, 'data-over', uht.overCapacity ? 'true' : null);
       setAttr(readout, 'data-over', uht.overCapacity ? 'true' : null);
-      setSegments(pct, [['fb-num', `${formatNumber(loadPct)} %`], ['fb-unit', ' load']]);
+      setSegments(pct, numberSegments(t`${formatNumber(loadPct)} % load`, 'fb-unit', PERCENTAGE));
 
-      setText(over, uht.overCapacity ? `Over capacity by ${formatNumber(uht.drawLph - uht.capacityLph)} L/h` : '');
+      setText(over, uht.overCapacity ? t`Over capacity by ${formatNumber(uht.drawLph - uht.capacityLph)} L/h` : '');
       show(over, uht.overCapacity);
 
       show(linesLabel, uht.lines.length > 0);
@@ -423,10 +431,10 @@ function createUnassignedCard(onLocate: Locate): {
   root.setAttribute('aria-labelledby', titleId);
   root.hidden = true;
   const head = el('div', 'fb-uht-head');
-  const name = el('h2', 'fb-uht-name', 'Not assigned to a UHT');
+  const name = el('h2', 'fb-uht-name', tr('Not assigned to a UHT'));
   name.id = titleId;
   head.append(name);
-  const note = el('p', 'fb-note', "These UHT lines name no UHT plant from Let Report's factory settings.");
+  const note = el('p', 'fb-note', tr("These UHT lines name no UHT plant from Let Report's factory settings."));
   const lines = createLineList(onLocate);
   root.append(head, note, lines.root);
   return {
@@ -444,6 +452,8 @@ function createUnassignedCard(onLocate: Locate): {
 export interface BoardOptions {
   /** Let Report's address, linked from the sign-in text. */
   appUrl: string;
+  /** Aborted when the board goes: another takes its place in the other language (phase 34). */
+  signal: AbortSignal;
   /** The form was sent with an email and a password (both filled in). */
   onSignIn(email: string, password: string): void;
   onSignOut(): void;
@@ -475,6 +485,9 @@ export interface Board {
   setSelection(selection: FactorySelection | null, reveal?: boolean): void;
 }
 
+/** Stands in the sign-in text where the link to Let Report goes, wherever a language puts it. */
+const LINK = '\u2063';
+
 export function createBoard(root: HTMLElement, options: BoardOptions): Board {
   // ── header ──
   const header = el('header', 'fb-head card');
@@ -484,13 +497,13 @@ export function createBoard(root: HTMLElement, options: BoardOptions): Board {
   logo.setAttribute('aria-hidden', 'true');
   const brandText = el('div', 'fb-brand-text');
   const titleRow = el('div', 'fb-title-row');
-  const title = el('h1', '', 'Factory board');
+  const title = el('h1', '', tr('Factory board'));
   // Focus lands here after signing in, so it is not left on the hidden form.
   title.tabIndex = -1;
-  const back = el('a', 'link fb-back', '3D plant');
+  const back = el('a', 'link fb-back', tr('3D plant'));
   back.href = './';
   back.dataset.testid = 'plant-link';
-  back.title = 'Back to the 3D simulation of the UHT milk plant';
+  back.title = tr('Back to the 3D simulation of the UHT milk plant');
   titleRow.append(title, back);
 
   const sub = el('p', 'fb-sub');
@@ -500,7 +513,7 @@ export function createBoard(root: HTMLElement, options: BoardOptions): Board {
   const siteSep = el('span', '', ' · ');
   siteSep.hidden = true;
   siteSep.setAttribute('aria-hidden', 'true');
-  sub.append(site, siteSep, 'UHT plants and lines, from Let Report');
+  sub.append(site, siteSep, tr('UHT plants and lines, from Let Report'));
   brandText.append(titleRow, sub);
   brand.append(logo, brandText);
 
@@ -513,30 +526,31 @@ export function createBoard(root: HTMLElement, options: BoardOptions): Board {
   const liveLamp = el('span', 'lamp');
   liveLamp.setAttribute('aria-hidden', 'true');
   liveLamp.dataset.status = 'warn';
-  const liveWords = el('span', 'fb-live-text', 'Connecting…');
+  const liveWords = el('span', 'fb-live-text', tr('Connecting…'));
   live.append(liveLamp, liveWords);
   const user = el('p', 'fb-user');
   const userEmail = el('span', 'fb-user-email');
   userEmail.dataset.testid = 'user';
-  user.append(el('span', 'fb-user-lead', 'Signed in as '), userEmail);
-  // The theme button and Sign out: the theme button shows signed out too, Sign out only signed in.
+  user.append(el('span', 'fb-user-lead', `${tr('Signed in as')} `), userEmail);
+  // The theme and language buttons and Sign out: the first two show signed out too, Sign out only signed in.
   const tools = el('div', 'fb-tools');
-  // The page lives as long as the board, so the theme button's listener is never taken off.
-  const theme = createThemeToggle(new AbortController().signal);
+  const theme = createThemeToggle(options.signal);
   theme.classList.add('fb-theme');
-  const signOut = button('Sign out', 'btn', 'sign-out');
+  const lang = createLangToggle(options.signal);
+  lang.classList.add('fb-lang');
+  const signOut = button(tr('Sign out'), 'btn', 'sign-out');
   signOut.hidden = true;
   signOut.addEventListener('click', () => options.onSignOut());
-  tools.append(theme, signOut);
+  tools.append(theme, lang, signOut);
   // Board or 3D (phase 10): two toggle buttons, the pressed one showing.
   const views = el('div', 'fb-views');
   views.setAttribute('role', 'group');
-  views.setAttribute('aria-label', 'View');
+  views.setAttribute('aria-label', tr('View'));
   const viewButtons: Record<FactoryViewMode, HTMLButtonElement> = {
-    board: button('Board', 'fb-view', 'view-board'),
+    board: button(tr('Board'), 'fb-view', 'view-board'),
     '3d': button('3D', 'fb-view', 'view-3d'),
   };
-  viewButtons['3d'].title = 'The factory floor in 3D, beside the cards';
+  viewButtons['3d'].title = tr('The factory floor in 3D, beside the cards');
   for (const [mode, node] of Object.entries(viewButtons) as [FactoryViewMode, HTMLButtonElement][]) {
     node.setAttribute('aria-pressed', 'false');
     node.addEventListener('click', () => options.onView(mode));
@@ -551,18 +565,15 @@ export function createBoard(root: HTMLElement, options: BoardOptions): Board {
   form.noValidate = true;
   form.hidden = true;
   form.setAttribute('aria-labelledby', 'fb-signin-title');
-  const formTitle = el('h2', '', 'Sign in');
+  const formTitle = el('h2', '', tr('Sign in'));
   formTitle.id = 'fb-signin-title';
   const note = el('p', 'fb-note');
   const appLink = el('a', '', 'Let Report');
   appLink.href = options.appUrl;
   appLink.target = '_blank';
   appLink.rel = 'noopener noreferrer';
-  note.append(
-    'Sign in with your ',
-    appLink,
-    " account. The factory's UHT plants and lines, and their status, come from Let Report.",
-  );
+  const [lead = '', rest = ''] = t`Sign in with your ${LINK} account. The factory's UHT plants and lines, and their status, come from Let Report.`.split(LINK);
+  note.append(lead, appLink, rest);
 
   const errorLine = el('p', 'fb-form-error');
   errorLine.id = 'fb-signin-error';
@@ -583,14 +594,14 @@ export function createBoard(root: HTMLElement, options: BoardOptions): Board {
     wrap.append(labelNode, input);
     return { wrap, input };
   };
-  const email = field('Email', 'fb-email', 'email', 'username');
+  const email = field(tr('Email'), 'fb-email', 'email', 'username');
   email.input.spellcheck = false;
   email.input.setAttribute('autocapitalize', 'off');
   email.input.dataset.testid = 'signin-email';
-  const password = field('Password', 'fb-password', 'password', 'current-password');
+  const password = field(tr('Password'), 'fb-password', 'password', 'current-password');
   password.input.dataset.testid = 'signin-password';
 
-  const submit = el('button', 'btn btn-primary', 'Sign in');
+  const submit = el('button', 'btn btn-primary', tr('Sign in'));
   submit.type = 'submit';
   submit.dataset.testid = 'signin-submit';
   const actions = el('div', 'fb-actions');
@@ -606,13 +617,13 @@ export function createBoard(root: HTMLElement, options: BoardOptions): Board {
     if (busy) return;
     const emailValue = email.input.value.trim();
     if (!emailValue) {
-      setText(errorLine, 'Enter your email.');
+      setText(errorLine, tr('Enter your email.'));
       markInvalid(email.input);
       email.input.focus();
       return;
     }
     if (!password.input.value) {
-      setText(errorLine, 'Enter your password.');
+      setText(errorLine, tr('Enter your password.'));
       markInvalid(password.input);
       password.input.focus();
       return;
@@ -624,12 +635,12 @@ export function createBoard(root: HTMLElement, options: BoardOptions): Board {
 
   // ── the board ──
   const boardSection = el('section', 'fb-board');
-  boardSection.setAttribute('aria-label', 'UHT plants and lines');
+  boardSection.setAttribute('aria-label', tr('UHT plants and lines'));
   boardSection.hidden = true;
   // A strip over the cards: the section's label, and the factory's lines and draw in figures.
   const strip = el('div', 'fb-strip');
   strip.hidden = true;
-  const stripLabel = el('p', 'fb-label', 'UHT plants');
+  const stripLabel = el('p', 'fb-label', tr('UHT plants'));
   const summary = el('p', 'fb-summary');
   summary.dataset.testid = 'summary';
   summary.hidden = true;
@@ -637,9 +648,9 @@ export function createBoard(root: HTMLElement, options: BoardOptions): Board {
   const loadError = el('p', 'fb-load-error');
   loadError.dataset.testid = 'load-error';
   loadError.hidden = true;
-  const empty = el('p', 'fb-empty', 'Loading the factory from Let Report…');
+  const empty = el('p', 'fb-empty', tr('Loading the factory from Let Report…'));
   empty.dataset.testid = 'board-loading';
-  const noUhts = el('p', 'fb-empty', "Let Report's factory settings list no UHT plants yet.");
+  const noUhts = el('p', 'fb-empty', tr("Let Report's factory settings list no UHT plants yet."));
   noUhts.hidden = true;
   const grid = el('div', 'fb-uhts');
   const unassigned = createUnassignedCard(options.onLocate);
@@ -647,7 +658,7 @@ export function createBoard(root: HTMLElement, options: BoardOptions): Board {
   // In the 3D view the floor stands beside the cards (factory.css); on the board the viewport is hidden.
   const viewport = el('div', 'fb-viewport');
   viewport.dataset.testid = 'factory-3d';
-  viewport.setAttribute('aria-label', 'The factory floor in 3D');
+  viewport.setAttribute('aria-label', tr('The factory floor in 3D'));
   viewport.setAttribute('role', 'region');
   viewport.hidden = true;
   const body = el('div', 'fb-body');
@@ -691,7 +702,7 @@ export function createBoard(root: HTMLElement, options: BoardOptions): Board {
     busy = next;
     submit.disabled = next;
     setAttr(form, 'aria-busy', next ? 'true' : null);
-    setText(submit, next ? 'Signing in…' : 'Sign in');
+    setText(submit, next ? tr('Signing in…') : tr('Sign in'));
   }
 
   return {

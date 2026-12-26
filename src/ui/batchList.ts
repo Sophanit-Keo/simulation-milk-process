@@ -1,27 +1,28 @@
 import { formatSscc, ssccFor, type BatchSnapshot, type BatchStatus, type Command, type Snapshot, type Status } from '../contracts';
+import { msg, t, tr } from '../i18n';
 import { createLamp, el, onPress, setAttr, setLamp, setText } from './dom';
-import { formatDay, formatLongDuration, formatNumber, formatSimTime } from './format';
+import { formatClock, formatDay, formatLongDuration, formatNumber, formatSimTime } from './format';
 import type { PanelPart } from './stagePanel';
 
 /** A batch's lamp, in the plan 08 colours: green while it fills, amber on hold, red once blocked. */
 export const BATCH_LAMP: Readonly<Record<BatchStatus, Status>> = { filling: 'ok', hold: 'warn', released: 'ok', blocked: 'bad' };
 
 export const BATCH_STATUS_TEXT: Readonly<Record<BatchStatus, string>> = {
-  filling: 'Filling',
-  hold: 'On hold',
-  released: 'Released',
-  blocked: 'Blocked',
+  filling: msg('Filling'),
+  hold: msg('On hold'),
+  released: msg('Released'),
+  blocked: msg('Blocked'),
 };
 
 /** What happens to a batch next, and when: "releases in 6 d 23 h", "closes in 5 h 20 min", "destroyed in 20 h". */
 export function batchDueText(batch: Pick<BatchSnapshot, 'status' | 'endS' | 'releaseAtS'>, nowS: number): string {
   switch (batch.status) {
     case 'filling':
-      return `closes in ${formatLongDuration(batch.endS - nowS)}`;
+      return t`closes in ${formatLongDuration(batch.endS - nowS)}`;
     case 'hold':
-      return `releases in ${formatLongDuration(batch.releaseAtS - nowS)}`;
+      return t`releases in ${formatLongDuration(batch.releaseAtS - nowS)}`;
     case 'blocked':
-      return batch.releaseAtS > nowS ? `destroyed in ${formatLongDuration(batch.releaseAtS - nowS)}` : 'blocked';
+      return batch.releaseAtS > nowS ? t`destroyed in ${formatLongDuration(batch.releaseAtS - nowS)}` : tr('blocked');
     default:
       return '';
   }
@@ -45,7 +46,7 @@ export function palletLines(batch: Pick<BatchSnapshot, 'id' | 'pallets' | 'lastP
 /** Why a batch is under investigation, in words: "sterile-air filter failure; creaming risk 84%". */
 export function investigationText(batch: Pick<BatchSnapshot, 'flags' | 'creamingRiskPct'>): string {
   return batch.flags
-    .map((flag) => (flag === 'sterileAir' ? 'sterile-air filter failure' : `creaming risk ${formatNumber(batch.creamingRiskPct)}%`))
+    .map((flag) => (flag === 'sterileAir' ? tr('sterile-air filter failure') : t`creaming risk ${formatNumber(batch.creamingRiskPct)}%`))
     .join('; ');
 }
 
@@ -78,7 +79,7 @@ export function createBatchList(host: HTMLElement, options: BatchListOptions): P
   const { signal } = listeners;
   const box = el('section', 'batches');
   box.dataset.testid = 'batch-list';
-  const title = el('h3', 'eyebrow', 'Batches in quarantine');
+  const title = el('h3', 'eyebrow', tr('Batches in quarantine'));
   title.id = 'batch-list-title';
   box.setAttribute('aria-labelledby', title.id);
   const list = el('ol', 'batch-rows');
@@ -97,7 +98,7 @@ export function createBatchList(host: HTMLElement, options: BatchListOptions): P
     const lamp = createLamp(BATCH_LAMP[batch.status]);
     const pallets = el('span', 'b-pallets');
     const due = el('span', 'b-due');
-    button.append(lamp, ' ', el('span', 'b-name', `Batch ${batch.id} · ${batch.filler}`), ' ', pallets, ' ', due);
+    button.append(lamp, ' ', el('span', 'b-name', t`Batch ${batch.id} · ${batch.filler}`), ' ', pallets, ' ', due);
     onPress(button, () => options.onSelect(batch.id), signal);
     const item = el('li');
     item.append(button);
@@ -119,11 +120,11 @@ export function createBatchList(host: HTMLElement, options: BatchListOptions): P
       const existing = rows.get(batch.id) ?? row(batch);
       rows.set(batch.id, existing);
       setLamp(existing.lamp, BATCH_LAMP[batch.status]);
-      setText(existing.pallets, `${formatNumber(batch.pallets)} pallets`);
+      setText(existing.pallets, t`${formatNumber(batch.pallets)} pallets`);
       setText(existing.due, batchDueText(batch, snapshot.timeS));
       setAttr(existing.button, 'aria-pressed', batch.id === selected ? 'true' : 'false');
-      const investigation = batch.flags.length > 0 ? ` · under investigation: ${investigationText(batch)}` : '';
-      setAttr(existing.button, 'title', `${BATCH_STATUS_TEXT[batch.status]}: batch ${batch.id}, filler ${batch.filler}${investigation}`);
+      const investigation = batch.flags.length > 0 ? t` · under investigation: ${investigationText(batch)}` : '';
+      setAttr(existing.button, 'title', t`${tr(BATCH_STATUS_TEXT[batch.status])}: batch ${batch.id}, filler ${batch.filler}${investigation}`);
       setAttr(existing.button, 'data-investigation', batch.flags.length > 0 ? batch.flags.join(' ') : null);
     }
   }
@@ -146,12 +147,12 @@ export function createBatchList(host: HTMLElement, options: BatchListOptions): P
       shownDetail = key;
       if (!batch) {
         detail.replaceChildren(
-          el('p', 'batch-hint', id === null ? 'Pick a batch, here or on its block in the 3D view, to see its pallets.' : `Batch ${id} is no longer in quarantine.`),
+          el('p', 'batch-hint', id === null ? tr('Pick a batch, here or on its block in the 3D view, to see its pallets.') : t`Batch ${id} is no longer in quarantine.`),
         );
       } else {
         const head = el('div', 'batch-head');
         const lamp = createLamp(BATCH_LAMP[batch.status]);
-        head.append(lamp, el('strong', '', `Batch ${batch.id} · filler ${batch.filler}`), el('span', 'b-status', BATCH_STATUS_TEXT[batch.status]));
+        head.append(lamp, el('strong', '', t`Batch ${batch.id} · filler ${batch.filler}`), el('span', 'b-status', tr(BATCH_STATUS_TEXT[batch.status])));
         const facts = el('dl', 'vals batch-facts');
         const fact = (label: string, value: string, testid?: string) => {
           const item = el('div', 'val');
@@ -161,38 +162,38 @@ export function createBatchList(host: HTMLElement, options: BatchListOptions): P
           facts.append(item);
           return cell;
         };
-        fact('Shift', `${formatSimTime(batch.startS)} – ${formatSimTime(batch.endS).replace(/^day \d+ · /, '')}`);
-        fact('Best before', formatDay(batch.bestBeforeS));
-        fact('Samples', formatNumber(batch.samples));
-        fact('QA result', batch.qaResult === 'pending' ? 'Pending incubation' : batch.qaResult === 'pass' ? 'Passed (override)' : 'Failed');
+        fact(tr('Shift'), `${formatSimTime(batch.startS)} – ${formatClock(batch.endS)}`);
+        fact(tr('Best before'), formatDay(batch.bestBeforeS));
+        fact(tr('Samples'), formatNumber(batch.samples));
+        fact(tr('QA result'), batch.qaResult === 'pending' ? tr('Pending incubation') : batch.qaResult === 'pass' ? tr('Passed (override)') : tr('Failed'));
         // A fault scenario put it under investigation (contracts v4).
-        if (batch.flags.length > 0) fact('Investigation', investigationText(batch), 'batch-investigation');
+        if (batch.flags.length > 0) fact(tr('Investigation'), investigationText(batch), 'batch-investigation');
         // A blocked batch's releaseAtS is when its pallets leave for destruction; the list row counts it down.
-        fact(batch.status === 'blocked' ? 'Destruction' : 'Release', formatSimTime(batch.releaseAtS), 'batch-due');
+        fact(batch.status === 'blocked' ? tr('Destruction') : tr('Release'), formatSimTime(batch.releaseAtS), 'batch-due');
         const parts: HTMLElement[] = [head, facts];
         if (batch.status === 'filling' || batch.status === 'hold') {
           const qa = el('div', 'qa-override');
           qa.setAttribute('role', 'group');
-          qa.setAttribute('aria-label', `QA override for batch ${batch.id}`);
-          qa.append(qaButton('Sample passed', batch.id, 'pass'), qaButton('Sample failed', batch.id, 'fail'));
+          qa.setAttribute('aria-label', t`QA override for batch ${batch.id}`);
+          qa.append(qaButton(tr('Sample passed'), batch.id, 'pass'), qaButton(tr('Sample failed'), batch.id, 'fail'));
           parts.push(qa);
         }
         const pallets = el('ol', 'pallet-rows');
-        pallets.setAttribute('aria-label', `Pallets of batch ${batch.id}`);
+        pallets.setAttribute('aria-label', t`Pallets of batch ${batch.id}`);
         const lines = palletLines(batch, packsPerPallet);
         for (const line of lines) {
           const item = el('li');
           item.append(el('span', 'p-no-small', String(line.palletNo)), ' ', el('span', 'sscc', line.sscc));
           pallets.append(item);
         }
-        if (batch.pallets === 0) pallets.append(el('li', 'batch-hint', 'No pallet closed yet.'));
+        if (batch.pallets === 0) pallets.append(el('li', 'batch-hint', tr('No pallet closed yet.')));
         // Every pallet but the last holds a full load; a closed batch's last is part-full (D1).
         const last = lines.at(-1);
         const packsNote =
           last && last.packs < packsPerPallet
-            ? `${formatNumber(packsPerPallet)} packs each, the last ${formatNumber(last.packs)}`
-            : `${formatNumber(packsPerPallet)} packs each`;
-        parts.push(el('h4', 'eyebrow', `Pallets · ${formatNumber(batch.pallets)}`));
+            ? t`${formatNumber(packsPerPallet)} packs each, the last ${formatNumber(last.packs)}`
+            : t`${formatNumber(packsPerPallet)} packs each`;
+        parts.push(el('h4', 'eyebrow', t`Pallets · ${formatNumber(batch.pallets)}`));
         if (last) parts.push(el('p', 'batch-hint', packsNote));
         parts.push(pallets);
         detail.replaceChildren(...parts);

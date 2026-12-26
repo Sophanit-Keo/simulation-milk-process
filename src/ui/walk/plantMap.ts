@@ -1,6 +1,7 @@
 // The plant from above (phase 33, D40): the halls, the round's checks in the colour of what was found, the machine to go
 // to and the inspector. North is up. Small in the corner it stays round the inspector; large on the board it shows all.
 import { ZONE_NAMES, type WalkHall, type WalkMachine, type WalkState } from '../../contracts';
+import { tr } from '../../i18n';
 import { setAttr } from '../dom';
 import { CHECKS, type Verdict } from './checks';
 
@@ -103,7 +104,7 @@ export function createPlantMap(size: 'small' | 'large'): PlantMap {
         floor.append(shape('rect', 'map-hall', { x: hall.xMinM, y: hall.zMinM, width: hall.xMaxM - hall.xMinM, height: hall.zMaxM - hall.zMinM, rx: 0.8 }));
         if (size === 'small') continue;
         const name = shape('text', 'map-name', { x: hall.xMinM + 0.2, y: hall.zMinM - 0.8 }); // over its hall: the marks lie in it
-        name.textContent = ZONE_NAMES[hall.zone].replace(/ \(.*\)$/, '');
+        name.textContent = tr(ZONE_NAMES[hall.zone]).replace(/ \(.*\)$/, '');
         floor.append(name);
       }
       const checked = CHECKS.map((check, i) => ({ check, i, machine: machines.find((one) => one.id === check.machine) })).filter(({ machine }) => machine);

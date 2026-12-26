@@ -1,5 +1,6 @@
 // Reads the snapshot for the liquid line's labels and motion. A value the sim doesn't send (an older
 // or partial snapshot) reads as undefined, and its label shows nothing rather than "NaN".
+import { tr } from '../../../i18n';
 import type { LinePointId, Snapshot, StageId } from '../../../contracts';
 
 export function stageValue(snapshot: Snapshot, stage: StageId, key: string): number | undefined {
@@ -24,6 +25,7 @@ const formats = new Map<number, Intl.NumberFormat>();
 /**
  * A label value such as "60 °C", "16,000 L/h" or "50 %", in a fixed locale like the top bar, so the
  * labels read the same on every machine. '' when the value is missing.
+ * The unit is in the viewer's language.
  */
 export function labelValue(value: number | undefined, decimals: number, unit: string): string {
   if (value === undefined) return '';
@@ -34,5 +36,5 @@ export function labelValue(value: number | undefined, decimals: number, unit: st
   }
   // A small negative value rounds to "-0" (or "-0.0"); show it unsigned.
   const text = format.format(value).replace(/^-(?=0(\.0+)?$)/, '');
-  return unit ? `${text} ${unit}` : text;
+  return unit ? `${text} ${tr(unit)}` : text;
 }

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CLEANING_FLUIDS, type CleaningFluid, type Snapshot } from '../../contracts';
+import { tr } from '../../i18n';
 import { DARK_LAMP_BODY_HEX, DARK_LAMP_GLOW } from '../lamps';
 import { motionDtS } from '../motion';
 import { FLUID_COLOR_VAR } from '../pipes';
@@ -187,7 +188,7 @@ const CIP_LABEL_FORMULA: Readonly<Record<Exclude<CleaningFluid, 'water'>, string
 
 /** "NaOH 1.5%", "HNO₃ 0.8%" or "water"; a chemical without its strength from a snapshot older than contracts v7. */
 export function cipLabelFluid(fluid: CleaningFluid, concentrationPct: number | null | undefined): string {
-  if (fluid === 'water') return 'water';
+  if (fluid === 'water') return tr('water');
   const formula = CIP_LABEL_FORMULA[fluid];
   return typeof concentrationPct === 'number' ? `${formula} ${concentrationPct}%` : formula;
 }

@@ -7,6 +7,7 @@
 // selection, on Escape (the overview event), when the viewer takes the camera (the scene's tour-off event),
 // or from its own Stop button. At the end it goes back to the whole plant.
 import type { StageId, StageInfo, ViewBus } from '../contracts';
+import { t, tr } from '../i18n';
 import { el, onPress, setAttr, setText } from './dom';
 
 /** Real seconds at each stage: 10 stops make the plan's 3 minutes. */
@@ -55,7 +56,7 @@ export function createTour(options: TourOptions): Tour {
   const { bus, stages, view, button, signal } = options;
   const stopS = options.stopS ?? TOUR_STOP_S;
   const suffix = options.testIdSuffix ?? '';
-  const stepText = options.stepText ?? ((stage: StageInfo, _index: number, stops: number) => `Stage ${stage.id} of ${stops} · ${stage.name}`);
+  const stepText = options.stepText ?? ((stage: StageInfo, _index: number, stops: number) => t`Stage ${stage.id} of ${stops} · ${tr(stage.name)}`);
   const caption = el('section', 'overlay overlay-tour');
   caption.dataset.testid = `tour-caption${suffix}`;
   caption.setAttribute('role', 'status');
@@ -66,7 +67,7 @@ export function createTour(options: TourOptions): Tour {
   const progress = el('div', 'tour-progress');
   const bar = el('i');
   progress.append(bar);
-  const stopButton = el('button', 'btn tour-stop', 'Stop tour');
+  const stopButton = el('button', 'btn tour-stop', tr('Stop tour'));
   stopButton.type = 'button';
   stopButton.dataset.testid = `tour-stop${suffix}`;
   caption.append(step, ...lines, progress, stopButton);
@@ -85,8 +86,8 @@ export function createTour(options: TourOptions): Tour {
     bus.emit({ type: 'selectStage', stage: stage.id as StageId });
     emitting = false;
     setText(step, stepText(stage, index, stages.length));
-    setText(lines[0], stage.tourCaption[0]);
-    setText(lines[1], stage.tourCaption[1]);
+    setText(lines[0], tr(stage.tourCaption[0]));
+    setText(lines[1], tr(stage.tourCaption[1]));
   }
 
   function finish(goHome: boolean): void {

@@ -1,0 +1,21 @@
+/*
+ * Khmer (phase 34, D44). Its letters stack: vowels above, one or two small consonants below. So they are never spaced
+ * apart, their lines stand further from each other than Latin needs, and the Latin words among them (UHT, Elmar) keep
+ * their own capitals. :lang(km) is the page's language, or that of one word in an English page.
+ */
+:lang(km) {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+/* The page's two loading notes: the one in its language shows (index.html, factory.html). */
+:root:lang(km) :is(#loading, .fb-boot) > [lang='en'],
+:root:not(:lang(km)) :is(#loading, .fb-boot) > [lang='km'] {
+  display: none;
+}
+
+/* Until the Khmer texts are in, the page's own English words stay out of sight (src/ui/pageText.ts sets data-texts). */
+:root:lang(km):not([data-texts]) .app > :not(.view),
+:root:lang(km):not([data-texts]) .view > :not(#viewport, #loading) {
+  visibility: hidden;
+}

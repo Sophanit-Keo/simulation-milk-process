@@ -15,6 +15,7 @@ import {
   type StageId,
 } from '../contracts';
 import scenariosJson from '../data/scenarios.json';
+import { t, tr, trSim } from '../i18n';
 import { el, setAttr, setText } from './dom';
 
 export interface ScenarioMenuItem {
@@ -52,7 +53,7 @@ export function parseScenarioMenu(json: unknown): ScenarioMenuItem[] {
 
 export const SCENARIO_MENU: readonly ScenarioMenuItem[] = parseScenarioMenu(scenariosJson);
 
-/** The menu's name for a run: "Demand spike" or "Late trucks" for the two forms of one scenario. */
+/** The menu's name for a run, in English: "Demand spike" or "Late trucks" for the two forms of one scenario. Show it through tr(). */
 export function scenarioName(id: ScenarioId, variant: ScenarioVariant | null | undefined): string {
   const item = SCENARIO_MENU.find((entry) => entry.id === id && (entry.variant ?? null) === (variant ?? null));
   return item?.name ?? SCENARIO_MENU.find((entry) => entry.id === id)?.name ?? id;
@@ -77,29 +78,29 @@ export interface ScenarioMenu {
 export function createScenarioMenu(options: ScenarioMenuOptions): ScenarioMenu {
   const { signal } = options;
   const wrap = el('div', 'menu-wrap');
-  const toggle = el('button', 'btn btn-menu', 'Scenarios');
+  const toggle = el('button', 'btn btn-menu', tr('Scenarios'));
   toggle.type = 'button';
   toggle.dataset.testid = 'scenario-menu';
-  toggle.title = 'Start a fault scenario, or put the running ones right';
+  toggle.title = tr('Start a fault scenario, or put the running ones right');
   toggle.setAttribute('aria-haspopup', 'menu');
   toggle.setAttribute('aria-expanded', 'false');
   const menu = el('div', 'menu card');
   menu.id = 'scenario-menu-list';
   menu.setAttribute('role', 'menu');
-  menu.setAttribute('aria-label', 'Fault scenarios');
+  menu.setAttribute('aria-label', tr('Fault scenarios'));
   menu.hidden = true;
   toggle.setAttribute('aria-controls', menu.id);
   wrap.append(toggle, menu);
 
   // The faults under their line's heading (phase 20): the UHT line's, then the yogurt line's.
-  let lastLine: string | null = null;
+  let lastLine: 'uht' | 'yogurt' | null = null;
   const rows = SCENARIO_MENU.map((item) => {
-    const line = isYogurtScenario(item.id) ? 'Yogurt line' : 'UHT line';
+    const line = isYogurtScenario(item.id) ? 'yogurt' : 'uht';
     if (line !== lastLine) {
       lastLine = line;
-      const heading = el('div', 'menu-group', line);
+      const heading = el('div', 'menu-group', line === 'uht' ? tr('UHT line') : tr('Yogurt line'));
       heading.setAttribute('role', 'presentation');
-      heading.dataset.testid = `scenario-group-${line === 'UHT line' ? 'uht' : 'yogurt'}`;
+      heading.dataset.testid = `scenario-group-${line}`;
       menu.append(heading);
     }
     const button = el('button', 'menu-item');
@@ -108,7 +109,7 @@ export function createScenarioMenu(options: ScenarioMenuOptions): ScenarioMenu {
     button.dataset.scenario = item.id;
     if (item.variant) button.dataset.variant = item.variant;
     const why = el('span', 'menu-why');
-    button.append(el('strong', '', item.name), el('span', 'menu-text', item.description), why);
+    button.append(el('strong', '', tr(item.name)), el('span', 'menu-text', tr(item.description)), why);
     button.addEventListener(
       'click',
       () => {
@@ -128,7 +129,7 @@ export function createScenarioMenu(options: ScenarioMenuOptions): ScenarioMenu {
   reset.type = 'button';
   reset.setAttribute('role', 'menuitem');
   reset.dataset.testid = 'scenario-reset';
-  reset.append(el('strong', '', 'Reset scenarios'), el('span', 'menu-text', 'Put every running fault right; what it caused runs its course.'));
+  reset.append(el('strong', '', tr('Reset scenarios')), el('span', 'menu-text', tr('Put every running fault right; what it caused runs its course.')));
   reset.addEventListener(
     'click',
     () => {
@@ -142,7 +143,7 @@ export function createScenarioMenu(options: ScenarioMenuOptions): ScenarioMenu {
   logItem.type = 'button';
   logItem.setAttribute('role', 'menuitem');
   logItem.dataset.testid = 'scenario-log-menu';
-  logItem.append(el('strong', '', 'Scenario log'), el('span', 'menu-text', 'What each scenario did, step by step, and why.'));
+  logItem.append(el('strong', '', tr('Scenario log')), el('span', 'menu-text', tr('What each scenario did, step by step, and why.')));
   logItem.addEventListener(
     'click',
     () => {
@@ -203,15 +204,16 @@ export function createScenarioMenu(options: ScenarioMenuOptions): ScenarioMenu {
     update(snapshot) {
       const { unavailable, runs } = snapshot.scenarios;
       for (const { item, button, why } of rows) {
-        const reason = unavailable[item.id] ?? null;
+        const whyNot = unavailable[item.id];
+        const reason = whyNot ? trSim(whyNot) : null;
         // aria-disabled, not disabled: the entry stays in the keyboard's reach, with its reason read out.
         setAttr(button, 'aria-disabled', reason ? 'true' : null);
-        setText(why, reason ? `Not now: ${reason}` : '');
-        setAttr(button, 'title', reason ?? item.description);
+        setText(why, reason ? t`Not now: ${reason}` : '');
+        setAttr(button, 'title', reason ?? tr(item.description));
       }
       const acting = runs.some((run) => run.endedS === null);
       setAttr(reset, 'aria-disabled', acting ? null : 'true');
-      setAttr(reset, 'title', acting ? 'Put every running fault right' : 'No fault is running');
+      setAttr(reset, 'title', acting ? tr('Put every running fault right') : tr('No fault is running'));
     },
     close: () => close(false),
     dispose() {

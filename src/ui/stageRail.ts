@@ -1,4 +1,5 @@
 import { LINE_IDS, LINE_NAMES, lineOfStage, type LineId, type Snapshot, type StageId, type StageInfo, type Status } from '../contracts';
+import { t, tr } from '../i18n';
 import { createLamp, el, setLamp } from './dom';
 
 export interface StageRail {
@@ -59,12 +60,12 @@ export function createStageRail(
     button.type = 'button';
     button.dataset.testid = `rail-stage-${info.id}`;
     button.dataset.stage = String(info.id);
-    button.title = info.name;
+    button.title = tr(info.name);
     button.tabIndex = -1;
     const lamp = createLamp('idle');
     // Number and name first in the DOM, so the button reads "1 Standardization Running";
     // app.css draws the lamp on the left. The grid ignores the spaces; they keep the words apart in the text.
-    button.append(el('span', 'n', String(info.id)), ' ', el('span', 'name', info.shortName), ' ', lamp);
+    button.append(el('span', 'n', String(info.id)), ' ', el('span', 'name', tr(info.shortName)), ' ', lamp);
     buttons.set(info.id, button);
     lamps.set(info.id, lamp);
     const item = el('li');
@@ -90,8 +91,8 @@ export function createStageRail(
         const first = own[0]?.id;
         const last = own[own.length - 1]?.id;
         const lamp = createLamp('idle');
-        toggle.title = `${LINE_NAMES[line]}: show or hide stages ${first}–${last}`;
-        toggle.append(el('span', 'chevron'), ' ', el('span', 'group-name', LINE_NAMES[line]), ' ', el('span', 'group-range', `${first}–${last}`), ' ', lamp);
+        toggle.title = t`${tr(LINE_NAMES[line])}: show or hide stages ${first}–${last}`;
+        toggle.append(el('span', 'chevron'), ' ', el('span', 'group-name', tr(LINE_NAMES[line])), ' ', el('span', 'group-range', `${first}–${last}`), ' ', lamp);
         const body = el('ol', 'group-stages');
         body.id = bodyId;
         body.append(...own.map(makeItem));

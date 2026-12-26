@@ -11,6 +11,7 @@
 // Both follow one carrier clock: a cycle at P8's rate on animation time (motion.ts), so at ×1 the carrier indexes
 // with the sim's own cycles, every 2 s; faster speeds only hint at it. The carrier indexes in the first part of each
 // cycle and dwells for the rest, while the stations act. After a clean the line is empty and fills again row by row.
+import { t } from '../../../i18n';
 import * as THREE from 'three';
 import { sToDay, type P8Snapshot, type Snapshot } from '../../../contracts';
 import plantJson from '../../../data/plant.json';
@@ -317,7 +318,7 @@ function beltTopM(xM: number): number {
 export function cupCodeText(p8: P8Snapshot | undefined): string {
   const batch = p8?.currentBatch;
   if (!batch) return '';
-  return `${batch.code} · best before day ${Math.floor(sToDay(batch.expiresS)) + 1}`;
+  return t`${batch.code} · best before day ${Math.floor(sToDay(batch.expiresS)) + 1}`;
 }
 
 /**

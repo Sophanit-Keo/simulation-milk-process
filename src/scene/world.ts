@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { msToS, type Snapshot, type ViewBus, type WalkLink, type World } from '../contracts';
+import { tr, watchLang } from '../i18n';
 import { createCameraFlight } from './cameraFlight';
 import { debugRequested, installDebugHook, type DebugHook } from './debugHook';
 import { uhtModeOf } from './equipment/liquid/visuals';
@@ -519,14 +520,19 @@ function disposeScene(scene: THREE.Scene): void {
 function createNoWebGlWorld(host: HTMLElement): World {
   const message = document.createElement('p');
   message.className = 'webgl-missing';
-  message.textContent =
-    'The 3D view needs WebGL 2, which this browser does not support or has turned off. The rest of the simulation still runs.';
+  const shown = new AbortController();
+  const say = (): void => {
+    message.textContent = tr('The 3D view needs WebGL 2, which this browser does not support or has turned off. The rest of the simulation still runs.');
+  };
+  say();
+  watchLang(say, shown.signal);
   message.style.cssText = 'margin:0;padding:24px;max-width:48ch;line-height:1.4'; // readable before any app CSS
   host.append(message);
   return {
     update() {},
     render() {},
     dispose() {
+      shown.abort();
       message.remove();
     },
   };

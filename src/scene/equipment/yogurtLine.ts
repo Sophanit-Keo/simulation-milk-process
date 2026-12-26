@@ -6,6 +6,7 @@
 // fermentation tank's label. Phase 18 makes P8 move and fill its cups (yogurt/p8Machine.ts); pallets come in phase 19.
 import * as THREE from 'three';
 import type { Snapshot, StageId } from '../../contracts';
+import { t, tr } from '../../i18n';
 import { DARK_LAMP_BODY_HEX, createLampPalette, glowInDark } from '../lamps';
 import { advancePhase, motionDtS } from '../motion';
 import { LAMP_COLOR_VAR, LAMP_GLOW_HEX, type LampStatus } from '../theme';
@@ -143,7 +144,7 @@ export const yogurtLine: EquipmentFactory = (ctx) => {
       detail: fruitIbc,
       labelText: (s) => {
         const pct = labelValue(stageValue(s, 14, 'fruitDosePct'), 0, '%');
-        return pct && `${pct} dosed`;
+        return pct && t`${pct} dosed`;
       },
     }),
     vessel(kit, {
@@ -671,7 +672,7 @@ function divertValve(kit: Kit): Equipment {
     labelAnchorM: [xM, 1.95, zM],
     labelText: (s) => {
       const mode = yogurtOf(s)?.heat.mode;
-      return mode ? HEAT_MODE_TEXT[mode] : '';
+      return mode ? tr(HEAT_MODE_TEXT[mode]) : '';
     },
     update(s, realDtS) {
       const mode = yogurtOf(s)?.heat.mode;
@@ -944,7 +945,7 @@ function palletizer(kit: Kit, ctx: EquipmentContext, line: PalletLine): Equipmen
     stage: 16,
     label: 'Palletizer',
     labelAnchorM: [xM - 0.7, 3.85, zM],
-    labelText: () => `${line.stacked} of ${STACK_CAPACITY} trays`,
+    labelText: () => t`${line.stacked} of ${STACK_CAPACITY} trays`,
     update(s, realDtS) {
       line.advance(s, realDtS);
       apply();
@@ -1029,8 +1030,8 @@ function wrapper(kit: Kit, ctx: EquipmentContext, line: PalletLine): Equipment {
     labelAnchorM: [xM - 0.6, 3.1, zM - 0.5],
     labelText: () => {
       const rider = line.rider;
-      if (rider?.phase === 'wrapping') return `wrapping · ${Math.min(WRAP_TURNS, Math.floor(line.wrap.turnRad / FULL_TURN_RAD) + 1)} of ${WRAP_TURNS} turns`;
-      return rider ? 'pallet on the rollers' : 'waiting';
+      if (rider?.phase === 'wrapping') return t`wrapping · ${Math.min(WRAP_TURNS, Math.floor(line.wrap.turnRad / FULL_TURN_RAD) + 1)} of ${WRAP_TURNS} turns`;
+      return rider ? tr('pallet on the rollers') : tr('waiting');
     },
     update(s, realDtS) {
       line.advance(s, realDtS);

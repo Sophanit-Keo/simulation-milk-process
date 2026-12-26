@@ -6,6 +6,7 @@
 // The renderer, lights and resize follow the 3D plant's world.ts; the labels are buttons, so a click or the
 // keyboard picks a machine as a click on its mesh does; the camera flies to what is picked. With ?debug in the
 // address, window.__factory3d shows the floor's state to the browser tests.
+import { t, tr } from '../../i18n';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -155,7 +156,7 @@ export const createFactoryScene: CreateFactoryScene = (host, options) => {
   canvas.className = 'fs-canvas';
   canvas.style.display = 'block';
   canvas.style.height = '0px';
-  canvas.setAttribute('aria-label', 'The factory floor in 3D: drag to orbit, scroll to zoom; the labels pick a machine');
+  canvas.setAttribute('aria-label', tr('The factory floor in 3D: drag to orbit, scroll to zoom; the labels pick a machine'));
   canvas.setAttribute('role', 'img');
   host.append(canvas);
 
@@ -164,11 +165,11 @@ export const createFactoryScene: CreateFactoryScene = (host, options) => {
   host.append(labelRenderer.domElement);
   const labelScene = new THREE.Scene();
 
-  const overviewButton = el('button', 'btn fs-overview', 'Whole factory');
+  const overviewButton = el('button', 'btn fs-overview', tr('Whole factory'));
   overviewButton.type = 'button';
   overviewButton.dataset.testid = 'scene-overview';
-  overviewButton.title = 'Back to the whole factory floor (Esc)';
-  const emptyNote = el('p', 'fs-empty', 'Let Report lists no UHT plants or UHT lines yet.');
+  overviewButton.title = tr('Back to the whole factory floor (Esc)');
+  const emptyNote = el('p', 'fs-empty', tr('Let Report lists no UHT plants or UHT lines yet.'));
   emptyNote.hidden = true;
   host.append(overviewButton, emptyNote);
 
@@ -359,7 +360,7 @@ export const createFactoryScene: CreateFactoryScene = (host, options) => {
         const uht = bay?.uht;
         if (uht) {
           name = uht.name;
-          value = uht.overCapacity ? `${uht.stateText} · over by ${formatNumber(uht.drawLph - uht.capacityLph)} L/h` : uht.stateText;
+          value = uht.overCapacity ? `${uht.stateText} · ${t`over by ${formatNumber(uht.drawLph - uht.capacityLph)} L/h`}` : uht.stateText;
           status = uht.lamp;
           words = `${name}: ${value}`;
         }
@@ -731,7 +732,7 @@ function noWebGlScene(host: HTMLElement): FactoryScene {
   const message = el(
     'p',
     'fs-empty fs-no-webgl',
-    'The 3D view needs WebGL 2, which this browser does not support or has turned off. The board beside it still shows the factory.',
+    tr('The 3D view needs WebGL 2, which this browser does not support or has turned off. The board beside it still shows the factory.'),
   );
   message.dataset.testid = 'scene-no-webgl';
   host.append(message);

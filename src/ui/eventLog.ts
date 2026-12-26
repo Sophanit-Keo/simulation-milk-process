@@ -1,4 +1,5 @@
 import type { LogEntry, LogKind, Snapshot, Status } from '../contracts';
+import { msg, tr, trSim } from '../i18n';
 import { el } from './dom';
 import { formatSimTime } from './format';
 
@@ -9,7 +10,7 @@ export const LOG_SHOWN = 20;
 export const LOG_LAMP: Readonly<Record<LogKind, Status>> = { info: 'idle', ok: 'ok', warn: 'warn', bad: 'bad' };
 
 /** Each kind in words, for screen readers and tooltips, so the colour is never the only cue. */
-export const LOG_KIND_TEXT: Readonly<Record<LogKind, string>> = { info: 'Note', ok: 'Back to normal', warn: 'Warning', bad: 'Alarm' };
+export const LOG_KIND_TEXT: Readonly<Record<LogKind, string>> = { info: msg('Note'), ok: msg('Back to normal'), warn: msg('Warning'), bad: msg('Alarm') };
 
 const sameEntry = (a: LogEntry, b: LogEntry): boolean => a.timeS === b.timeS && a.kind === b.kind && a.message === b.message;
 
@@ -56,13 +57,13 @@ export function createEventLog(root: HTMLElement): EventLog {
     const lamp = el('span', 'lamp');
     lamp.dataset.status = LOG_LAMP[entry.kind];
     lamp.setAttribute('role', 'img');
-    lamp.setAttribute('aria-label', LOG_KIND_TEXT[entry.kind]);
+    lamp.setAttribute('aria-label', tr(LOG_KIND_TEXT[entry.kind]));
     const time = el('time', '', formatSimTime(entry.timeS));
     if (entry.timeS >= 0) time.dateTime = `PT${Math.floor(entry.timeS)}S`;
     // Spaces keep "Warning day 1 · 06:00 UHT plant throttled" apart in the item's text; the grid ignores them.
-    li.append(lamp, ' ', time, ' ', el('span', 'log-text', entry.message));
+    li.append(lamp, ' ', time, ' ', el('span', 'log-text', trSim(entry.message)));
     // What a fault scenario caused says why (contracts v4); the scenario log shows it in full.
-    if (entry.why) li.title = entry.why;
+    if (entry.why) li.title = trSim(entry.why);
     return li;
   }
 

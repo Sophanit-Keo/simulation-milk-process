@@ -1,8 +1,10 @@
 // "About this model": a button next to the plant's name in the top bar opens a modal dialog with the text
 // `process` keeps in src/data/about.md (phase 3 card: the plant-type mix, R5, and the accepted
 // simplifications). The native <dialog> traps focus, closes on Escape and gives focus back.
-import aboutText from '../data/about.md?raw';
+import aboutEnglish from '../data/about.md?raw';
+import { aboutText, tr } from '../i18n';
 import { el } from './dom';
+import { createLangToggle } from './language';
 import { parseMarkdown, type Block, type TextRun } from './markdown';
 import { createThemeToggle } from './theme';
 
@@ -53,25 +55,27 @@ export interface About {
 }
 
 export function createAbout(bar: HTMLElement, signal: AbortSignal): About {
-  const open = el('button', 'link about-open', 'About');
+  const open = el('button', 'link about-open', tr('About'));
   open.type = 'button';
   open.dataset.testid = 'about';
-  open.title = 'About this model: what it shows, its simplifications and sources';
+  open.title = tr('About this model: what it shows, its simplifications and sources');
   open.setAttribute('aria-haspopup', 'dialog');
   // The Factory board (factory.html, phase 9): the real factory's UHT plants and lines, live from Let Report.
-  const factory = el('a', 'link about-open', 'Factory');
+  const factory = el('a', 'link about-open', tr('Factory'));
   factory.href = 'factory.html';
   factory.dataset.testid = 'factory-link';
-  factory.title = "Factory board: the real factory's UHT plants and lines, live from Let Report";
+  factory.title = tr("Factory board: the real factory's UHT plants and lines, live from Let Report");
   // The Light / Dark switch (phase 11, D21), after the two links.
   const theme = createThemeToggle(signal);
+  // Then the other language, English or Khmer (phase 34, D43).
+  const lang = createLangToggle(signal);
 
   const dialog = el('dialog', 'about card');
   dialog.dataset.testid = 'about-dialog';
   dialog.setAttribute('aria-labelledby', 'about-title');
   const body = el('div', 'about-body');
-  body.append(render(parseMarkdown(aboutText), 'about-title'));
-  const close = el('button', 'btn', 'Close');
+  body.append(render(parseMarkdown(aboutText(aboutEnglish)), 'about-title'));
+  const close = el('button', 'btn', tr('Close'));
   close.type = 'button';
   close.dataset.testid = 'about-close';
   const foot = el('div', 'about-foot');
@@ -98,9 +102,9 @@ export function createAbout(bar: HTMLElement, signal: AbortSignal): About {
   if (title) {
     titleRow = el('div', 'brand-title');
     title.replaceWith(titleRow);
-    titleRow.append(title, open, factory, theme);
+    titleRow.append(title, open, factory, theme, lang);
   } else {
-    bar.append(open, factory, theme);
+    bar.append(open, factory, theme, lang);
   }
   document.body.append(dialog);
 
@@ -111,6 +115,7 @@ export function createAbout(bar: HTMLElement, signal: AbortSignal): About {
       open.remove();
       factory.remove();
       theme.remove();
+      lang.remove();
       const title = titleRow?.firstElementChild;
       if (titleRow && title) titleRow.replaceWith(title);
     },

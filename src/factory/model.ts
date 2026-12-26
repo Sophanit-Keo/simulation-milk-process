@@ -7,6 +7,7 @@
 // database lacks, a null speed, a status this board does not know or a date that does not parse each fall
 // back to what types.ts says the board shows without it.
 import type { Status } from '../contracts';
+import { msg, t, tr } from '../i18n';
 import { formatDuration, formatNumber } from '../ui/format';
 import {
   LINE_STATUSES,
@@ -30,11 +31,11 @@ const LINE_LAMPS: Readonly<Record<LineStatus, Status>> = {
 
 /** A line's words for each status but cleaning, whose words carry the CIP clock. */
 const STATUS_TEXT: Readonly<Record<Exclude<LineStatus, 'cleaning'>, string>> = {
-  running: 'Running',
-  stopped: 'Stopped',
-  maintenance: 'Maintenance',
-  changeover: 'Changeover',
-  idle: 'Idle',
+  running: msg('Running'),
+  stopped: msg('Stopped'),
+  maintenance: msg('Maintenance'),
+  changeover: msg('Changeover'),
+  idle: msg('Idle'),
 };
 
 const UHT_LAMPS: Readonly<Record<UhtState, Status>> = { producing: 'ok', cip: 'idle', stopped: 'bad' };
@@ -127,12 +128,12 @@ function buildLine(row: Row, troubles: Map<string, number[]>, nowMs: number | nu
     lamp: LINE_LAMPS[status],
     statusText:
       status !== 'cleaning'
-        ? STATUS_TEXT[status]
+        ? tr(STATUS_TEXT[status])
         : cipLeftS === null
           ? 'CIP'
           : cipLeftS > 0
-            ? `CIP · ${formatDuration(cipLeftS)} left`
-            : 'CIP · overdue',
+            ? t`CIP · ${formatDuration(cipLeftS)} left`
+            : tr('CIP · overdue'),
     product: text(row.product),
     lot,
     lotRunS,
@@ -165,12 +166,14 @@ function buildUht(unit: { name: string; capacityLph: number }, lines: LineView[]
   const lamp: Status = state === 'producing' && overCapacity ? 'warn' : lines.length === 0 ? 'idle' : UHT_LAMPS[state];
   const stateText =
     state === 'producing'
-      ? `Producing · ${formatNumber(drawLph)}${hasCapacity ? ` of ${formatNumber(capacityLph)}` : ''} L/h`
+      ? hasCapacity
+        ? t`Producing · ${formatNumber(drawLph)} of ${formatNumber(capacityLph)} L/h`
+        : t`Producing · ${formatNumber(drawLph)} L/h`
       : state === 'cip'
         ? 'CIP'
         : lines.length > 0
-          ? 'Stopped'
-          : 'No lines';
+          ? tr('Stopped')
+          : tr('No lines');
   return {
     name,
     capacityLph,

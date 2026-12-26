@@ -1,4 +1,5 @@
 import { dayToS, hToS, minToS, sToDay, sToH, sToMin, type FillerSnapshot, type Kpis, type ScmSnapshot, type StageValueInfo, type Status, type YogurtKpis } from '../contracts';
+import { msg, t, tr } from '../i18n';
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 
@@ -14,13 +15,17 @@ export const NO_VALUE = '—';
  */
 export function formatSimTime(timeS: number): string {
   if (!Number.isFinite(timeS)) return NO_VALUE;
+  return t`day ${Math.floor(sToDay(Math.floor(timeS))) + 1} · ${formatClock(timeS)}`;
+}
+
+/** The time of day alone, e.g. "14:00". */
+export function formatClock(timeS: number): string {
+  if (!Number.isFinite(timeS)) return NO_VALUE;
   // Whole seconds first, so the day and hour splits below are exact.
   const wholeS = Math.floor(timeS);
-  const dayIndex = Math.floor(sToDay(wholeS));
-  const ofDayS = wholeS - dayToS(dayIndex);
+  const ofDayS = wholeS - dayToS(Math.floor(sToDay(wholeS)));
   const hourH = Math.floor(sToH(ofDayS));
-  const minuteMin = Math.floor(sToMin(ofDayS - hToS(hourH)));
-  return `day ${dayIndex + 1} · ${pad2(hourH)}:${pad2(minuteMin)}`;
+  return `${pad2(hourH)}:${pad2(Math.floor(sToMin(ofDayS - hToS(hourH))))}`;
 }
 
 /** A speed preset as the top bar shows it, e.g. "×10,000". */
@@ -63,10 +68,10 @@ export function formatDuration(durationS: number): string {
   const hours = Math.floor(sToH(wholeS));
   const minutes = Math.floor(sToMin(wholeS - hToS(hours)));
   const seconds = wholeS - hToS(hours) - minToS(minutes);
-  if (hours > 0) return `${hours} h ${pad2(minutes)} min`;
-  if (minutes >= 10) return `${minutes} min`;
-  if (minutes > 0) return `${minutes} min ${pad2(seconds)} s`;
-  return `${seconds} s`;
+  if (hours > 0) return t`${hours} h ${pad2(minutes)} min`;
+  if (minutes >= 10) return t`${minutes} min`;
+  if (minutes > 0) return t`${minutes} min ${pad2(seconds)} s`;
+  return t`${seconds} s`;
 }
 
 /**
@@ -78,23 +83,23 @@ export function formatLongDuration(durationS: number): string {
   const wholeH = Math.ceil(sToH(durationS));
   if (wholeH < 24) return formatDuration(durationS);
   const days = Math.floor(wholeH / 24);
-  return `${days} d ${pad2(wholeH - 24 * days)} h`;
+  return t`${days} d ${pad2(wholeH - 24 * days)} h`;
 }
 
 /** The day of a sim time, as dates on the packs and pallet labels read: "day 190". */
 export function formatDay(timeS: number): string {
   if (!Number.isFinite(timeS)) return NO_VALUE;
-  return `day ${Math.floor(sToDay(timeS)) + 1}`;
+  return t`day ${Math.floor(sToDay(timeS)) + 1}`;
 }
 
-/** A number and its unit, separated by a space ("140.0 °C", "52 %"); a plain count has no unit. */
+/** A number and its unit, separated by a space ("140.0 °C", "52 %"); a plain count has no unit. A sign such as °C is the same in Khmer. */
 export function withUnit(number: string, unit: string): string {
-  return unit && number !== NO_VALUE ? `${number} ${unit}` : number;
+  return unit && number !== NO_VALUE ? `${number} ${tr(unit)}` : number;
 }
 
-/** Keeps each number in a sentence on one line with its unit: "121 °C for 20 min" breaks only after "°C". */
+/** Keeps each number in a sentence on one line with its unit: "121 °C for 20 min" breaks only after "°C". In Khmer, with the word after it. */
 export const glueUnits = (text: string): string =>
-  text.replace(/(\d) (?=%|°C|(?:µm|mm|m|km|kg|g|t|L|h|min|s|bar|rpm|Pa|RLU|days?|hours?|packs?|cups?|cans?)\b)/g, '$1\u00a0');
+  text.replace(/(\d) (?=%|°C|[\u1780-\u17d2]|(?:µm|mm|m|km|kg|g|t|L|h|min|s|bar|rpm|Pa|RLU|days?|hours?|packs?|cups?|cans?)\b)/g, '$1\u00a0');
 
 /**
  * A live stage value as the info panel shows it, from its stages.json entry: times `scale`
@@ -120,7 +125,7 @@ export type KpiText = readonly { text: string; small?: true }[];
 
 /** A number and its unit as KPI runs; a count, or a value it can't show, has no unit run. */
 function kpiNumber(number: string, unit = ''): KpiText {
-  return unit && number !== NO_VALUE ? [{ text: number }, { text: ` ${unit}`, small: true }] : [{ text: number }];
+  return unit && number !== NO_VALUE ? [{ text: number }, { text: ` ${tr(unit)}`, small: true }] : [{ text: number }];
 }
 
 /** The text of one KPI slot from the snapshot's KPIs (plan 06, KPIs on screen). */
@@ -190,7 +195,7 @@ export const KPI_SUB_IDS: readonly KpiSubId[] = ['diverted', 'trays', 'pallets',
 /** A whole count and what it counts, singular for exactly 1: "1 tray", "1,234 trays". */
 function count(value: number, one: string, many: string): string {
   const number = formatNumber(value);
-  return `${number} ${number === '1' ? one : many}`;
+  return `${number} ${tr(number === '1' ? one : many)}`;
 }
 
 /**
@@ -200,19 +205,19 @@ function count(value: number, one: string, many: string): string {
 export function kpiSubText(id: KpiSubId, kpis: Kpis): string {
   switch (id) {
     case 'diverted':
-      return `${withUnit(formatNumber(kpis.divertedL), 'L')} diverted`;
+      return t`${withUnit(formatNumber(kpis.divertedL), 'L')} diverted`;
     case 'trays':
-      return `${count(kpis.traysMade, 'tray', 'trays')} made`;
+      return t`${count(kpis.traysMade, msg('tray'), msg('trays'))} made`;
     case 'pallets':
-      return `${count(kpis.palletsMade, 'pallet', 'pallets')} made`;
+      return t`${count(kpis.palletsMade, msg('pallet'), msg('pallets'))} made`;
     case 'released':
-      return `${formatNumber(kpis.batchesReleased)} released`;
+      return t`${formatNumber(kpis.batchesReleased)} released`;
     case 'blocked':
-      return `${formatNumber(kpis.batchesBlocked)} blocked`;
+      return t`${formatNumber(kpis.batchesBlocked)} blocked`;
     case 'cover':
-      return `${formatNumber(kpis.daysOfCover, 1)} days of cover`;
+      return t`${formatNumber(kpis.daysOfCover, 1)} days of cover`;
     case 'fill':
-      return `order fill ${withUnit(formatNumber(kpis.orderFillPct), '%')}`;
+      return t`order fill ${withUnit(formatNumber(kpis.orderFillPct), '%')}`;
   }
 }
 
@@ -247,9 +252,9 @@ export const YOGURT_KPI_SUB_IDS: readonly YogurtKpiSubId[] = ['yogurtDiverted', 
 export function yogurtKpiSubText(id: YogurtKpiSubId, kpis: YogurtKpis): string {
   switch (id) {
     case 'yogurtDiverted':
-      return `${withUnit(formatNumber(kpis.divertedL), 'L')} diverted`;
+      return t`${withUnit(formatNumber(kpis.divertedL), 'L')} diverted`;
     case 'cupsMade':
-      return `${count(kpis.cupsMade, 'cup', 'cups')} made`;
+      return t`${count(kpis.cupsMade, msg('cup'), msg('cups'))} made`;
   }
 }
 
@@ -287,15 +292,15 @@ export const SCM_KPI_SUB_IDS: readonly ScmKpiSubId[] = ['scmSugar', 'scmSolids',
 export function scmKpiSubText(id: ScmKpiSubId, { sugar, evaporator, cooling, kpis }: ScmSnapshot): string {
   switch (id) {
     case 'scmSugar':
-      return `with ${withUnit(formatNumber(sugar.sugarKgPerH), 'kg/h')} of sugar`;
+      return t`with ${withUnit(formatNumber(sugar.sugarKgPerH), 'kg/h')} of sugar`;
     case 'scmSolids':
-      return `${withUnit(evaporator.solidsPct > 0 ? formatNumber(evaporator.solidsPct, 1) : NO_VALUE, '%')} total solids`;
+      return t`${withUnit(evaporator.solidsPct > 0 ? formatNumber(evaporator.solidsPct, 1) : NO_VALUE, '%')} total solids`;
     case 'smoothMax':
-      return `smooth under ${withUnit(formatNumber(cooling.smoothMaxUm), 'µm')}`;
+      return t`smooth under ${withUnit(formatNumber(cooling.smoothMaxUm), 'µm')}`;
     case 'cansMade':
-      return `${count(kpis.cansMade, 'can', 'cans')} made`;
+      return t`${count(kpis.cansMade, msg('can'), msg('cans'))} made`;
     case 'canTrucks':
-      return `${count(kpis.trucksShipped, 'truck', 'trucks')} shipped`;
+      return t`${count(kpis.trucksShipped, msg('truck'), msg('trucks'))} shipped`;
   }
 }
 

@@ -13,6 +13,7 @@ import {
   type ViewBus,
   type WalkLink,
 } from '../contracts';
+import { msg, t, tr } from '../i18n';
 import { createAbout } from './about';
 import { createBatchList } from './batchList';
 import { el, onPress } from './dom';
@@ -33,8 +34,9 @@ import { createTopBar, speedKey } from './topBar';
 import { createProcessFlow } from './processFlow';
 import { createTour, SCM_TOUR_STOP_S, YOGURT_TOUR_STOP_S, type Tour } from './tour';
 import { createTrendChart, TREND_CHARTS } from './trendChart';
-import { createTrendHistory } from './trends';
+import { createTrendHistory, type TrendHistory } from './trends';
 import { createViewTools } from './viewTools';
+import type { Round } from './walk/round';
 import { createYogurtBatchList } from './yogurtBatchList';
 
 export interface HudOptions {
@@ -50,6 +52,18 @@ export interface HudOptions {
   lines?: readonly LineId[];
   /** What the QA walk shares with the 3D view (phase 33, D39): the same object createWorld is given. No walk without it. */
   walk?: WalkLink;
+  /** What the viewer had picked in the HUD that this one takes over from (phase 34). */
+  from?: HudState;
+}
+
+/** What a HUD knows that the sim does not: handed to the HUD that is built in another language while the plant runs. */
+export interface HudState {
+  stage: StageInfo['id'] | null;
+  batch: number | null;
+  setpoints: Partial<Record<SetpointKey, number>>;
+  history: TrendHistory;
+  /** The QA round so far. What was written down stays in the language it was written in. */
+  round?: Round | undefined;
 }
 
 /** The HUD, plus the way into the sim it uses, for other controls (the ?debug panel) to share. */
@@ -58,12 +72,14 @@ export interface MainHud extends Hud {
   dispatch(command: Command): void;
   /** The last value sent for each set point, from plant.json's on. */
   sentSetpoints(): Partial<Record<SetpointKey, number>>;
+  /** For `from`: read it before dispose(). */
+  state(): HudState;
 }
 
 /** The tours beside the guided one, each through its own line's stages: the yogurt's (phase 20), the condensed milk's (phase 32). */
 const LINE_TOURS: readonly { line: LineId; name: string; stopS: number }[] = [
-  { line: 'yogurt', name: 'Yogurt', stopS: YOGURT_TOUR_STOP_S },
-  { line: 'scm', name: 'Condensed milk', stopS: SCM_TOUR_STOP_S },
+  { line: 'yogurt', name: msg('Yogurt'), stopS: YOGURT_TOUR_STOP_S },
+  { line: 'scm', name: msg('Condensed milk'), stopS: SCM_TOUR_STOP_S },
 ];
 
 /**
@@ -119,16 +135,16 @@ export function createHud(
   const { signal } = listeners;
 
   // The last value sent for each set point, from plant.json on: shown by a slider whose stage doesn't report it.
-  const sentSetpoints: Partial<Record<SetpointKey, number>> = { ...options.setpoints };
+  const sentSetpoints: Partial<Record<SetpointKey, number>> = { ...options.setpoints, ...options.from?.setpoints };
   const send = (command: Command): void => {
     if (command.type === 'setSetpoint') sentSetpoints[command.key] = command.value;
     dispatch(command);
   };
 
   // The batch picked last, from the batch list or a block in the 3D view (selectBatch on the bus).
-  let selectedBatch: number | null = null;
+  let selectedBatch: number | null = options.from?.batch ?? null;
 
-  const history = createTrendHistory();
+  const history = options.from?.history ?? createTrendHistory();
   const panelParts = (stage: StageInfo['id'], host: HTMLElement): PanelPart[] => {
     const built: PanelPart[] = [];
     // The yogurt and condensed milk stages' process flow, step by step, first under the live values (phases 22, 32).
@@ -182,6 +198,7 @@ export function createHud(
     stages: shownStages,
     dispatch: send,
     stage: () => panel.stage,
+    round: options.from?.round,
     signal,
   });
 
@@ -217,10 +234,10 @@ export function createHud(
   if (overview) onPress(overview, () => bus.emit({ type: 'overview' }), signal);
 
   // The guided tour starts from the rail head too, before "Whole plant": it walks the rail's stages in order.
-  const tourButton = el('button', 'link tour-open', 'Tour');
+  const tourButton = el('button', 'link tour-open', tr('Tour'));
   tourButton.type = 'button';
   tourButton.dataset.testid = 'tour';
-  tourButton.title = 'Guided tour: stages 1 to 10 with a caption each, about 3 minutes';
+  tourButton.title = tr('Guided tour: stages 1 to 10 with a caption each, about 3 minutes');
   tourButton.setAttribute('aria-pressed', 'false');
   if (overview) overview.before(tourButton);
   else railRoot.querySelector('.rail-head')?.append(tourButton);
@@ -232,16 +249,17 @@ export function createHud(
   const guided = createTour({ bus, stages: stagesOf('uht'), view: viewRoot, button: tourButton, signal, beforeStart: () => stopOthers(guided) });
   tours.push(guided);
   let after: HTMLElement = tourButton;
-  for (const { line, name, stopS } of LINE_TOURS) {
+  for (const { line, name: english, stopS } of LINE_TOURS) {
+    const name = tr(english);
     const own = lines.includes(line) ? stagesOf(line) : [];
     if (own.length === 0) continue;
     // In the line's own group header (phase 21), so the rail head keeps one row; beside the tour where the rail is ungrouped.
     const groupHead = rail.groupHead(line);
-    const button = el('button', groupHead ? 'link tour-open tour-group' : 'link tour-open', groupHead ? 'Tour' : `${name} tour`);
+    const button = el('button', groupHead ? 'link tour-open tour-group' : 'link tour-open', groupHead ? tr('Tour') : t`${name} tour`);
     button.type = 'button';
     button.dataset.testid = `tour-${line}`;
-    button.title = `${name} tour: stages ${own[0]?.id} to ${own.at(-1)?.id} with a caption each, about 2 minutes`;
-    button.setAttribute('aria-label', `${name} tour`);
+    button.title = t`${name} tour: stages ${own[0]?.id ?? ''} to ${own.at(-1)?.id ?? ''} with a caption each, about 2 minutes`;
+    button.setAttribute('aria-label', t`${name} tour`);
     button.setAttribute('aria-pressed', 'false');
     if (groupHead) groupHead.append(button);
     else after.after(button);
@@ -254,7 +272,7 @@ export function createHud(
       signal,
       stopS,
       testIdSuffix: `-${line}`,
-      stepText: (stage, index, stops) => `${name} line · stage ${stage.id} (${index + 1} of ${stops}) · ${stage.name}`,
+      stepText: (stage, index, stops) => t`${name} line · stage ${stage.id} (${index + 1} of ${stops}) · ${tr(stage.name)}`,
       beforeStart: () => stopOthers(tour),
     });
     tours.push(tour);
@@ -293,6 +311,14 @@ export function createHud(
     { signal },
   );
 
+  // Taken over from the HUD before, without a word on the bus: the camera stays where the viewer has it.
+  const shown = options.from?.stage ?? null;
+  if (shown !== null) {
+    rail.select(shown);
+    panel.show(shown, null);
+    kpis.showLine(lineOfStage(shown));
+  }
+
   return {
     update(snapshot: Snapshot) {
       lastSnapshot = snapshot;
@@ -311,13 +337,17 @@ export function createHud(
     frame: () => viewTools.frame(),
     dispatch: send,
     sentSetpoints: () => ({ ...sentSetpoints }),
+    state: () => ({ stage: panel.stage, batch: selectedBatch, setpoints: { ...sentSetpoints }, history, round: viewTools.round }),
     dispose() {
       listeners.abort();
       stopListening();
       bar.dispose();
       scenarioMenu.dispose();
       scenarioLog.dispose();
-      for (const tour of tours) tour.dispose();
+      for (const tour of tours) {
+        tour.stop(); // so the 3D view hears that it is over
+        tour.dispose();
+      }
       tourButton.remove();
       about.dispose();
       rail.dispose();

@@ -9,6 +9,7 @@
 // stock, forklifts shuttle while trucks load, and trucks dock at their doors and leave.
 import * as THREE from 'three';
 import type { Snapshot, StageId, Status } from '../../contracts';
+import { msg, t, tr } from '../../i18n';
 import plantJson from '../../data/plant.json';
 import { createLampPalette, DARK_LAMP_GLOW, glowInDark, type LampPalette } from '../lamps';
 import type { PointM } from '../layout';
@@ -268,10 +269,10 @@ function runningFillers(snapshot: Snapshot): number {
 
 /** A filler's label while it does not run (contracts v3 states). */
 const FILLER_LABELS: Record<'starved' | 'stopped' | 'repair' | 'cleaning', string> = {
-  starved: 'waiting for milk',
-  stopped: 'stopped',
-  repair: 'broken down',
-  cleaning: 're-sterilizing',
+  starved: msg('waiting for milk'),
+  stopped: msg('stopped'),
+  repair: msg('broken down'),
+  cleaning: msg('re-sterilizing'),
 };
 
 function filler(kit: Kit, ctx: EquipmentContext, which: 'a' | 'b'): Equipment {
@@ -317,10 +318,10 @@ function filler(kit: Kit, ctx: EquipmentContext, which: 'a' | 'b'): Equipment {
     labelAnchorM: [xM, 4.0, zM],
     labelText(s) {
       const state = s.packs?.fillers[index]?.state;
-      if (state && state !== 'running') return FILLER_LABELS[state];
+      if (state && state !== 'running') return tr(FILLER_LABELS[state]);
       const ratePacksPerH = stageValue(s, 7, 'ratePacksPerH');
       if (ratePacksPerH === undefined) return '';
-      return fillerRuns(s, index) ? `running · ${labelValue(ratePacksPerH, 0, '')}/h` : 'stopped';
+      return fillerRuns(s, index) ? t`running · ${labelValue(ratePacksPerH, 0, '')}/h` : tr('stopped');
     },
     update(s, realDtS) {
       if (!fillerRuns(s, index)) return;
@@ -756,7 +757,7 @@ function quarantine(kit: Kit, blocks: QuarantineBlocks): Equipment {
         const pallets = stageValue(s, 9, 'palletsInQuarantine');
         if (pallets !== undefined) return labelValue(pallets, 0, 'pallets');
         const days = labelValue(stageValue(s, 9, 'incubationDays'), 0, 'd');
-        return days && `hold ${days}`;
+        return days && t`hold ${days}`;
       },
       update(s, realDtS) {
         if (s.packs) blocks.update(s.packs.batches, realDtS);
@@ -1155,7 +1156,7 @@ function docks(kit: Kit, warehouse: Warehouse): Equipment {
       labelAnchorM: [midXM, 4.3, at.DOOR_Z_M],
       labelText(s) {
         const trucks = kpiValue(s, 'trucksShipped');
-        return trucks === undefined ? '' : `${labelValue(trucks, 0, '')} trucks out`;
+        return trucks === undefined ? '' : t`${labelValue(trucks, 0, '')} trucks out`;
       },
       update() {
         let rollersMoved = false;
@@ -1423,14 +1424,14 @@ function forklift(kit: Kit, ctx: EquipmentContext, id: string, role: ForkliftRol
 
 /** A forklift's job in words, for its label (phase 14): by its role, as a dispatcher would say it. */
 const FORKLIFT_JOB_WORDS: Readonly<Record<ForkliftRole, Readonly<Record<ForkliftDriver['job'], string>>>> = {
-  putAway: { parked: 'parked', toPick: 'to the pallet', pick: 'picking up', toDrop: 'to the racks', drop: 'putting away', home: 'back to its spot' },
-  loading: { parked: 'parked', toPick: 'to the racks', pick: 'picking up', toDrop: 'to the truck', drop: 'loading the truck', home: 'back to its spot' },
+  putAway: { parked: msg('parked'), toPick: msg('to the pallet'), pick: msg('picking up'), toDrop: msg('to the racks'), drop: msg('putting away'), home: msg('back to its spot') },
+  loading: { parked: msg('parked'), toPick: msg('to the racks'), pick: msg('picking up'), toDrop: msg('to the truck'), drop: msg('loading the truck'), home: msg('back to its spot') },
 };
 
 /** "to the racks · forks 1.6 m": the job, and the forks' height once they are up (above 0.3 m). */
 export function forkliftWords(driver: Pick<ForkliftDriver, 'role' | 'job' | 'liftM'>): string {
-  const words = FORKLIFT_JOB_WORDS[driver.role][driver.job];
-  return driver.liftM > 0.3 ? `${words} · forks ${driver.liftM.toFixed(1)} m` : words;
+  const words = tr(FORKLIFT_JOB_WORDS[driver.role][driver.job]);
+  return driver.liftM > 0.3 ? t`${words} · forks ${driver.liftM.toFixed(1)} m` : words;
 }
 
 /**
@@ -1603,9 +1604,9 @@ function trucks(kit: Kit, ctx: EquipmentContext, warehouse: Warehouse): Equipmen
       labelText(s) {
         const first = s.packs?.warehouse.trucks.find((truck) => truck.door >= 0);
         const waiting = s.packs?.warehouse.trucks.filter((truck) => truck.door < 0).length ?? 0;
-        const yardText = waiting > 0 ? ` · ${waiting} in the yard` : '';
-        if (!first) return s.packs ? `none at the dock${yardText}` : '';
-        return `${first.state === 'loading' ? `${first.id} loading` : `${first.id} waiting for stock`}${yardText}`;
+        const yardText = waiting > 0 ? t` · ${waiting} in the yard` : '';
+        if (!first) return s.packs ? `${tr('none at the dock')}${yardText}` : '';
+        return `${first.state === 'loading' ? t`${first.id} loading` : t`${first.id} waiting for stock`}${yardText}`;
       },
       update(s, realDtS) {
         const simTrucks = s.packs?.warehouse.trucks ?? [];

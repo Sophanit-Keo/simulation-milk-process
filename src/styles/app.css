@@ -226,9 +226,10 @@ button {
   align-items: baseline;
   gap: 10px;
 }
-/* About, Factory and the theme switch sit on the title's row as small text buttons (src/ui/about.ts). */
+/* About, Factory and the theme and language switches sit on the title's row as small text buttons (src/ui/about.ts). */
 .about-open,
-.brand-title .theme-toggle {
+.brand-title .theme-toggle,
+.brand-title .lang-toggle {
   padding: 2px 4px;
   font-size: 13px;
 }

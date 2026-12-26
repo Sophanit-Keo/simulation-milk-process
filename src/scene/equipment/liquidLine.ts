@@ -9,6 +9,7 @@
 // and the divert valve with its lamp. The mappings from snapshot to picture are in liquid/visuals.ts.
 import * as THREE from 'three';
 import { pctToFrac, type Snapshot, type StageId, type UhtMode } from '../../contracts';
+import { msg, t, tr } from '../../i18n';
 import type { PointM } from '../layout';
 import { advancePhase, motionDtS } from '../motion';
 import { createLampPalette, glowInDark } from '../lamps';
@@ -66,11 +67,11 @@ const MIN_MILK_M = 0.01;
 
 /** What the divert valve's label says the plant is doing. */
 const VALVE_TEXT: Readonly<Record<UhtMode, string>> = {
-  production: 'forward',
-  divert: 'diverting',
-  cip: 'cleaning',
-  sterilize: 'sterilizing',
-  aic: 'intermediate clean',
+  production: msg('forward'),
+  divert: msg('diverting'),
+  cip: msg('cleaning'),
+  sterilize: msg('sterilizing'),
+  aic: msg('intermediate clean'),
 };
 
 /** The liquid line, stages 1–6: one Equipment per machine. */
@@ -264,7 +265,7 @@ function standardizationSkid(kit: Kit): Equipment {
     labelAnchorM: [-47.6, 1.75, -14],
     labelText: (s) => {
       const fat = labelValue(stageValue(s, 1, 'productFatPct'), 1, '%');
-      return fat && `${fat} fat`;
+      return fat && t`${fat} fat`;
     },
   });
 }
@@ -510,7 +511,7 @@ function divertValve(kit: Kit): Equipment {
     stage: 4,
     label: 'Flow-diversion valve',
     labelAnchorM: [-12.6, 3.25, -14],
-    labelText: (s) => VALVE_TEXT[uhtModeOf(s)],
+    labelText: (s) => tr(VALVE_TEXT[uhtModeOf(s)]),
     update(s, realDtS) {
       const mode = uhtModeOf(s);
       diverting = mode === 'divert';

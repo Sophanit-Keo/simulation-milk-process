@@ -3,6 +3,7 @@
 // sets <html data-theme> in an inline script before its CSS loads, so it never flashes the wrong theme; this module
 // changes it afterwards. tokens.css holds both colour sets; src/scene/theme.ts and watchTheme() in dom.ts follow
 // the attribute, so the 3D views recolour themselves.
+import { tr } from '../i18n';
 import { el, onPress, setAttr, setText } from './dom';
 
 export type ThemePref = 'dark' | 'light';
@@ -48,9 +49,9 @@ export function createThemeToggle(signal: AbortSignal): HTMLButtonElement {
   button.dataset.testid = 'theme-toggle';
   const show = (): void => {
     const light = currentTheme() === 'light';
-    setText(button, light ? 'Dark' : 'Light');
+    setText(button, light ? tr('Dark') : tr('Light'));
     setAttr(button, 'aria-pressed', String(light));
-    button.title = light ? 'Switch to the dark control-room theme' : 'Switch to the light theme';
+    button.title = light ? tr('Switch to the dark control-room theme') : tr('Switch to the light theme');
   };
   onPress(button, () => {
     applyTheme(currentTheme() === 'light' ? 'dark' : 'light');
