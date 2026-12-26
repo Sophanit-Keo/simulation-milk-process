@@ -196,8 +196,8 @@
   "The label is rolled round each can as it passes.": "ស្លាកត្រូវរុំជុំវិញកំប៉ុងនីមួយៗពេលវាឆ្លងកាត់។",
   "A can from each head is looked at every 30 min, and one from each is cut open and measured every 4 h.": "រៀងរាល់ 30 នាទី គេមើលកំប៉ុងមួយពីក្បាលនីមួយៗ ហើយរៀងរាល់ 4 ម៉ោង គេវះវាស់មួយពីក្បាលនីមួយៗ។",
   "A gripper sets the trays on the pallet, 8 to a layer and 12 layers: 96 trays, 2,304 cans.": "ដៃចាប់ដាក់ថាសលើប៉ាឡែត 8 ថាសក្នុងមួយជាន់ និង 12 ជាន់៖ 96 ថាស 2,304 កំប៉ុង។",
-  "Pallet rack": "ធ្នើប៉ាឡែត",
-  "A crane puts each pallet in the rack, where it stands at 20 °C until its batch is released.": "ម៉ាស៊ីនស្ទូចដាក់ប៉ាឡែតនីមួយៗលើធ្នើ ហើយវានៅទីនោះនៅ 20 °C រហូតដល់បាច់របស់វាត្រូវបានអនុញ្ញាត។",
+  "Pallet rack": "ធ្នើរប៉ាឡែត",
+  "A crane puts each pallet in the rack, where it stands at 20 °C until its batch is released.": "ម៉ាស៊ីនស្ទូចដាក់ប៉ាឡែតនីមួយៗលើធ្នើរ ហើយវានៅទីនោះនៅ 20 °C រហូតដល់បាច់របស់វាត្រូវបានអនុញ្ញាត។",
   "Plates of each batch stand 5 days at 25 °C; when no yeast or mould has grown on them, the batch may ship.": "ចានបណ្ដុះនៃបាច់នីមួយៗត្រូវទុក 5 ថ្ងៃ នៅ 25 °C។ បើគ្មានដំបែ (yeast) ឬផ្សិតដុះលើវា បាច់អាចដឹកចេញ។",
   "Once 22 pallets are released a truck is called; it takes the oldest batch first.": "ពេលបានអនុញ្ញាតគ្រប់ 22 ប៉ាឡែត គេហៅរថយន្តមួយ ដែលយកបាច់ចាស់ជាងគេមុន។"
 }

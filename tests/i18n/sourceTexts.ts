@@ -48,15 +48,18 @@ const TAKERS: Readonly<Record<string, readonly number[]>> = {
   counted: [1, 2],
 };
 
+const COUNTS: ReadonlySet<string> = new Set(['count', 'counted']);
+
 /** `Batch ${id} released` as its key: "Batch {0} released". */
 export function templateKey(template: ts.TemplateLiteral): string {
   if (ts.isNoSubstitutionTemplateLiteral(template)) return template.text;
   return template.templateSpans.reduce((text, span, i) => `${text}{${i}}${span.literal.text}`, template.head.text);
 }
 
-/** The strings an expression may come to: itself, or either branch of a choice. */
+/** The strings an expression may come to: itself, marked with msg() or not, or either branch of a choice. */
 function stringsOf(node: ts.Expression): ts.StringLiteralLike[] {
   if (ts.isStringLiteralLike(node)) return [node];
+  if (ts.isCallExpression(node) && node.expression.getText() === 'msg') return node.arguments.flatMap(stringsOf);
   if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return stringsOf(node.expression);
   if (ts.isConditionalExpression(node)) return [...stringsOf(node.whenTrue), ...stringsOf(node.whenFalse)];
   if (ts.isBinaryExpression(node)) return [...stringsOf(node.left), ...stringsOf(node.right)];
@@ -79,10 +82,9 @@ export function textsInCode(path: string): SourceText[] {
     else if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
       const name = node.expression.text;
       const places = Object.hasOwn(TAKERS, name) ? TAKERS[name] : [];
-      const given = places.flatMap((place) => stringsOf(node.arguments[place] ?? node)).filter((each) => !(ts.isCallExpression(each.parent) && ts.isIdentifier(each.parent.expression) && each.parent.expression.text === 'msg' && name !== 'msg'));
-      for (const each of given) add(each, each.text);
-      // counts() of one noun make its plural with an s.
-      if (name === 'count' && given.length === 1) add(node, `${given[0].text}s`);
+      for (const place of places) for (const each of stringsOf(node.arguments[place] ?? node)) add(each, each.text);
+      // A count of one noun makes its plural with an s: "1 pack", "12 packs".
+      if (COUNTS.has(name) && node.arguments.length === 2) for (const each of stringsOf(node.arguments[1])) add(node, `${each.text}s`);
     } else if (ts.isPropertyAssignment(node) && node.name.getText() === 'unit') {
       for (const each of stringsOf(node.initializer)) add(each, each.text);
     }

@@ -1,6 +1,7 @@
 // What the main bundle carries: lil-gui only behind ?debug (a dynamic import), and Chart.js not at all: it
 // comes in a chunk of its own when a trend chart is first shown, with only the parts the trends register. The QA walk
-// (phase 33) comes in two chunks when the viewer first goes in: its 3D side and its screen.
+// (phase 33) comes in two chunks when the viewer first goes in: its 3D side and its screen. The Khmer texts (phase 34) come
+// in one when Khmer is first shown.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,5 +57,13 @@ describe('the main bundle', () => {
     expect(named).toEqual([]);
     expect(sources.find((file) => file.path === join('src', 'scene', 'world.ts'))?.text).toMatch(/import\('\.\/walk\/walkMode'\)/);
     expect(sources.find((file) => file.path === join('src', 'ui', 'viewTools.ts'))?.text).toMatch(/import\('\.\/walk\/walkHud'\)/);
+  });
+
+  it('leaves the Khmer texts out: one import() names them', () => {
+    const khmer = /i18n\/km(?:\/|$)|^\.\/km(?:\/|$)/;
+    const named = sources.filter(({ path }) => path !== join('src', 'i18n', 'km', 'index.ts')).flatMap((file) => staticImports(file.text).filter((spec) => khmer.test(spec)).map((spec) => `${file.path} ${spec}`));
+    expect(named).toEqual([]);
+    const loads = sources.filter((file) => /import\(\s*['"][^'"]*i18n\/km['"]\s*\)/.test(file.text)).map((file) => file.path);
+    expect(loads).toEqual([join('src', 'ui', 'language.ts')]);
   });
 });
