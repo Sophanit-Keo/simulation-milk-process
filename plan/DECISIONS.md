@@ -1151,23 +1151,28 @@ The keys `sim` added (schema 4), with the formulas in `src/sim/liquid/stageModel
 
 - **Status:** Proposed
 - **Date:** 2026-12-26
-- **Review note:** none (the developer asked: "I want the Khmer version too can u?"; [phase 34](agent-plan/phase-34-khmer.md))
+- **Review note:** none (the developer asked: "I want the Khmer version too can u?", and after trying it: "It work well but some technical words should not be translated."; [phase 34](agent-plan/phase-34-khmer.md))
 - **Decision:** the whole app can be read in Khmer as well as in English, the 3D app and the Factory board alike.
-  - **What is in Khmer:** every word on the screen and every word a screen reader says: the bars, lists and panels, the names in the 3D view, the logs, the scenarios, the tours, the QA walk, About, the notes while something loads and when something fails.
-  - **What stays in English:** the project's documents, the code, the `?debug` panel, the errors that only a developer meets, the print on the packs and the "QA" on the inspector's coat. So do the trade's abbreviations (UHT, CIP, pH), names (Elmar, Angelus, Let Report) and the signs of units (L/h, °C, bar).
+  - **What is in Khmer:** everything on the screen and everything a screen reader says, but for the technical words: the bars, lists and panels, the names in the 3D view, the logs, the scenarios, the tours, the QA walk, About, the notes while something loads and when something fails.
+  - **Technical words stay in English** inside the Khmer sentences: the names of the machines and their parts (Homogenizer, Holding tube, Filler), the steps of the process (Fermentation, Evaporation, Divert), and what the laboratory and the control room say (Batch, Quarantine, Set point, Vacuum). The [glossary](khmer-glossary.md#technical-words-that-stay-in-english) lists all 173, each with the Khmer it had before. Everyday words are in Khmer, and so are those that have long been written in Khmer letters: tank ធុង, pump ស្នប់, silo ស៊ីឡូ, pallet ប៉ាឡែត.
+  - **What else stays in English:** the project's documents, the code, the `?debug` panel, the errors that only a developer meets, the print on the packs and the "QA" on the inspector's coat. So do the trade's abbreviations (UHT, CIP, pH), names (Elmar, Angelus, Let Report) and the signs of units (L/h, °C, bar).
   - **English is the source.** A text stands in the code or in `src/data` as it always did. Its Khmer stands in `src/i18n/km/`, one file for each part of the screen, as `"English": "Khmer"`: 1,745 texts there, 319 more for what the model writes, and the About text.
   - **The model stays in English.** It puts its numbers and names into a message as it writes it: "Filler A stopped: jam at the folding station". The screen matches the message against the patterns of `sim.json` ("Filler {0} stopped: {1}") and puts what stood in its places into the Khmer. So the snapshot, the recorded runs and every number stay as they were.
-  - **The words** are in the [glossary](khmer-glossary.md), with how to correct one.
+  - **The words** are in the [glossary](khmer-glossary.md), those in Khmer and those in English, with how to correct one.
 - **Rules:**
   - **One English text has one Khmer.** Where Khmer needs two words, the English is made more exact. That changed two labels: a batch that is "Filling" now is "Being filled", and a crystallizing tank that is "Filling" now is "Filling up". The stage's name, "Filling", stays.
   - **Nothing is left out by accident.** The unit tests read every English text out of the code, the data and the two pages. They fail if one has no Khmer, if a Khmer text belongs to none, or if the two differ in a number or in a place for one.
+  - **A technical word is one word everywhere.** The tests read the glossary's list. An English word that is not on it counts as left behind, and where the English names one that is, the Khmer must say it too. So a machine cannot have an English name in the 3D view and a Khmer one in the log.
   - **Numbers look the same in both languages,** 1,234.5 and not ១.២៣៤,៥, so that they can be compared with each other and with a machine's own screen.
   - **A report for Let Report** has its description in the viewer's language, as whoever signs it will read it. Its title, category, product and place are Let Report's own names and stay in English ([D18](#d18-reporting-a-fault-in-let-report)).
-  - **Who reads English loads no Khmer,** but for the font of the one word on the button. The Khmer texts are a file of their own, 402 kB (95 kB compressed), which loads when somebody first asks for Khmer.
+  - **Who reads English loads no Khmer,** but for the font of the one word on the button. The Khmer texts are a file of their own, 375 kB (93 kB compressed), which loads when somebody first asks for Khmer.
 - **Why:**
   - With the English itself on the left, a reader of Khmer sees both side by side and can correct a line without reading any code. An invented name for each text (`panel.batch.released`) would have to be looked up.
   - An English text that changes loses its Khmer, and the tests say so. A name would still find the old Khmer, and nobody would notice that it now says something else.
-- **Not settled:** the Khmer itself. It was written from the English, with a dictionary for the biology. Nobody who works with milk in Khmer has read it.
+  - The first version had a Khmer name for every machine. For most of them no Khmer source had been found, so the names were made up from what a machine does, and a reader had to guess which machine was meant. In English it is the word on the machine's own screen and in its manual.
+- **Not settled:**
+  - Which words are technical. The developer did not name them, so the list is our reading of the wish. A word moves from one list to the other by the glossary's own steps.
+  - The rest of the Khmer. It was written from the English, with a dictionary for the biology. Nobody who works with milk in Khmer has read it.
 - **What it changes:** new `src/i18n/` and `plan/khmer-glossary.md`; every text of `src/ui/`, `src/scene/` and `src/factory/` goes through it. The contracts stay at version 13 and `plant.json` at schema 16.
 
 ## D43. Choosing the language
@@ -1200,7 +1205,7 @@ The keys `sim` added (schema 4), with the formulas in `src/sim/liquid/stageModel
 - **Rules:**
   - **As much on the screen as in English:** the rail, the panel and the 3D view are as large at 1280 × 720 and at 1440 × 900, and the top bar takes one row from 1280 px on. For that the bar's words and buttons stand a little closer together in Khmer.
   - **Nothing cut off, nothing over anything else, nothing off the screen,** from a phone to a wide screen, as in English.
-- **Why:** the letters were measured, not guessed. The font gives itself 0.89 above the line and 0.22 below; the tallest and the deepest of the nearly 39,000 letters in the app's Khmer texts need 1.0 and 0.6. Set as close as the English, two such letters one above the other would touch, and a box would cut the small consonants off.
+- **Why:** the letters were measured, not guessed. The font gives itself 0.89 above the line and 0.22 below; the tallest and the deepest of the nearly 33,000 letters in the app's Khmer texts need 1.0 and 0.6. Set as close as the English, two such letters one above the other would touch, and a box would cut the small consonants off.
 - **What it changes:** new `src/styles/khmer.css`; `src/styles/fonts.css`; `@fontsource/noto-sans-khmer` 5.3.0 (SIL OFL 1.1, [licences](../assets/LICENSES.md#fonts-and-libraries-in-the-bundle)).
 
 ---

@@ -492,7 +492,7 @@ Measured on 26 December 2026 on the built app, same machine and browser, at 1440
 
 - **The overview:** **350** draw calls in either language. The names in the 3D view are text over the canvas, not in the scene.
 - **What a page in English loads for it:** 12 kB more of scripts and styles (4.7 kB gzipped) than before this phase, and one font file, 24.5 kB, for the word "ខ្មែរ" on the button.
-- **What a page in Khmer loads besides:** the texts, one chunk of 402 kB (95 kB gzipped), and three more weights of the font, 72 kB.
+- **What a page in Khmer loads besides:** the texts, one chunk of 375 kB (93 kB gzipped), and three more weights of the font, 72 kB.
 - **Turning the page over:** the first time 0.18 s, for the texts load from this machine; after that about 16 ms, 27 ms at the longest, for the whole screen is built anew. Without the 3D view, which software GL would slow down.
 - **Not measured:** a phone, and a slow connection.
 

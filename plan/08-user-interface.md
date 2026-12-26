@@ -28,7 +28,7 @@ The stage rail and the info panel stay in sync: clicking a machine in 3D selects
 
 ## Languages
 
-The app speaks English and Khmer (phase 34). The button beside Light and Dark names the other language and turns the whole screen to it, while the plant runs on ([D43](DECISIONS.md#d43-choosing-the-language)). Khmer letters are taller than Latin ones, so their lines stand further apart ([D44](DECISIONS.md#d44-khmer-letters-on-the-screen)).
+The app speaks English and Khmer (phase 34). The button beside Light and Dark names the other language and turns the whole screen to it, while the plant runs on ([D43](DECISIONS.md#d43-choosing-the-language)). Technical words, such as the names of the machines, stay in English in both ([D42](DECISIONS.md#d42-khmer-beside-the-english)). Khmer letters are taller than Latin ones, so their lines stand further apart ([D44](DECISIONS.md#d44-khmer-letters-on-the-screen)).
 
 ## Colour rules
 

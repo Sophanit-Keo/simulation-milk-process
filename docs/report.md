@@ -147,13 +147,14 @@ The walk's code loads when it is first asked for; until then the page downloads 
 
 ### 2.9 The app in Khmer
 
-Phase 34 puts Khmer beside the English ([D42](../plan/DECISIONS.md#d42-khmer-beside-the-english)–[D44](../plan/DECISIONS.md#d44-khmer-letters-on-the-screen)). A button turns every word on the screen from one language to the other while the plant runs on, on the 3D app and on the Factory board.
+Phase 34 puts Khmer beside the English ([D42](../plan/DECISIONS.md#d42-khmer-beside-the-english)–[D44](../plan/DECISIONS.md#d44-khmer-letters-on-the-screen)). A button turns the whole screen from one language to the other while the plant runs on, on the 3D app and on the Factory board.
 
 - **English is the source.** Each of the 1,745 texts on the screen has its Khmer beside it in a plain file, so that somebody who reads Khmer can correct one without reading code. Tests read every English text out of the code and the data, and fail if one has no Khmer or if the two differ in a number.
+- **Technical words stay in English** inside the Khmer sentences, as the developer asked after trying the first version: the machines and their parts, the steps of the process, and the words of the laboratory and the control room, 173 in all. A test holds every text to the one list of them.
 - **The model stays in English.** What it writes in its logs is matched against 319 patterns and put into Khmer on the screen, so no simulation run and no recorded number changed.
 - **Khmer letters stack:** vowels above, small consonants below. The lines stand further apart than in English, by as much as the letters were measured to need, and the screen shows as much as before.
 
-The Khmer was written from the English and has not been checked by anybody who works with milk in Khmer. The [glossary](../plan/khmer-glossary.md) lists its words, and those that need a second look first.
+The Khmer was written from the English and has not been checked by anybody who works with milk in Khmer. The [glossary](../plan/khmer-glossary.md) lists its words, the technical ones that stay in English, and those that need a second look first.
 
 ## 3. Limitations
 
