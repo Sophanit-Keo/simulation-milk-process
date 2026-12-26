@@ -3,9 +3,33 @@
 import type { LangTexts, Texts } from '..';
 import aboutKhmer from './about.md?raw';
 import common from './common.json';
+import factory from './factory.json';
+import flow from './flow.json';
+import notes from './notes.json';
+import panel from './panel.json';
+import scenarios from './scenarios.json';
+import scene from './scene.json';
+import scm from './scm.json';
 import screen from './screen.json';
 import sim from './sim.json';
+import stages from './stages.json';
+import walk from './walk.json';
+import yogurt from './yogurt.json';
 
-export const texts: Texts = { ...common, ...screen };
+export const texts: Texts = {
+  ...common,
+  ...screen,
+  ...panel,
+  ...yogurt,
+  ...scm,
+  ...stages,
+  ...flow,
+  ...notes,
+  ...scenarios,
+  ...scene,
+  ...walk,
+  ...factory,
+};
+/** What the model writes in its log, as patterns (simText.ts). */
 export const simTexts: Texts = sim;
 export const about: LangTexts['about'] = aboutKhmer;

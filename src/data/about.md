@@ -120,6 +120,10 @@ A banner over the 3D view follows the newest scenario, and its log lists every s
 
 Tour, at the top of the stage list, flies the camera through the ten stages in order, 18 s at each, about 3 minutes in all, with two lines on what happens there. Tour on the yogurt line's group header and on the condensed milk line's does the same for that line's six stages, 20 s at each, about 2 minutes. A click on a stage or the plant, Escape, or Stop ends any of them.
 
+## In English and Khmer
+
+The button beside Light and Dark switches the whole app between English and Khmer. The plant runs on as it was, and the browser remembers the choice. The English is the original. The Khmer was written for this project, and nobody who works with milk in Khmer has checked it yet: the [glossary](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/plan/khmer-glossary.md) lists the words it uses and says how to correct one ([D42](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/plan/DECISIONS.md#d42-khmer-beside-the-english)).
+
 ## Accepted simplifications
 
 - Milk moves as plug flow, with no pressure drop, viscosity effects or fouling.
@@ -185,4 +189,4 @@ Equipment and logistics:
 - [Eurowag: How many euro pallets fit on a truck](https://eurowag.com/blog/how-many-euro-pallets-can-be-loaded-onto-a-truck): the truck load
 - [OEE.com: Calculating OEE](https://www.oee.com/calculating-oee/)
 
-Made with [three.js](https://threejs.org/) (MIT), [Chart.js](https://www.chartjs.org/) (MIT) and the Barlow, Barlow Condensed and IBM Plex Mono fonts ([SIL OFL 1.1](https://openfontlicense.org)). The conveyors are from [Kenney's Factory Kit](https://kenney.nl/assets/factory-kit) (CC0); the machines, vehicles and pack prints are the project's own work, and no brand appears on them.
+Made with [three.js](https://threejs.org/) (MIT), [Chart.js](https://www.chartjs.org/) (MIT) and the Barlow, Barlow Condensed, IBM Plex Mono and Noto Sans Khmer fonts ([SIL OFL 1.1](https://openfontlicense.org)). The conveyors are from [Kenney's Factory Kit](https://kenney.nl/assets/factory-kit) (CC0); the machines, vehicles and pack prints are the project's own work, and no brand appears on them.

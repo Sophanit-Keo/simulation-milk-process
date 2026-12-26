@@ -161,7 +161,7 @@ describe('the live readings', () => {
       'Crystals this seed gives': { text: '9.3 µm · smooth, under 10 µm', state: 'ok' },
     });
     expect(noteFacts('scmCrystallizers', opening)).toEqual({
-      Filling: { text: 'Tank 3, 75 % full', state: 'ok' },
+      'Filling up': { text: 'Tank 3, 75 % full', state: 'ok' },
       Crystallizing: { text: 'Tank 2, 90 % done', state: 'ok' },
       Ready: { text: 'None', state: 'idle' },
       'Feeding the filler': { text: 'Tank 1, 60 % left', state: 'ok' },

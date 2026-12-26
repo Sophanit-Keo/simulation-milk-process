@@ -81,7 +81,7 @@ export const SCM_NOTE_FACTS: Readonly<Record<string, Readonly<Record<string, Fac
     'Crystals this seed gives': (scm) => fact(scmSmoothText(scm)),
   },
   scmCrystallizers: {
-    Filling: tanksIn('filling', (tank) => t`, ${scmTankPct(tank)} full`),
+    'Filling up': tanksIn('filling', (tank) => t`, ${scmTankPct(tank)} full`),
     Crystallizing: tanksIn('crystallizing', (tank) => t`, ${pct(tank.crystallizedPct)} done`),
     Ready: tanksIn('ready', () => ''),
     'Feeding the filler': tanksIn('emptying', (tank) => t`, ${scmTankPct(tank)} left`),

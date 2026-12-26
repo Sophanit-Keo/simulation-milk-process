@@ -16,8 +16,10 @@ interface Pattern {
 /** Messages already translated, kept until there are this many: a long run writes new numbers all the time. */
 const KEPT = 1000;
 
-/** Two small letters in a row: words. Not a batch's number, a tank's letter, "1,234" or "OEE". */
+/** Two small letters in a row: words, which want Khmer. Not a batch's number, a tank's letter, "1,234" or "OEE". */
 const WORDS = /[a-z]{2}/;
+/** One will do for a pattern to fit: "6 h". */
+const MAY_FIT = /[a-z]/;
 
 const escape = (words: string): string => words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -48,8 +50,9 @@ export function createSimTranslator(texts: Readonly<Record<string, string>>, onM
     for (const { match, places, own } of patterns) {
       const found = match.exec(text);
       if (!found) continue;
+      // A value the Khmer leaves out is not looked up: the "s" of "3 pallets", "its" or "their".
       const values: string[] = [];
-      places.forEach((place, i) => (values[place] = translate(found[i + 1] ?? '')));
+      places.forEach((place, i) => (values[place] = own.includes(place) ? translate(found[i + 1] ?? '') : ''));
       return fill(own, values);
     }
     return null;
@@ -58,9 +61,9 @@ export function createSimTranslator(texts: Readonly<Record<string, string>>, onM
   const translate: SimTranslator = (text) => {
     const own = whole.get(text) ?? done.get(text);
     if (own !== undefined) return own;
-    if (!WORDS.test(text)) return text;
+    if (!MAY_FIT.test(text)) return text;
     const made = matched(text);
-    if (made === null) onMissing(text);
+    if (made === null && WORDS.test(text)) onMissing(text);
     if (done.size >= KEPT) done.clear();
     done.set(text, made ?? text);
     return made ?? text;

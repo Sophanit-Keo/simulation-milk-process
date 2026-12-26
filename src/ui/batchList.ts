@@ -8,7 +8,7 @@ import type { PanelPart } from './stagePanel';
 export const BATCH_LAMP: Readonly<Record<BatchStatus, Status>> = { filling: 'ok', hold: 'warn', released: 'ok', blocked: 'bad' };
 
 export const BATCH_STATUS_TEXT: Readonly<Record<BatchStatus, string>> = {
-  filling: msg('Filling'),
+  filling: msg('Being filled'),
   hold: msg('On hold'),
   released: msg('Released'),
   blocked: msg('Blocked'),
