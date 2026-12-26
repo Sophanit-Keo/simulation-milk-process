@@ -59,6 +59,9 @@ export function scenarioName(id: ScenarioId, variant: ScenarioVariant | null | u
   return item?.name ?? SCENARIO_MENU.find((entry) => entry.id === id)?.name ?? id;
 }
 
+/** What stays free between the open menu and the screen's side, as beside the page's own boxes. */
+const MENU_MARGIN_PX = 16;
+
 export interface ScenarioMenuOptions {
   dispatch(command: Command): void;
   /** A fault was picked: the stage where the plant reacts first. */
@@ -155,9 +158,16 @@ export function createScenarioMenu(options: ScenarioMenuOptions): ScenarioMenu {
   menu.append(separator, reset, logItem);
 
   const items = (): HTMLButtonElement[] => [...menu.querySelectorAll<HTMLButtonElement>('.menu-item')];
+  /** Its right end at the button's (app.css). Where the bar takes two rows the button stands at the left: then as far left as the screen allows. */
+  function place(): void {
+    menu.style.right = '';
+    const { left } = menu.getBoundingClientRect();
+    if (left < MENU_MARGIN_PX) menu.style.right = `${left - MENU_MARGIN_PX}px`;
+  }
   function open(): void {
     menu.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
+    place();
     (items().find((item) => item.getAttribute('aria-disabled') !== 'true') ?? items()[0])?.focus();
   }
   function close(refocus: boolean): void {
@@ -168,6 +178,7 @@ export function createScenarioMenu(options: ScenarioMenuOptions): ScenarioMenu {
   }
 
   toggle.addEventListener('click', () => (menu.hidden ? open() : close(true)), { signal });
+  window.addEventListener('resize', () => !menu.hidden && place(), { signal });
   menu.addEventListener(
     'keydown',
     (event) => {

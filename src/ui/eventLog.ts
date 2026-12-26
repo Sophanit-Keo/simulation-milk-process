@@ -30,6 +30,16 @@ export function newEntryCount(shown: readonly LogEntry[], next: readonly LogEntr
   return null;
 }
 
+/** A batch's code, "SCM-008-1" or "P8-008-1". */
+const BATCH_CODE = /([A-Z][A-Z0-9]+-\d{3}-\d+)/;
+
+/** An entry's words. A line would break after a hyphen inside a batch's code, so each code stands in a span that keeps it whole. */
+function messageText(message: string): HTMLSpanElement {
+  const text = el('span', 'log-text');
+  text.append(...message.split(BATCH_CODE).map((part, i) => (i % 2 === 1 ? el('span', 'log-code', part) : part)));
+  return text;
+}
+
 export interface EventLog {
   update(snapshot: Snapshot): void;
   dispose(): void;
@@ -61,7 +71,7 @@ export function createEventLog(root: HTMLElement): EventLog {
     const time = el('time', '', formatSimTime(entry.timeS));
     if (entry.timeS >= 0) time.dateTime = `PT${Math.floor(entry.timeS)}S`;
     // Spaces keep "Warning day 1 · 06:00 UHT plant throttled" apart in the item's text; the grid ignores them.
-    li.append(lamp, ' ', time, ' ', el('span', 'log-text', trSim(entry.message)));
+    li.append(lamp, ' ', time, ' ', messageText(trSim(entry.message)));
     // What a fault scenario caused says why (contracts v4); the scenario log shows it in full.
     if (entry.why) li.title = trSim(entry.why);
     return li;

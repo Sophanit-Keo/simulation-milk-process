@@ -19,3 +19,135 @@
 :root:lang(km):not([data-texts]) .view > :not(#viewport, #loading) {
   visibility: hidden;
 }
+
+/*
+ * Text that may take several lines. Noto Sans Khmer reaches 1.0 of its size above the line it stands on ("ក៏") and 0.6
+ * below ("ញ្ចុះ"), so at 1.6 no letter meets one of the next line.
+ */
+:root:lang(km)
+  :is(
+    .about,
+    .batch-hint,
+    .fb-empty,
+    .fb-line-filler,
+    .fb-load-error,
+    .fb-note,
+    .fill-hist-ends,
+    .flow-does,
+    .flow-name,
+    .flow-reading,
+    .hint,
+    .how,
+    .log-text,
+    .menu-item,
+    .notes-fact,
+    .notes-fact dd,
+    .notes-heading,
+    .notes-summary,
+    .notes-text,
+    .notes-title,
+    .overlay-stopped,
+    .p-what,
+    .sc-entry,
+    .sc-last,
+    .tour-line,
+    .trend-key,
+    .val dt,
+    .val-state dd,
+    .walk-body,
+    .walk-found,
+    .walk-goal,
+    .walk-limit,
+    .walk-more h3,
+    .walk-note,
+    .walk-done,
+    .walk-prompt,
+    .walk-sum,
+    .walk-tip,
+    .walk-value,
+    .webgl-missing,
+    .yogurt-batch-head
+  ) {
+  line-height: 1.6;
+}
+/* A title that may take two. */
+:root:lang(km) :is(.about-body h2, .about-body h3, .overlay-stopped h2, .panel h2, .walk-board h2, .walk-card h2) {
+  line-height: 1.5;
+}
+/* The rows of the live values are of one line, nearly all: closer together, so the list is as long as in English. */
+:root:lang(km) .vals {
+  gap: 4px;
+}
+
+/* A name on one line that ends in "…" where it is too long: its box hides what runs over, so it takes in the letters' height. */
+:root:lang(km) :is(.group-name, .k-l, .k-s, .k-pair > *, .k-v, .sc-summary, .stage .name, .walk-hall) {
+  padding-block: 0.1em 0.5em;
+  margin-block: -0.1em -0.5em;
+}
+:root:lang(km) .walk-card .btn > span {
+  padding-block: 3px 0.5em;
+  margin-bottom: calc(3px - 0.5em);
+}
+
+/* The rail: the heads' buttons on one line, and room for the lines' names beside their tours. */
+:root:lang(km) .rail-head {
+  gap: 4px;
+}
+:root:lang(km) .link {
+  white-space: nowrap;
+}
+:root:lang(km) .group-toggle {
+  gap: 5px;
+  padding-inline: 5px;
+}
+:root:lang(km) .group-head > .tour-group {
+  padding-inline: 4px;
+}
+
+/* The top bar: Khmer's words are longer, so on one row at 1280 px they stand closer. */
+@media (max-width: 1360px) and (min-width: 721px) {
+  :root:lang(km) .bar {
+    column-gap: 10px;
+  }
+  :root:lang(km) .brand-title {
+    gap: 5px;
+  }
+  :root:lang(km) .brand h1 {
+    font-size: 19px;
+  }
+  :root:lang(km) .bar .btn {
+    padding-inline: 9px;
+  }
+}
+/* Between a phone and a laptop the rail is narrower in English; Khmer's names need its full width. */
+@media (max-width: 1100px) and (min-width: 721px) {
+  :root:lang(km) .app {
+    grid-template-columns: 236px minmax(0, 1fr);
+  }
+}
+/* A phone: the banner's summary wraps rather than end in "…". */
+@media (max-width: 720px) {
+  :root:lang(km) .sc-summary {
+    line-height: 1.6;
+    white-space: normal;
+  }
+}
+
+/* The walk (walk.css): the prompt as high as in English, and the map's names clear of the next hall's. */
+:root:lang(km) .walk-prompt {
+  padding-block: 8px;
+}
+:root:lang(km) .map-name {
+  font-size: 1.95px;
+}
+/* A phone on its side: a goal of two lines still ends above the thumb's stick. */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root:lang(km) .walk-aim .walk-goal {
+    line-height: 1.4;
+  }
+}
+
+/* The Factory board (factory.css): a word stands clear of the number after it, as English's spaced letters leave it. */
+:root:lang(km) :is(.fb-k, .fb-unit, .fb-word) {
+  word-spacing: 0.2em;
+}

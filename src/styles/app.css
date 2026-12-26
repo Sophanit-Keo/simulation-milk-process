@@ -193,12 +193,17 @@ button {
   cursor: not-allowed;
   opacity: 0.6;
 }
-/* The caret says it opens a menu, as the preview's Scenarios summary did. */
+/* The caret says it opens a menu, as the preview's Scenarios summary did. Drawn: the sign ▾ comes from whatever font has
+   it, and beside Khmer that may be one where it is a dot. */
 .btn-menu::after {
-  content: '▾';
-  margin-left: 6px;
-  font-size: 12px;
-  color: var(--muted);
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 6px;
+  margin-left: 7px;
+  background: var(--muted);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  vertical-align: 1px;
 }
 .btn-menu[aria-expanded='true'] {
   border-color: var(--accent);
@@ -411,7 +416,8 @@ a.link {
   text-decoration: underline;
 }
 
-/* The scenario menu (src/ui/scenarioMenu.ts): a list under its button, over the 3D view. */
+/* The scenario menu (src/ui/scenarioMenu.ts, which moves it right where it would run off the screen): a list under its
+   button, over the 3D view. */
 .menu-wrap {
   position: relative;
 }
@@ -746,10 +752,12 @@ a.link {
 .swatch.t140 {
   background: var(--t140);
 }
-/* While the UHT plant cleans (src/ui/pipeLegend.ts): the fluids on a line of their own, the one in the circuit marked. */
+/* While the UHT plant cleans (src/ui/pipeLegend.ts): the fluids on a line of their own, the one in the circuit marked.
+   They take the width that the temperatures need, or the legend would grow over the mouse hint. */
 .legend-clean {
   display: flex;
-  flex-basis: 100%;
+  width: 0;
+  min-width: 100%;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
@@ -1552,6 +1560,10 @@ kbd {
   grid-area: text;
   overflow-wrap: anywhere;
 }
+/* A batch's code stays in one piece: a line would break after a hyphen in it. */
+.log-code {
+  white-space: nowrap;
+}
 
 /* KPI strip. Each column's share follows the widest text its card holds at the longest values a run
    reaches by phase 4 ("F0 99.99 · B* 9.99", "999,999 L diverted", "9,999,999 trays made", "99.9 days
@@ -1753,6 +1765,14 @@ kbd {
   .kpi[data-kpi='uht'],
   .kpi[data-kpi='sterility'] {
     grid-column: span 2;
+  }
+  /* The title and its links on one row of a phone 390 px wide; on a narrower one the last link goes under them. */
+  .brand-title {
+    flex-wrap: wrap;
+    gap: 0 5px;
+  }
+  .brand-title > * {
+    white-space: nowrap;
   }
   .brand h1 {
     font-size: 19px;
@@ -2033,10 +2053,13 @@ kbd {
   color: var(--ink);
 }
 .notes-title::before {
-  content: '▸';
+  content: '';
   display: inline-block;
-  width: 14px;
-  color: var(--accent);
+  width: 7px;
+  height: 8px;
+  margin-right: 7px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
   transition: transform 0.15s;
 }
 .notes[open] .notes-title::before {
