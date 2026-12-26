@@ -159,7 +159,8 @@
     transform: none;
   }
 }
-@media (max-width: 1150px) {
+/* The bar without the plant's state, which has no room beside the panel in either language. */
+@media (max-width: 1200px) {
   .app[data-full] .bar .run {
     display: none;
   }

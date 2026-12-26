@@ -75,6 +75,11 @@
 :root:lang(km) :is(.about-body h2, .about-body h3, .overlay-stopped h2, .panel h2, .walk-board h2, .walk-card h2) {
   line-height: 1.5;
 }
+/* Stage 11's product buttons: two lines where the panel is narrow, as in English, and as high. */
+:root:lang(km) .next-product .btn {
+  padding-block: 3px;
+  line-height: 1.6;
+}
 /* The rows of the live values are of one line, nearly all: closer together, so the list is as long as in English. */
 :root:lang(km) .vals {
   gap: 4px;

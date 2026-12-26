@@ -1,12 +1,13 @@
 // The Khmer version (phase 34, D42–D44) in the browser: the button turns the page to Khmer and back while the plant runs
-// on; no English is left on any part of the screen; no letter is cut and no line stands in the next one on a laptop, a
-// tablet and a phone; the walk and the Factory board speak Khmer too. What each text says is the unit tests' (tests/i18n/):
-// that every English text has its Khmer, with the same places and the same numbers.
+// on; no English is left on any part of the screen but the technical words (plan/khmer-glossary.md); no letter is cut and
+// no line stands in the next one on a laptop, a tablet and a phone; the walk and the Factory board speak Khmer too. What
+// each text says is the unit tests' (tests/i18n/): that every English text has its Khmer, with the same places, the same
+// numbers and the same technical words.
 //
 // Most of it is about the screen round the 3D view, so those tests open the page without WebGL, where it comes at once.
 import type { Page } from '@playwright/test';
 import { LANG_KEY } from '../src/ui/language';
-import { englishIn, hasKhmer, numbersIn } from '../tests/i18n/khmer';
+import { englishIn, hasKhmer, numbersIn, touches } from '../tests/i18n/khmer';
 import { expect, test } from './fixtures';
 import { afterHudUpdates, ALL_STAGES, clockTimeS, railButton, waitForClock, waitForScene } from './helpers';
 import { drawOf, EMAIL, lineRow, signIn, test as factoryTest, UHT_CARDS, uhtCards } from './letReportFake';
@@ -48,22 +49,24 @@ async function textsIn(page: Page, root = 'body'): Promise<string[]> {
   }, root);
 }
 
-/** The texts under `root` with an English word in them. */
-async function leftInEnglish(page: Page, root = 'body'): Promise<string[]> {
-  return (await textsIn(page, root)).filter((text) => englishIn(text).length > 0);
-}
+/** An English word left in a text that is not a technical one, or one without a space between it and the Khmer. */
+const hasEnglish = (text: string): boolean => englishIn(text).length > 0 || touches(text);
+/** The texts under `root` with English left in them. */
+const leftInEnglish = async (page: Page, root = 'body'): Promise<string[]> => (await textsIn(page, root)).filter(hasEnglish);
 
 /**
  * What a reader would miss on the page as it stands: letters that a box hides, names cut short, lines closer than Khmer's
- * letters are tall, and texts that run off the screen. What scrolls out of sight is not cut.
+ * letters are tall, and texts that run off the screen, all under `root`. What scrolls out of sight is not cut.
  */
-async function layoutFaults(page: Page): Promise<string[]> {
+async function layoutFaults(page: Page, root = 'body'): Promise<string[]> {
   await page.evaluate(() => document.fonts.ready);
-  return page.evaluate(() => {
+  return page.evaluate((selector) => {
     const context = document.createElement('canvas').getContext('2d');
     if (!context) throw new Error('no 2D context');
     const found = new Set<string>();
-    const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const top = document.querySelector(selector);
+    if (!top) throw new Error(`no ${selector}`);
+    const nodes = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
     while (nodes.nextNode()) {
       const node = nodes.currentNode as Text;
       const parent = node.parentElement;
@@ -75,16 +78,15 @@ async function layoutFaults(page: Page): Promise<string[]> {
       const style = getComputedStyle(parent);
       context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
       const { fontBoundingBoxAscent, actualBoundingBoxAscent, actualBoundingBoxDescent } = context.measureText(node.data);
-      const say = (what: string): unknown => found.add(`${what}: "${node.data.trim().slice(0, 40)}" (${parent.className || parent.tagName})`);
+      const say = (what: string): unknown => found.add(`${what}: "${node.data.trim().slice(0, 40)}" (${parent.getAttribute('class') ?? parent.tagName})`);
       const lines = new Set(rects.map(({ top }) => Math.round(top))).size;
       if (lines > 1 && parseFloat(style.lineHeight) < 1.5 * parseFloat(style.fontSize) - 0.01) say(`lines ${style.lineHeight} apart at ${style.fontSize}`);
-      let scrolls = false;
+      let apart = false; // it scrolls out of sight, or is there for screen readers alone
       for (let box: Element | null = parent; box && box !== document.documentElement; box = box.parentElement) {
         const { overflowX, overflowY } = getComputedStyle(box);
-        scrolls = [overflowX, overflowY].some((value) => value === 'auto' || value === 'scroll');
-        if (scrolls) break;
         if (overflowX === 'visible' && overflowY === 'visible') continue;
-        if (box.clientWidth <= 2) break; // for screen readers alone
+        apart = [overflowX, overflowY].some((value) => value === 'auto' || value === 'scroll') || box.clientWidth <= 2;
+        if (apart) break;
         const { left, top } = box.getBoundingClientRect();
         const inner = { left: left + box.clientLeft, top: top + box.clientTop };
         for (const rect of rects) {
@@ -93,11 +95,11 @@ async function layoutFaults(page: Page): Promise<string[]> {
           if (base - actualBoundingBoxAscent < inner.top - 0.6 || base + actualBoundingBoxDescent > inner.top + box.clientHeight + 0.6) say('letters cut');
         }
       }
-      if (!scrolls && rects.some(({ left, right }) => left < -1 || right > innerWidth + 1)) say('off the screen');
+      if (!apart && rects.some(({ left, right }) => left < -1 || right > innerWidth + 1)) say('off the screen');
     }
     if (document.documentElement.scrollWidth > innerWidth) found.add(`the page is ${document.documentElement.scrollWidth} px wide`);
     return [...found];
-  });
+  }, root);
 }
 
 /** Presses whatever has this test id, shown or folded away. */
@@ -194,7 +196,7 @@ test('the button turns the screen to Khmer and back, and the plant stands as it 
   await toggle(page).click();
   await expect(html(page)).toHaveAttribute('lang', 'km');
   await expect(toggle(page)).toHaveText('English');
-  await expect(page).toHaveTitle('ការត្រាប់តាមរោងចក្រទឹកដោះគោ UHT');
+  await expect(page).toHaveTitle('Simulation រោងចក្រទឹកដោះគោ UHT');
   await afterHudUpdates(page);
   expect(askedForKhmer().length, 'now it has').toBeGreaterThan(0);
   expect(await state(), 'the same plant, the same choice, the same numbers').toEqual(before);
@@ -249,7 +251,7 @@ test('a link in Khmer leads on in Khmer: from the plant to the Factory board and
   await expect(page.getByTestId('factory-signin').getByRole('heading'), 'and in English after the button').toHaveText('Sign in');
 });
 
-test('no English is left in Khmer: every stage, batch, dialog, tour and scenario', async ({ page }) => {
+test('no English is left in Khmer but the technical words: every stage, batch, dialog, tour and scenario', async ({ page }) => {
   await without3d(page);
   await page.goto('/?lang=km');
   await waitForClock(page);
@@ -260,7 +262,7 @@ test('no English is left in Khmer: every stage, batch, dialog, tour and scenario
     const texts = await textsIn(page);
     read += texts.length;
     expect(texts.filter(hasKhmer).length, `${part}: the page is in Khmer`).toBeGreaterThan(60);
-    left.push(...texts.filter((text) => englishIn(text).length > 0).map((text) => `${part}: ${text}`));
+    left.push(...texts.filter(hasEnglish).map((text) => `${part}: ${text}`));
   });
   expect([...new Set(left)]).toEqual([]);
   expect(read, 'texts read').toBeGreaterThan(5_000);
@@ -357,8 +359,10 @@ test('the names in the 3D view and the walk are in Khmer, and the round goes on 
   await waitForClock(page);
   await page.addStyleTag({ content: '.lil-gui { display: none !important }' });
   const labels = await textsIn(page, '#viewport');
-  expect(labels.filter(hasKhmer).length, 'machines and halls with a Khmer name').toBeGreaterThan(80);
+  expect(labels.filter(hasKhmer).length, 'halls, stores, units and states in Khmer; most machines keep their English names').toBeGreaterThan(80);
   expect(await leftInEnglish(page, '#viewport')).toEqual([]);
+  const homogenizerLabel = page.locator('.equipment-label', { hasText: 'Homogenizer' }).first();
+  await expect(homogenizerLabel, 'a machine keeps its English name').toBeAttached();
 
   const enter = async (): Promise<void> => {
     await page.getByTestId('walk').click();
@@ -378,14 +382,21 @@ test('the names in the 3D view and the walk are in Khmer, and the round goes on 
   await page.getByTestId('walk-board-open').click();
   await expect(page.getByTestId('walk-board').locator('[data-check="globules"]')).toHaveAttribute('data-verdict', 'ok');
   expect(await leftInEnglish(page), 'the board').toEqual([]);
+  const window = page.viewportSize() ?? { width: 1280, height: 720 };
+  for (const [width, height] of [[1024, 768], [390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    await afterHudUpdates(page);
+    expect(await layoutFaults(page, '.walk'), `the board at ${width} × ${height}, its map with the halls' names`).toEqual([]);
+  }
+  await page.setViewportSize(window);
   await page.getByTestId('walk-board-open').click();
   await page.getByTestId('walk-leave').click();
   await expect(page.getByTestId('walk-hud')).toBeHidden();
 
   await toggle(page).click();
   await expect(html(page)).toHaveAttribute('lang', 'en');
-  await expect(page.locator('.equipment-label', { hasText: 'Homogenizer' }).first(), 'the 3D view changes with it').toBeAttached();
-  expect((await textsIn(page, '#viewport')).filter(hasKhmer), 'and leaves no Khmer name').toEqual([]);
+  await expect(homogenizerLabel).toBeAttached();
+  expect((await textsIn(page, '#viewport')).filter(hasKhmer), 'the 3D view changes with it, and leaves no Khmer').toEqual([]);
   await enter();
   await page.getByTestId('walk-board-open').click();
   await expect(page.getByTestId('walk-sum'), 'the round goes on').toHaveText('1 of 27 checks made: 1 in its limits, 0 out of their limits.');
@@ -412,7 +423,7 @@ factoryTest('the Factory board in Khmer: signed out, signed in and in 3D, and th
   await expect(lineRow(page, 'UHT-line 3').getByTestId('line-status')).toHaveText('បានឈប់');
   // Let Report's own words stay as they were written there: the lines' names, products and fillers.
   const theirs = new RegExp([...letReport.lines.flatMap(({ name, product, filler }) => [name, product, filler]), EMAIL].filter(Boolean).map((word) => word.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|'), 'g');
-  const left = async (): Promise<string[]> => (await textsIn(page)).filter((text) => englishIn(text.replace(theirs, ' ')).length > 0);
+  const left = async (): Promise<string[]> => (await textsIn(page)).filter((text) => hasEnglish(text.replace(theirs, ' ')));
   expect(await left()).toEqual([]);
 
   await page.getByTestId('view-3d').click();
