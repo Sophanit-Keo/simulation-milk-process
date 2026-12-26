@@ -486,6 +486,16 @@ Measured on 24 December 2026 the same way as phase 32, with no console errors.
 - **The way to the next check** is worked out when the check changes, and anew when they leave it: every few seconds for someone who wanders about. In Node on the same machine that takes about 15 ms to a machine in the same hall, 30 ms to the next line, and 0.1 to 0.2 s from the reception to the cold room, the farthest there is.
 - **Not measured:** the frame rate on a real GPU, and on a phone.
 
+### Phase 34: the app in Khmer
+
+Measured on 26 December 2026 on the built app, same machine and browser, at 1440 × 900.
+
+- **The overview:** **350** draw calls in either language. The names in the 3D view are text over the canvas, not in the scene.
+- **What a page in English loads for it:** 12 kB more of scripts and styles (4.7 kB gzipped) than before this phase, and one font file, 24.5 kB, for the word "ខ្មែរ" on the button.
+- **What a page in Khmer loads besides:** the texts, one chunk of 402 kB (95 kB gzipped), and three more weights of the font, 72 kB.
+- **Turning the page over:** the first time 0.18 s, for the texts load from this machine; after that about 16 ms, 27 ms at the longest, for the whole screen is built anew. Without the 3D view, which software GL would slow down.
+- **Not measured:** a phone, and a slow connection.
+
 ## To do on a real GPU
 
 G1 asks for 60 fps on the grey-box plant on a mid-range laptop. Only the developer can sign that, on real hardware:

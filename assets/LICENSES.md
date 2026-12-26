@@ -53,11 +53,12 @@ Copied unmodified from the Factory Kit 3.0 zip's `Models/GLB format/` folder (SH
 
 ## Fonts and libraries in the bundle
 
-Not assets in `public/`, but third-party work the built app ships; checked on 2026-10-27 (phase 6) against each package's `package.json` at the version `package.json` pins. The About panel credits the fonts, three.js and Chart.js.
+Not assets in `public/`, but third-party work the built app ships; checked on 2026-10-27 (phase 6), the Khmer font on 2026-12-26 (phase 34), against each package's `package.json` at the version `package.json` pins. The About panel credits the fonts, three.js and Chart.js.
 
 | Package | Version | Licence | In the app |
 |---|---|---|---|
 | `@fontsource/barlow`, `@fontsource/barlow-condensed`, `@fontsource/ibm-plex-mono` | 5.3.0 | [SIL OFL 1.1](https://openfontlicense.org) | The UI fonts, bundled by Vite from `src/styles/fonts.css`; no request leaves the site |
+| `@fontsource/noto-sans-khmer` | 5.3.0 | [SIL OFL 1.1](https://openfontlicense.org) | The Khmer letters, in four weights, from the same file (phase 34) |
 | `three` (with its meshopt decoder, `three/addons/libs/meshopt_decoder.module.js`) | 0.186.1 | MIT | The 3D view; the decoder unpacks the hero models |
 | `chart.js` | 4.5.1 | MIT | The trend charts in the stage panel |
 | `lil-gui` | 0.21.0 | MIT | The debug panel, only with `?debug` and loaded on demand |

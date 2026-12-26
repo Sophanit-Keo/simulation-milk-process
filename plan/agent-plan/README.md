@@ -39,6 +39,7 @@ Build the simulation with seven agents. Each one owns one part of the code, and 
 | 31. The cup filling room's machines explained | after Y3 | process, ui, scene | A note for each machine of the room in stage 15's panel (what it does, how it works, what the 3D view shows) with live readings; name tags on the room's units; the check gates' platform, field, strobe and chute | [Phase 31](phase-31-cup-room-machines-explained.md) |
 | 32. The condensed milk line | after Y3 | process, sim, scene, ui, qa | A third line, stages 17–22: sweetened condensed milk from its milk silo through the evaporator and the crystallizing tanks to an Elmar piston filler, an Angelus can seamer and a can store | [Phase 32](phase-32-condensed-milk-line.md) |
 | 33. The QA walk | after Y3 | scene, ui, process, qa | A quality inspector whom the viewer walks through the plant, like a game: 27 checks along the three lines against their limits, a card for every machine, two cameras, and a full view | [Phase 33](phase-33-qa-walk.md) |
+| 34. The app in Khmer | after Y3 | ui, process, lead, scene, factory-* agents, qa | Every word on the screen in Khmer as well as English, turned over by one button while the plant runs on; a glossary for a Khmer speaker to correct | [Phase 34](phase-34-khmer.md) |
 
 ## The agents
 

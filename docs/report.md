@@ -2,7 +2,7 @@
 
 # UHT milk plant simulation: report
 
-A browser-based 3D simulation of one UHT milk plant, from the raw-milk silo to the truck, built over twelve weeks in six phases ([roadmap](../plan/09-development-roadmap.md)), and since then a yogurt wing beside it, Line P8, built in phases 15–21 ([chapter 2.6](#26-the-yogurt-line-line-p8)), a sweetened condensed milk line, built in phase 32 ([chapter 2.7](#27-the-sweetened-condensed-milk-line)), and a walk through all three as the plant's quality inspector, built in phase 33 ([chapter 2.8](#28-the-qa-walk)). This report gathers what was built, how it works, how it was checked and what it leaves out. Its technical chapter is `process`'s ([phase 6](../plan/agent-plan/phase-6-polish-and-present.md)); `lead` assembled the rest.
+A browser-based 3D simulation of one UHT milk plant, from the raw-milk silo to the truck, built over twelve weeks in six phases ([roadmap](../plan/09-development-roadmap.md)), and since then a yogurt wing beside it, Line P8, built in phases 15–21 ([chapter 2.6](#26-the-yogurt-line-line-p8)), a sweetened condensed milk line, built in phase 32 ([chapter 2.7](#27-the-sweetened-condensed-milk-line)), and a walk through all three as the plant's quality inspector, built in phase 33 ([chapter 2.8](#28-the-qa-walk)). Since phase 34 all of it can be read in Khmer as well as in English ([chapter 2.9](#29-the-app-in-khmer)). This report gathers what was built, how it works, how it was checked and what it leaves out. Its technical chapter is `process`'s ([phase 6](../plan/agent-plan/phase-6-polish-and-present.md)); `lead` assembled the rest.
 
 ## 1. Goal and scope
 
@@ -144,6 +144,16 @@ Phase 33 lets the viewer into the plant ([D39](../plan/DECISIONS.md#d39-the-qa-i
 - **The full view** gives the plant the whole window or the whole screen, with or without the walk.
 
 The walk's code loads when it is first asked for; until then the page downloads nothing of it.
+
+### 2.9 The app in Khmer
+
+Phase 34 puts Khmer beside the English ([D42](../plan/DECISIONS.md#d42-khmer-beside-the-english)–[D44](../plan/DECISIONS.md#d44-khmer-letters-on-the-screen)). A button turns every word on the screen from one language to the other while the plant runs on, on the 3D app and on the Factory board.
+
+- **English is the source.** Each of the 1,745 texts on the screen has its Khmer beside it in a plain file, so that somebody who reads Khmer can correct one without reading code. Tests read every English text out of the code and the data, and fail if one has no Khmer or if the two differ in a number.
+- **The model stays in English.** What it writes in its logs is matched against 319 patterns and put into Khmer on the screen, so no simulation run and no recorded number changed.
+- **Khmer letters stack:** vowels above, small consonants below. The lines stand further apart than in English, by as much as the letters were measured to need, and the screen shows as much as before.
+
+The Khmer was written from the English and has not been checked by anybody who works with milk in Khmer. The [glossary](../plan/khmer-glossary.md) lists its words, and those that need a second look first.
 
 ## 3. Limitations
 

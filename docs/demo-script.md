@@ -9,6 +9,7 @@ Two demos: the UHT line (about 12 minutes, below) and [the yogurt line](#the-yog
 - Open the deployed link in a clean Chrome or Edge window, at 1440 × 900 or larger, zoom 100%. Wait until "Loading the plant…" has gone and the clock in the top bar runs.
 - The plant always opens the same way: day 8 at 06:00, ×10, seed 81006. Reload to start over.
 - Keys: Space pauses, 1–5 pick ×1 to ×10,000, Esc goes back to the whole plant.
+- **In Khmer:** press ខ្មែរ in the top bar, or open the link with `?lang=km` at its end. The plant and every number stay the same; this script gives the buttons' English names, and pressing English brings them back.
 - **Timing.** The clock times below are when to click. A minute either way changes a few numbers (the tank level when a fault starts, so when the fillers stop); the scenario's own numbers (divert within 3 s, 113 min out, 50 bar, 84%) never change.
 - The plant's own random breakdowns (a filler about every 8 h of running) may add a line or two to "What happened"; they don't change the steps below.
 

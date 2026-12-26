@@ -26,6 +26,10 @@ The stage rail and the info panel stay in sync: clicking a machine in 3D selects
 - QA walk (phase 33): the viewer walks a quality inspector through the halls and checks machines and products against their limits. The keys, the cameras and the marks on the floor are in [D40](DECISIONS.md#d40-walking-the-cameras-and-the-full-view), the 27 checks in [D41](DECISIONS.md#d41-the-qa-round-and-its-limits).
 - Full view (phase 33): F, or the button at the top right of the 3D view, gives the plant the whole window, and the whole screen where the browser allows it. The clock and the scenarios stay, the rail, the log and the KPI strip are put away, and a picked stage's panel floats over the plant.
 
+## Languages
+
+The app speaks English and Khmer (phase 34). The button beside Light and Dark names the other language and turns the whole screen to it, while the plant runs on ([D43](DECISIONS.md#d43-choosing-the-language)). Khmer letters are taller than Latin ones, so their lines stand further apart ([D44](DECISIONS.md#d44-khmer-letters-on-the-screen)).
+
 ## Colour rules
 
 - Pipes: blue for cold milk, through yellow, to red at UHT temperature.

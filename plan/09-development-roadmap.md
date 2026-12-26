@@ -120,6 +120,16 @@ What could follow, in order:
 2. sound: the machines' hum, louder as one walks up;
 3. other people at work in the halls.
 
+## The app in Khmer (phase 34)
+
+Every word on the screen can now be read in Khmer as well as in English, in the 3D app and on the Factory board ([D42](DECISIONS.md#d42-khmer-beside-the-english)–[D44](DECISIONS.md#d44-khmer-letters-on-the-screen)). The developer asked for it after the QA walk. The simulation itself is unchanged.
+
+- [ ] One button turns the app to Khmer and back while the plant runs on; no English is left on the screen; no Khmer letter is cut off. *Built in [phase 34](agent-plan/phase-34-khmer.md#status); waits for somebody who works with milk in Khmer to read the [glossary](khmer-glossary.md), and for the developer to approve D42–D44.*
+
+What could follow, in order:
+1. the corrections of a Khmer speaker from a dairy;
+2. the report, the slides and the demo script in Khmer.
+
 ---
 
 ← [8. User interface](08-user-interface.md) · [10. Risks & simplifications](10-risks-and-simplifications.md) →

@@ -47,6 +47,9 @@ This log settles the numbers and rules that the plan left open or that the [revi
 | [D39](#d39-the-qa-inspector-and-the-walk-through-the-plant) | The QA inspector: a person in the plant whom the viewer steers from machine to machine; view only, loaded when asked for | — | Proposed |
 | [D40](#d40-walking-the-cameras-and-the-full-view) | How they walk and what stops them, the two cameras, the keys and the thumb stick, the full view | — | Proposed |
 | [D41](#d41-the-qa-round-and-its-limits) | The QA round: 27 checks along the three lines, and what each limit rests on (schema 16) | — | Proposed |
+| [D42](#d42-khmer-beside-the-english) | The app in Khmer as well as English: what is translated, where the Khmer stands, and what keeps the two together | — | Proposed |
+| [D43](#d43-choosing-the-language) | The language button, the language a page opens in, and what stays as it was when it changes | — | Proposed |
+| [D44](#d44-khmer-letters-on-the-screen) | The Khmer font, and the room its letters need | — | Proposed |
 
 ## D1. Batch size
 
@@ -1143,6 +1146,62 @@ The keys `sim` added (schema 4), with the formulas in `src/sim/liquid/stageModel
   - **Machines without a check** have a card too: what the machine does, in two or three lines, and up to three of its live values. 69 have one, so all 96 that can be walked up to say something.
 - **Why:** where the model already diverts, holds or throws out by a limit, the check reads that same number, so the two cannot drift apart. Only what no model decides on needed a number of its own, and the two that are law are taken from the law.
 - **What it changes:** `plant.json` schema 16 (`qa`, typed and checked in `src/contracts/qaConfig.ts`), new `src/data/walkMachines.json`, `src/ui/walk/checks.ts` and `round.ts`.
+
+## D42. Khmer beside the English
+
+- **Status:** Proposed
+- **Date:** 2026-12-26
+- **Review note:** none (the developer asked: "I want the Khmer version too can u?"; [phase 34](agent-plan/phase-34-khmer.md))
+- **Decision:** the whole app can be read in Khmer as well as in English, the 3D app and the Factory board alike.
+  - **What is in Khmer:** every word on the screen and every word a screen reader says: the bars, lists and panels, the names in the 3D view, the logs, the scenarios, the tours, the QA walk, About, the notes while something loads and when something fails.
+  - **What stays in English:** the project's documents, the code, the `?debug` panel, the errors that only a developer meets, the print on the packs and the "QA" on the inspector's coat. So do the trade's abbreviations (UHT, CIP, pH), names (Elmar, Angelus, Let Report) and the signs of units (L/h, °C, bar).
+  - **English is the source.** A text stands in the code or in `src/data` as it always did. Its Khmer stands in `src/i18n/km/`, one file for each part of the screen, as `"English": "Khmer"`: 1,745 texts there, 319 more for what the model writes, and the About text.
+  - **The model stays in English.** It puts its numbers and names into a message as it writes it: "Filler A stopped: jam at the folding station". The screen matches the message against the patterns of `sim.json` ("Filler {0} stopped: {1}") and puts what stood in its places into the Khmer. So the snapshot, the recorded runs and every number stay as they were.
+  - **The words** are in the [glossary](khmer-glossary.md), with how to correct one.
+- **Rules:**
+  - **One English text has one Khmer.** Where Khmer needs two words, the English is made more exact. That changed two labels: a batch that is "Filling" now is "Being filled", and a crystallizing tank that is "Filling" now is "Filling up". The stage's name, "Filling", stays.
+  - **Nothing is left out by accident.** The unit tests read every English text out of the code, the data and the two pages. They fail if one has no Khmer, if a Khmer text belongs to none, or if the two differ in a number or in a place for one.
+  - **Numbers look the same in both languages,** 1,234.5 and not ១.២៣៤,៥, so that they can be compared with each other and with a machine's own screen.
+  - **A report for Let Report** has its description in the viewer's language, as whoever signs it will read it. Its title, category, product and place are Let Report's own names and stay in English ([D18](#d18-reporting-a-fault-in-let-report)).
+  - **Who reads English loads no Khmer,** but for the font of the one word on the button. The Khmer texts are a file of their own, 402 kB (95 kB compressed), which loads when somebody first asks for Khmer.
+- **Why:**
+  - With the English itself on the left, a reader of Khmer sees both side by side and can correct a line without reading any code. An invented name for each text (`panel.batch.released`) would have to be looked up.
+  - An English text that changes loses its Khmer, and the tests say so. A name would still find the old Khmer, and nobody would notice that it now says something else.
+- **Not settled:** the Khmer itself. It was written from the English, with a dictionary for the biology. Nobody who works with milk in Khmer has read it.
+- **What it changes:** new `src/i18n/` and `plan/khmer-glossary.md`; every text of `src/ui/`, `src/scene/` and `src/factory/` goes through it. The contracts stay at version 13 and `plant.json` at schema 16.
+
+## D43. Choosing the language
+
+- **Status:** Proposed
+- **Date:** 2026-12-26
+- **Review note:** none ([D42](#d42-khmer-beside-the-english))
+- **Decision:**
+  - **A button** beside Light and Dark, on both pages. It names the other language in that language, "ខ្មែរ" or "English": whoever reads only one of them must be able to find it.
+  - **The language a page opens in** is the first of these that says one: the address (`?lang=km` or `?lang=en`, for a link to share), the viewer's last choice in this browser, the browser's own language if that is Khmer. Else it is English. Where the address says one, the links between the two pages say it too, so that whoever came by a Khmer link stays in Khmer.
+  - **The plant runs on** when the language changes. The screen is built anew in the other language round what the viewer had: the stage and the batch picked, the set points, the trends so far, the QA round, a banner that was put away. On the Factory board the sign-in, the connection to Let Report, the machine picked and the view stay. Two things do not: a running tour ends, and a machine note that was unfolded folds again.
+- **Rules:**
+  - **No word flashes up in the other language.** The language is known before the first text shows. Until the Khmer texts are there, the page shows a loading note in Khmer and no other words.
+  - **If they cannot load,** the page opens in English, and the button can be pressed again.
+  - **The page says which language it is in** (`<html lang>`), so that a screen reader speaks it in the right voice and the browser breaks its lines in the right places.
+  - **Not during the walk or in the full view:** the title row with the button is put away there. The round goes on in the other language after leaving, changing it and going in again.
+- **Why:** in a lesson somebody switches in the middle of a run, to look up what a word means. If the plant began again, the fault they were looking at would be gone.
+- **What it changes:** new `src/ui/language.ts` and `pageText.ts`, an inline script in `index.html` and `factory.html`; `createHud` takes over what an earlier one kept (`HudState`).
+
+## D44. Khmer letters on the screen
+
+- **Status:** Proposed
+- **Date:** 2026-12-26
+- **Review note:** none ([D42](#d42-khmer-beside-the-english))
+- **Decision:**
+  - **The font** is Noto Sans Khmer in four weights, the clearest of five that were tried at 11 to 13 px on the dark panels. It ships with the app like the others, so no other site is asked for it. Latin words and numbers inside a Khmer text keep the app's own fonts.
+  - **Room for the letters.** Khmer stacks its letters: vowels above, one or two small consonants below. Over the app's own Khmer texts they reach up to 1.0 of the font's size above the line and up to 0.6 below it, which is more than the font itself says. So text that can take two lines has them 1.6 apart (about 1.4 in English), and a box that cuts off what runs over takes in 0.5 below the line.
+  - **No spaced letters and no capitals.** The small headings of the panels are set in spaced capitals in English. Spacing tears a Khmer letter from its vowel, and Khmer has no capitals; the Latin words among them keep their own.
+  - **No hidden characters** between words. Khmer writes no spaces between them, but browsers know the language and break its lines at the right places.
+- **Rules:**
+  - **As much on the screen as in English:** the rail, the panel and the 3D view are as large at 1280 × 720 and at 1440 × 900, and the top bar takes one row from 1280 px on. For that the bar's words and buttons stand a little closer together in Khmer.
+  - **Nothing cut off, nothing over anything else, nothing off the screen,** from a phone to a wide screen, as in English.
+- **Why:** the letters were measured, not guessed. The font gives itself 0.89 above the line and 0.22 below; the tallest and the deepest of the nearly 39,000 letters in the app's Khmer texts need 1.0 and 0.6. Set as close as the English, two such letters one above the other would touch, and a box would cut the small consonants off.
+- **What it changes:** new `src/styles/khmer.css`; `src/styles/fonts.css`; `@fontsource/noto-sans-khmer` 5.3.0 (SIL OFL 1.1, [licences](../assets/LICENSES.md#fonts-and-libraries-in-the-bundle)).
 
 ---
 
