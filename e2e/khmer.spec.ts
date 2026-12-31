@@ -9,7 +9,7 @@ import type { Page } from '@playwright/test';
 import { LANG_KEY } from '../src/ui/language';
 import { englishIn, hasKhmer, numbersIn, touches } from '../tests/i18n/khmer';
 import { expect, test } from './fixtures';
-import { afterHudUpdates, ALL_STAGES, clockTimeS, railButton, waitForClock, waitForScene, without3d } from './helpers';
+import { afterHudUpdates, ALL_STAGES, clockTimeS, layoutFaults, press, railButton, waitForClock, waitForScene, without3d } from './helpers';
 import { drawOf, EMAIL, lineRow, signIn, test as factoryTest, UHT_CARDS, uhtCards } from './letReportFake';
 
 const html = (page: Page) => page.locator('html');
@@ -43,61 +43,6 @@ const hasEnglish = (text: string): boolean => englishIn(text).length > 0 || touc
 /** The texts under `root` with English left in them. */
 const leftInEnglish = async (page: Page, root = 'body'): Promise<string[]> => (await textsIn(page, root)).filter(hasEnglish);
 
-/**
- * What a reader would miss on the page as it stands: letters that a box hides, names cut short, lines closer than Khmer's
- * letters are tall, and texts that run off the screen, all under `root`. What scrolls out of sight is not cut.
- */
-async function layoutFaults(page: Page, root = 'body'): Promise<string[]> {
-  await page.evaluate(() => document.fonts.ready);
-  return page.evaluate((selector) => {
-    const context = document.createElement('canvas').getContext('2d');
-    if (!context) throw new Error('no 2D context');
-    const found = new Set<string>();
-    const top = document.querySelector(selector);
-    if (!top) throw new Error(`no ${selector}`);
-    const nodes = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
-    while (nodes.nextNode()) {
-      const node = nodes.currentNode as Text;
-      const parent = node.parentElement;
-      if (!node.data.trim() || !parent?.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const rects = [...range.getClientRects()].filter(({ width, height }) => width > 0.5 && height > 0.5);
-      if (rects.length === 0) continue;
-      const style = getComputedStyle(parent);
-      context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      const { fontBoundingBoxAscent, actualBoundingBoxAscent, actualBoundingBoxDescent } = context.measureText(node.data);
-      const say = (what: string): unknown => found.add(`${what}: "${node.data.trim().slice(0, 40)}" (${parent.getAttribute('class') ?? parent.tagName})`);
-      const lines = new Set(rects.map(({ top }) => Math.round(top))).size;
-      if (lines > 1 && parseFloat(style.lineHeight) < 1.5 * parseFloat(style.fontSize) - 0.01) say(`lines ${style.lineHeight} apart at ${style.fontSize}`);
-      let apart = false; // it scrolls out of sight, or is there for screen readers alone
-      for (let box: Element | null = parent; box && box !== document.documentElement; box = box.parentElement) {
-        const { overflowX, overflowY } = getComputedStyle(box);
-        if (overflowX === 'visible' && overflowY === 'visible') continue;
-        apart = [overflowX, overflowY].some((value) => value === 'auto' || value === 'scroll') || box.clientWidth <= 2;
-        if (apart) break;
-        const { left, top } = box.getBoundingClientRect();
-        const inner = { left: left + box.clientLeft, top: top + box.clientTop };
-        for (const rect of rects) {
-          const base = rect.top + fontBoundingBoxAscent;
-          if (rect.right > inner.left + box.clientWidth + 1 || rect.left < inner.left - 1) say('cut at the side');
-          if (base - actualBoundingBoxAscent < inner.top - 0.6 || base + actualBoundingBoxDescent > inner.top + box.clientHeight + 0.6) say('letters cut');
-        }
-      }
-      if (!apart && rects.some(({ left, right }) => left < -1 || right > innerWidth + 1)) say('off the screen');
-    }
-    if (document.documentElement.scrollWidth > innerWidth) found.add(`the page is ${document.documentElement.scrollWidth} px wide`);
-    return [...found];
-  }, root);
-}
-
-/** Presses whatever has this test id, shown or folded away. */
-const press = (page: Page, testId: string): Promise<void> =>
-  page.evaluate((id) => {
-    const button = document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-    if (!button) throw new Error(`no ${id}`);
-    button.click();
-  }, testId);
 /** Unfolds the panel's process flow and machine notes. */
 const unfold = (page: Page): Promise<void> => page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>('#panel details').forEach((details) => (details.open = true)));
 
@@ -116,10 +61,13 @@ async function everyPart(page: Page, look: (part: string) => Promise<void>): Pro
   await press(page, 'about');
   await look('About');
   await press(page, 'about-close');
+  await press(page, 'guided-tour');
+  await look('the choice of a tour');
+  await press(page, 'start-alone');
   for (const line of ['', '-yogurt', '-scm']) {
     await press(page, `tour${line}`);
-    await expect(page.getByTestId('guide-said')).not.toHaveClass(/guide-title/); // he speaks
-    await look(`tour${line} with Dara`);
+    await expect(page.getByTestId('guide-said')).not.toHaveClass(/guide-title/); // she speaks
+    await look(`tour${line} with Vina`);
     await press(page, 'guide-captions');
     await look(`tour${line} with captions`);
     await press(page, `tour-guide${line}`);
@@ -142,7 +90,7 @@ test('the button turns the screen to Khmer and back, and the plant stands as it 
   const asked: string[] = [];
   page.on('request', (request) => asked.push(new URL(request.url()).pathname));
   const askedForKhmer = (): string[] => asked.filter((path) => path.includes('/i18n/km/'));
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   await expect(html(page)).toHaveAttribute('lang', 'en');
   await expect(toggle(page), 'the button names the other language, in that language').toHaveText('ខ្មែរ');
@@ -230,7 +178,7 @@ test('the button turns the screen to Khmer and back, and the plant stands as it 
 
 test('a link in Khmer leads on in Khmer: from the plant to the Factory board and back', async ({ page }) => {
   await without3d(page);
-  await page.goto('/?lang=km');
+  await page.goto('/?plant&lang=km');
   await waitForClock(page);
   await page.getByTestId('factory-link').click();
   await expect(page.getByTestId('factory-signin').getByRole('heading')).toHaveText('ចូលគណនី');
@@ -246,7 +194,7 @@ test('a link in Khmer leads on in Khmer: from the plant to the Factory board and
 
 test('no English is left in Khmer but the technical words: every stage, batch, dialog, tour and scenario', async ({ page }) => {
   await without3d(page);
-  await page.goto('/?lang=km');
+  await page.goto('/?plant&lang=km');
   await waitForClock(page);
   await expect(page.getByTestId('panel-title')).toHaveText('ជ្រើសដំណាក់មួយ');
   const left: string[] = [];
@@ -269,7 +217,7 @@ for (const [width, height] of [[1440, 900], [1280, 720], [1024, 768], [390, 844]
   test(`at ${width} × ${height} every Khmer letter can be read: none cut, no line in the next, nothing off the screen`, async ({ page }) => {
     await without3d(page);
     await page.setViewportSize({ width, height });
-    await page.goto('/?lang=km');
+    await page.goto('/?plant&lang=km');
     await waitForClock(page);
     const faults: string[] = [];
     await everyPart(page, async (part) => {
@@ -283,7 +231,7 @@ for (const [width, height] of [[1440, 900], [1280, 720], [1024, 768], [390, 844]
 for (const lang of ['en', 'km'])
   test(`the top bar (${lang}) at any width: the scenario menu opens on the screen, and the title's four buttons keep together`, async ({ page }) => {
     await without3d(page);
-    await page.goto(`/?lang=${lang}`);
+    await page.goto(`/?plant&lang=${lang}`);
     await waitForClock(page);
     for (const width of [1440, 1200, 1101, 900, 430, 412, 390, 375, 360]) {
       await page.setViewportSize({ width, height: 800 });
@@ -314,7 +262,7 @@ async function holdTexts(page: Page): Promise<{ letThrough(): void; cutOff(): vo
 test('while the Khmer texts load, the page says so in Khmer and shows no English words', async ({ page }) => {
   await without3d(page);
   const texts = await holdTexts(page);
-  await page.goto('/?lang=km', { waitUntil: 'domcontentloaded' });
+  await page.goto('/?plant&lang=km', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#loading [lang="km"]')).toBeVisible();
   await expect(page.locator('#loading [lang="en"]')).toBeHidden();
   for (const part of ['#bar', '#rail', '#panel', '#log', '#kpis']) await expect(page.locator(part), `${part} waits`).toBeHidden();
@@ -327,7 +275,7 @@ test('while the Khmer texts load, the page says so in Khmer and shows no English
 test('where the Khmer texts cannot load, the page opens in English, and its button can be tried again', async ({ page, pageProblems }) => {
   await without3d(page);
   (await holdTexts(page)).cutOff();
-  await page.goto('/?lang=km');
+  await page.goto('/?plant&lang=km');
   await waitForClock(page);
   await expect(html(page)).toHaveAttribute('lang', 'en');
   await expect(page.locator('#rail')).toBeVisible();
@@ -344,6 +292,21 @@ interface WalkHook {
   placeInspector(x: number, z: number, heading: number): void;
 }
 const walking = (page: Page) => page.evaluate(() => (window as unknown as { __scene: WalkHook }).__scene.walk());
+
+test('the names in the 3D view turn to Khmer with the page, and back', async ({ page }) => {
+  await page.goto('/?debug');
+  await waitForScene(page);
+  await waitForClock(page);
+  const inKhmer = async (): Promise<string[]> => (await textsIn(page, '#viewport')).filter(hasKhmer);
+  expect(await inKhmer()).toEqual([]);
+  await toggle(page).click();
+  await expect(html(page)).toHaveAttribute('lang', 'km');
+  await expect.poll(() => leftInEnglish(page, '#viewport')).toEqual([]);
+  expect((await inKhmer()).length).toBeGreaterThan(80);
+  await toggle(page).click();
+  await expect(html(page)).toHaveAttribute('lang', 'en');
+  await expect.poll(inKhmer, 'the halls’ names too').toEqual([]);
+});
 
 test('the names in the 3D view and the walk are in Khmer, and the round goes on in the other language', async ({ page }) => {
   test.setTimeout(180_000);

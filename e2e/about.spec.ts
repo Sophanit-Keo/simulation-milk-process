@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 import { railButton, waitForClock } from './helpers';
 
 test('About opens a labelled modal with the About text and closes on Escape or Close, giving focus back', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   // A stage selected first, so Escape flying to the whole plant would show.
   await railButton(page, 4).click();
@@ -32,7 +32,7 @@ test('About opens a labelled modal with the About text and closes on Escape or C
 });
 
 test('while About is open, Space does not pause the sim', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   await page.getByTestId('about').click();
   await expect(page.getByTestId('about-dialog')).toBeVisible();

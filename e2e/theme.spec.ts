@@ -82,7 +82,7 @@ const LIGHT_VIEW_ABOVE = 0.35;
 test('the 3D app opens dark, the theme button switches it to light, the choice outlives a reload, and the 3D view follows', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
 
   // A new visitor: no choice kept, the dark control room.
@@ -132,7 +132,7 @@ test('the 3D app opens dark, the theme button switches it to light, the choice o
 });
 
 test('the factory board opens in the theme chosen in the 3D app, and its own button switches both', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   await showTheme(page, 'light');
 
@@ -148,7 +148,7 @@ test('the factory board opens in the theme chosen in the 3D app, and its own but
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect((await themeState(page)).bgLuminance, "the board's background in dark").toBeLessThan(DARK_BG_BELOW);
 
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   expect((await themeState(page)).theme, 'the 3D app reads the choice made on the board').toBe('dark');
 });
@@ -164,7 +164,7 @@ test('with storage blocked, both pages open dark without an error, and the butto
     });
   });
 
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   const opened = await themeState(page);
   expect(opened.saved, 'storage is blocked').toBeUndefined();

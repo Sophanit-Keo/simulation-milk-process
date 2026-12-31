@@ -5,14 +5,16 @@ import { plantConfig } from '../helpers/plantConfig';
 // counts no frame as longer than plant.json's maxFrameS, and the HUD updates 4 times a second of real time; what it must do
 // every frame, the QA walk's keys, it does before the 3D view moves (phase 33).
 // main.ts runs at import, so it is imported with the 3D view and the HUD stubbed out, and its frames are
-// driven by hand.
+// driven by hand. Its address asks for the plant itself: the start screen (phase 36) is for the browser tests.
 
 const mocks = vi.hoisted(() => ({
   world: { update: vi.fn(), render: vi.fn(), dispose: vi.fn() },
   hud: { update: vi.fn(), frame: vi.fn() },
+  opening: { full: {}, screen: {}, meet: vi.fn(), onTourOver: vi.fn() },
 }));
 vi.mock('../../src/scene/world', () => ({ createWorld: () => mocks.world }));
 vi.mock('../../src/ui/hud', () => ({ createHud: () => mocks.hud }));
+vi.mock('../../src/ui/start/opening', () => ({ createOpening: () => mocks.opening }));
 
 const MAX_FRAME_S = plantConfig.clock.maxFrameS;
 const START_MS = 1_000;
@@ -27,7 +29,7 @@ beforeEach(async () => {
   mocks.hud.update.mockClear();
   mocks.hud.frame.mockClear();
   vi.stubGlobal('document', { documentElement: { lang: 'en' }, querySelector: () => ({}) });
-  vi.stubGlobal('location', { search: '' });
+  vi.stubGlobal('location', { search: '?plant' });
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     nextFrame = callback;
     return 1;

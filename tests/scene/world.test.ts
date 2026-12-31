@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createGuideLink, createViewBus, msToS, type Snapshot, type World } from '../../src/contracts';
+import { createGuideLink, createViewBus, msToS, type Snapshot, type StageId, type ViewBus, type World } from '../../src/contracts';
 import { MAX_MOTION_RATE } from '../../src/scene/motion';
 import { createWorld } from '../../src/scene/world';
 import { createSim } from '../../src/sim';
@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   controlsUpdate: vi.fn(),
   labels: { refresh: vi.fn(), updateDetail: vi.fn(), select: vi.fn(), dispose: vi.fn() },
   pipesUpdate: vi.fn(),
+  /** What the 3D view does when a tour is over and the camera had been with the guide. */
+  onGuideLeft: null as ((stage: StageId) => void) | null,
 }));
 
 vi.mock('three', async (importOriginal) => {
@@ -65,6 +67,12 @@ vi.mock('../../src/scene/theme', () => ({
   readSceneRgba: () => 1,
   sceneIsDark: () => false,
   watchTheme: () => () => {},
+}));
+vi.mock('../../src/scene/guide/guideMode', () => ({
+  createGuideMode: ({ onLeft }: { onLeft(stage: StageId): void }) => {
+    mocks.onGuideLeft = onLeft;
+    return { near: null, begin() {}, end() {}, letGo() {}, update: () => false, debugState: () => ({}), dispose() {} };
+  },
 }));
 vi.mock('../../src/scene/debugHook', () => ({ debugRequested: () => false, installDebugHook: vi.fn() }));
 
@@ -141,6 +149,33 @@ describe('the 3D view’s update', () => {
     // The yogurt line's divert (phase 17) lights its own route, whatever the UHT plant does.
     const yogurtDivert = { yogurt: { ...snapshot.yogurt, heat: { ...snapshot.yogurt.heat, mode: 'divert' as const } } };
     expect(at({ speed: 1, ...yogurtDivert }).slice(2)).toEqual([false, null, true]);
+  });
+});
+
+describe('when a guided tour is over', () => {
+  /** A tour that a guide leads, standing at stage 3; then what ends it, and where the camera is sent afterwards. */
+  const sentAfter = async (end: (bus: ViewBus) => void): Promise<unknown[]> => {
+    const bus = createViewBus();
+    const guided = createWorld({ append() {}, dataset: {} } as unknown as HTMLElement, bus, { guide: createGuideLink() });
+    bus.emit({ type: 'tour', on: true, guide: 'vina' });
+    bus.emit({ type: 'selectStage', stage: 3 });
+    await vi.waitFor(() => expect(mocks.onGuideLeft).not.toBeNull());
+    end(bus);
+    mocks.flight.flyTo.mockClear();
+    mocks.onGuideLeft?.(3);
+    guided.dispose();
+    mocks.onGuideLeft = null;
+    return mocks.flight.flyTo.mock.calls;
+  };
+
+  it('gives the camera back to the stage, in its wide view', async () => {
+    expect(await sentAfter((bus) => bus.emit({ type: 'tour', on: false }))).toEqual([[3]]);
+  });
+
+  // With motion reduced the camera is there at once, so that it no longer flies when the guide leaves.
+  it('leaves the camera where it has been sent meanwhile: at the whole plant, or at another line’s stage', async () => {
+    expect(await sentAfter((bus) => bus.emit({ type: 'overview' }))).toEqual([]);
+    expect(await sentAfter((bus) => bus.emit({ type: 'selectStage', stage: 12 }))).toEqual([]);
   });
 });
 

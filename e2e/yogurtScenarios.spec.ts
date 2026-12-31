@@ -20,7 +20,7 @@ async function start(page: Page, id: string): Promise<void> {
 }
 
 test('the menu lists the yogurt line\'s five under their heading, after the UHT line\'s', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   await menuButton(page).click();
   const menu = page.locator('#scenario-menu-list');

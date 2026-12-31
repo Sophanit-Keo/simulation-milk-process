@@ -1,11 +1,11 @@
-// Dara's places (phase 35, D46), held to the plant as the browser shows it: the floor is free and stays free while the
-// forklifts, trucks, pallets and cups go about for a whole day, he can walk where he is to walk, and at each place the
-// camera sees him with the machine beside him. What a place looks like was judged by eye, from pictures.
+// The guides' places (phase 35, D46), held to the plant as the browser shows it: the floor is free and stays free while the
+// forklifts, trucks, pallets and cups go about for a whole day, the guide can walk where they are to walk, and at each place
+// the camera sees them with the machine beside them. What a place looks like was judged by eye, from pictures.
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { STAGE_IDS, type StageId } from '../../../src/contracts';
-import { frameHim, type CameraPose, type Framing, type Lens } from '../../../src/scene/guide/framing';
-import { CAP_TOP_M } from '../../../src/scene/guide/boySkeleton';
+import { frameGuide, type CameraPose, type Framing, type Lens } from '../../../src/scene/guide/framing';
+import { CAP_TOP_M } from '../../../src/scene/guide/guideSkeleton';
 import { SHOTS, walksTo, type ShotView } from '../../../src/scene/guide/shots';
 import { FLOOR_TOP_M } from '../../../src/scene/walk/inspector';
 import { createPlantCells, type PlantCells } from '../../../src/scene/walk/plantCells';
@@ -16,11 +16,11 @@ import { plantConfig } from '../../helpers/plantConfig';
 import { stubMatchMedia, stubTheme } from '../browserStubs';
 import { buildModelPlant, type TestPlant } from '../walk/plantHelper';
 
-/** He is slighter than the inspector, but keeps the same room about him. */
+/** A guide is slighter than the inspector, but keeps the same room about them. */
 const ROOM_M = 0.3;
-/** Longer than this he would talk for too long with his back to the viewer. */
+/** Longer than this a guide would talk for too long with their back to the viewer. */
 const LONGEST_WALK_M = 4.6;
-/** The 3D view of a window of 1280 × 720 with his card at its foot, as the places were chosen. */
+/** The 3D view of a window of 1280 × 720 with the card at its foot, as the places were chosen. */
 const LENS: Lens = { tanHalfHeight: Math.tan(THREE.MathUtils.degToRad(23)), aspect: 686 / 531, leftFrac: -1, rightFrac: 1, topFrac: 1, bottomFrac: -1 + (2 * 130) / 531 };
 
 interface Place {
@@ -28,7 +28,7 @@ interface Place {
   stage: StageId;
   id: string;
   view: ShotView;
-  /** From where he walks to it: his way in, or the place before. */
+  /** From where the guide walks to it: the way in, or the place before. */
   from: readonly [xM: number, zM: number];
 }
 const places: Place[] = STAGE_IDS.flatMap((stage) => {
@@ -46,7 +46,7 @@ beforeAll(async () => {
   stubTheme();
   stubMatchMedia();
   plant = await buildModelPlant();
-  // The reefers' yard too, north of the building: one of his places is there.
+  // The reefers' yard too, north of the building: one of the places is there.
   const bounds = { ...BUILDING_BOUNDS, zMinM: -86 };
   grid = createWalkGrid(bounds);
   open = createWalkGrid({ ...bounds, zMaxM: BUILDING_BOUNDS.zMaxM + 3 }); // a camera may look in from the south
@@ -60,15 +60,15 @@ afterAll(() => vi.unstubAllGlobals());
 
 const cameraAt = ({ atM: [xM, zM], bearingDeg, distanceM, heightM, acrossFrac, capFrac }: ShotView): CameraPose => {
   const framing: Framing = { bearingRad: THREE.MathUtils.degToRad(bearingDeg), distanceM, heightM, acrossFrac, capFrac };
-  return frameHim({ xM: 0, yM: 0, zM: 0, yawRad: 0, pitchRad: 0 }, xM, zM, FLOOR_TOP_M, framing, LENS);
+  return frameGuide({ xM: 0, yM: 0, zM: 0, yawRad: 0, pitchRad: 0 }, xM, zM, FLOOR_TOP_M, framing, LENS);
 };
 
-describe('Dara’s places', () => {
-  it('are there for every stage; he walks into each picture, or on from the place before', () => {
+describe('the guides’ places', () => {
+  it('are there for every stage; the guide walks into each picture, or on from the place before', () => {
     for (const stage of STAGE_IDS) {
       const views = Object.values(SHOTS[stage]);
       expect(views.length, `stage ${stage}`).toBeGreaterThan(0);
-      expect(views[0].fromM, `stage ${stage}: his way in`).not.toBeNull();
+      expect(views[0].fromM, `stage ${stage}: the way in`).not.toBeNull();
     }
   });
 
@@ -89,7 +89,7 @@ describe('Dara’s places', () => {
     expect(grid.clearWalk(from[0], from[1], atM[0], atM[1])).toBe(true);
   });
 
-  it.each(places)('$name: the camera sees him from head to knee, however far back a narrow window sends it', ({ view }) => {
+  it.each(places)('$name: the camera sees the guide from head to knee, however far back a narrow window sends it', ({ view }) => {
     expect(view.roomM).toBeGreaterThanOrEqual(view.distanceM);
     const [xM, zM] = view.atM;
     for (const distanceM of [view.distanceM, view.roomM]) {
@@ -100,7 +100,7 @@ describe('Dara’s places', () => {
     }
   });
 
-  it.each(places)('$name: the machine is in the picture, beside him', ({ id, view }) => {
+  it.each(places)('$name: the machine is in the picture, beside the guide', ({ id, view }) => {
     const item = plant.equipment.find((each) => each.id === id);
     if (!item) throw new Error(`no machine ${id}`);
     const pose = cameraAt(view);
@@ -108,7 +108,7 @@ describe('Dara’s places', () => {
     camera.position.set(pose.xM, pose.yM, pose.zM);
     camera.rotation.set(pose.pitchRad, -pose.yawRad, 0, 'YXZ');
     camera.updateMatrixWorld();
-    const him = new THREE.Vector3(view.atM[0], FLOOR_TOP_M + 1.2, view.atM[1]).project(camera);
+    const guide = new THREE.Vector3(view.atM[0], FLOOR_TOP_M + 1.2, view.atM[1]).project(camera);
     item.object.updateWorldMatrix(true, true);
     const box = new THREE.Box3();
     item.object.traverse((node) => {
@@ -120,8 +120,8 @@ describe('Dara’s places', () => {
     let beside = 0;
     for (let i = 0; i < 9 * 9 * 5; i++) {
       point.set(THREE.MathUtils.lerp(low.x, high.x, (i % 9) / 8), THREE.MathUtils.lerp(low.y, high.y, Math.floor(i / 81) / 4), THREE.MathUtils.lerp(low.z, high.z, (Math.floor(i / 9) % 9) / 8)).project(camera);
-      // In the picture above his card, and further from the side where he stands.
-      if (point.z < 1 && Math.abs(point.x) < 0.97 && point.y < 1 && point.y > LENS.bottomFrac && (him.x - point.x) * Math.sign(him.x) > 0.25) beside += 1;
+      // In the picture above the card, and further from the side where the guide stands.
+      if (point.z < 1 && Math.abs(point.x) < 0.97 && point.y < 1 && point.y > LENS.bottomFrac && (guide.x - point.x) * Math.sign(guide.x) > 0.25) beside += 1;
     }
     expect(beside).toBeGreaterThan(3);
   });

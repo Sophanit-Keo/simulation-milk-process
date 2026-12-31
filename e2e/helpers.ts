@@ -11,7 +11,7 @@ import type { Locator, Page } from '@playwright/test';
 import { isScmStage, isUhtStage, isYogurtStage, lineOfStage, parseStages, type PlantConfig, type StageId, type StageInfo, type StageValueInfo, type Status } from '../src/contracts';
 import { createSim } from '../src/sim';
 import type { ThemePref } from '../src/ui/theme';
-import { GUIDE_KEY } from '../src/ui/tours';
+import { GUIDE_KEY } from '../src/ui/guideChoice';
 import { expect } from './fixtures';
 
 /** The app's own data files, read as the app reads them (parseStages checks stages.json the same way). */
@@ -213,8 +213,65 @@ export const covered = (page: Page, selector: string, inside: string | null = nu
     },
     [selector, inside] as const,
   );
+
 /**
- * The page of a viewer who has chosen the tours without Dara (phase 35): two lines of text at each stage, as before he
+ * What a reader would miss on the page as it stands: letters that a box hides, names cut short, lines closer than Khmer's
+ * letters are tall, and texts that run off the screen, all under `root`. What scrolls out of sight is not cut.
+ */
+export async function layoutFaults(page: Page, root = 'body'): Promise<string[]> {
+  await page.evaluate(() => document.fonts.ready);
+  return page.evaluate((selector) => {
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) throw new Error('no 2D context');
+    const found = new Set<string>();
+    const top = document.querySelector(selector);
+    if (!top) throw new Error(`no ${selector}`);
+    const nodes = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+    while (nodes.nextNode()) {
+      const node = nodes.currentNode as Text;
+      const parent = node.parentElement;
+      if (!node.data.trim() || !parent?.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const rects = [...range.getClientRects()].filter(({ width, height }) => width > 0.5 && height > 0.5);
+      if (rects.length === 0) continue;
+      const style = getComputedStyle(parent);
+      context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const { fontBoundingBoxAscent, actualBoundingBoxAscent, actualBoundingBoxDescent } = context.measureText(node.data);
+      const say = (what: string): unknown => found.add(`${what}: "${node.data.trim().slice(0, 40)}" (${parent.getAttribute('class') ?? parent.tagName})`);
+      const lines = new Set(rects.map(({ top }) => Math.round(top))).size;
+      if (lines > 1 && parseFloat(style.lineHeight) < 1.5 * parseFloat(style.fontSize) - 0.01) say(`lines ${style.lineHeight} apart at ${style.fontSize}`);
+      let apart = false; // it scrolls out of sight, or is there for screen readers alone
+      for (let box: Element | null = parent; box && box !== document.documentElement; box = box.parentElement) {
+        const { overflowX, overflowY } = getComputedStyle(box);
+        if (overflowX === 'visible' && overflowY === 'visible') continue;
+        apart = [overflowX, overflowY].some((value) => value === 'auto' || value === 'scroll') || box.clientWidth <= 2;
+        if (apart) break;
+        const { left, top } = box.getBoundingClientRect();
+        const inner = { left: left + box.clientLeft, top: top + box.clientTop };
+        for (const rect of rects) {
+          const base = rect.top + fontBoundingBoxAscent;
+          if (rect.right > inner.left + box.clientWidth + 1 || rect.left < inner.left - 1) say('cut at the side');
+          if (base - actualBoundingBoxAscent < inner.top - 0.6 || base + actualBoundingBoxDescent > inner.top + box.clientHeight + 0.6) say('letters cut');
+        }
+      }
+      if (!apart && rects.some(({ left, right }) => left < -1 || right > innerWidth + 1)) say('off the screen');
+    }
+    if (document.documentElement.scrollWidth > innerWidth) found.add(`the page is ${document.documentElement.scrollWidth} px wide`);
+    return [...found];
+  }, root);
+}
+
+/** Presses whatever has this test id, shown or folded away. */
+export const press = (page: Page, testId: string): Promise<void> =>
+  page.evaluate((id) => {
+    const button = document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+    if (!button) throw new Error(`no ${id}`);
+    button.click();
+  }, testId);
+
+/**
+ * The page of a viewer who has chosen the tours without a guide (phase 35): two lines of text at each stage, as before they
  * came. Call it before the page opens.
  */
 export const withoutGuide = (page: Page): Promise<unknown> => page.addInitScript((key) => localStorage.setItem(key, 'off'), GUIDE_KEY);

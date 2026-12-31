@@ -67,7 +67,7 @@ async function expectBatchShown(page: Page, batchId: number): Promise<void> {
 
 test('silo to truck runs at every speed preset with no errors; at ×10,000 a truck leaves and the oldest batch is released', async ({ page }) => {
   test.setTimeout(240_000);
-  await page.goto('/');
+  await page.goto('/?plant');
   let timeS = await waitForClock(page);
   const seen = await recordLog(page);
   // Each preset runs the whole plant for a while: the clock moves on, and the fixtures fail any console error.

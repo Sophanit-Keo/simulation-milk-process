@@ -4,7 +4,7 @@ import { expectLanded, expectOverview, waitForClock, withoutGuide, YOGURT_STAGES
 
 // Phase 20 in the browser: "Yogurt tour" beside the guided tour walks stages 11–16, 20 s at each, about 2 minutes, with
 // each stage's two caption lines; Stop ends it, and starting the milk tour ends it too. The milk tour is unchanged.
-// So it goes for whoever has chosen the captions alone (phase 35); with Dara: guide.spec.ts.
+// So it goes for whoever has chosen the captions alone (phase 35); with a guide: guide.spec.ts.
 
 const yogurtButton = (page: Page) => page.getByTestId('tour-yogurt');
 const yogurtCaption = (page: Page) => page.getByTestId('tour-caption-yogurt');
@@ -13,7 +13,7 @@ const milkCaption = (page: Page) => page.getByTestId('tour-caption');
 test('the yogurt tour flies to stage 11 with its caption, moves on to stage 12 after 20 s, and stops', async ({ page }) => {
   test.setTimeout(180_000);
   await withoutGuide(page);
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   // In the yogurt group's header (phase 21): "Tour", named "Yogurt tour".
   await expect(yogurtButton(page)).toHaveText('Tour');
@@ -37,7 +37,7 @@ test('the yogurt tour flies to stage 11 with its caption, moves on to stage 12 a
 
 test('starting the milk tour ends the yogurt tour, and the milk tour reads as it did', async ({ page }) => {
   await withoutGuide(page);
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   await yogurtButton(page).click();
   await expect(yogurtCaption(page)).toBeVisible();
