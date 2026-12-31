@@ -42,7 +42,7 @@ const listenIn = (page: Page): Promise<unknown> =>
       construct: (make, how) => ((window as unknown as VoiceWindow).spoken = Reflect.construct(make, how) as HTMLAudioElement),
     });
   });
-/** What the element does: where it is in the recording and how long that is; `null` while he has said nothing. */
+/** What the element does: where it is in the recording and how long that is; `null` while it holds none: he has said nothing yet, or has gone. */
 const voice = (page: Page) =>
   page.evaluate(() => {
     const { spoken } = window as unknown as VoiceWindow;
@@ -239,7 +239,7 @@ test('captions only, and Dara called back: the choice holds for the next tour an
   await expect(caption.locator('.tour-step'), 'from the same stage on').toHaveText(`Stage 2 of 10 · ${nameOf(2)}`);
   await expect(milk).toHaveAttribute('title', /^Guided tour: stages 1 to 10 with a caption each/);
   await expect(page.getByTestId('tour-scm')).toHaveAttribute('title', /stages 17 to 22 with a caption each/);
-  expect((await voice(page))?.silent, 'and he is silent').toBe(true);
+  expect(await voice(page), 'and he is silent').toBeNull();
   await page.getByTestId('tour-stop').click();
   await page.reload();
   await waitForClock(page);
