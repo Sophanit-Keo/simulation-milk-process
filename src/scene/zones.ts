@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { StageId } from '../contracts';
+import { tr, watchLang } from '../i18n';
 import type { FloorGrid } from './floorGrid';
 import { APRON, REEFER_YARD, ZONES, type PointM, type RectM, type Zone } from './layout';
 import { readSceneColor } from './theme';
@@ -89,14 +90,19 @@ export function createZones(scene: THREE.Scene, labelRoot: THREE.Object3D, grid?
   outlines.name = 'zone-outlines';
   scene.add(outlines);
 
+  /** Until the zones go: their names follow the viewer's language (phase 34). */
+  const labelled = new AbortController();
   const labels = ZONES.map((zone) => {
     const element = document.createElement('div');
     element.className = 'zone-label';
     element.dataset.zone = zone.id;
-    element.textContent = zone.label;
+    const name = document.createTextNode('');
     const stages = document.createElement('em');
     stages.textContent = stageRangeText(zone.stages);
-    element.append(stages);
+    element.append(name, stages);
+    const say = (): void => void (name.data = tr(zone.label));
+    say();
+    watchLang(say, labelled.signal);
     const label = new CSS2DObject(element);
     const { anchorM, center } = zoneLabelPlacement(zone);
     label.position.set(...anchorM);
@@ -129,6 +135,7 @@ export function createZones(scene: THREE.Scene, labelRoot: THREE.Object3D, grid?
     },
     applyTheme,
     dispose() {
+      labelled.abort();
       for (const label of labels) label.removeFromParent(); // CSS2DObject removes its element on 'removed'
       slabMesh.removeFromParent();
       outlines.removeFromParent();

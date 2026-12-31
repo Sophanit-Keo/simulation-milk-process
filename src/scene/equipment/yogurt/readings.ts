@@ -1,5 +1,6 @@
 // What the yogurt wing shows, read off the snapshot (contracts v8, Snapshot.yogurt): tank fills and the label values.
 // A snapshot without the yogurt part (an older sim) reads as undefined, and the machine keeps its grey box as it is.
+import { msg } from '../../../i18n';
 import type { FermentTank, Snapshot, TankLevel, YogurtHeatMode, YogurtSnapshot } from '../../../contracts';
 import plantJson from '../../../data/plant.json';
 import type { LampStatus } from '../../theme';
@@ -30,10 +31,10 @@ export const yogurtOf = (snapshot: Snapshot): YogurtSnapshot | undefined => (sna
 
 /** What the heat treatment's divert valve says. */
 export const HEAT_MODE_TEXT: Readonly<Record<YogurtHeatMode, string>> = {
-  production: 'forward',
-  divert: 'diverting',
-  cleaning: 'cleaning',
-  idle: 'standing',
+  production: msg('forward'),
+  divert: msg('diverting'),
+  cleaning: msg('cleaning'),
+  idle: msg('standing'),
 };
 
 /** A finite number or undefined. */

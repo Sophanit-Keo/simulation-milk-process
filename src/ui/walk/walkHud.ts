@@ -3,12 +3,14 @@
 // a button. The HUD loads it, and its styles, when the viewer first asks for the walk.
 import styles from '../../styles/walk.css?inline';
 import { ZONE_NAMES, type Command, type Snapshot, type StageId, type StageInfo, type ViewBus, type WalkLink } from '../../contracts';
+import { msg, t, tr } from '../../i18n';
 import { el, onPress, setAttr, setText } from '../dom';
-import { formatNumber } from '../format';
+import { formatNumber, withUnit } from '../format';
 import type { FullView } from '../fullView';
 import { checkAt, CHECKS } from './checks';
 import { createIcon, setIcon, type IconId } from './icons';
 import { createPlantMap } from './plantMap';
+import type { Round } from './round';
 import { createWalkBoard } from './walkBoard';
 import { createWalkCard, keyButton, VERDICT_TEXT } from './walkCard';
 import { createWalkGame, ROUND_LENGTH, type WalkGame } from './walkGame';
@@ -28,6 +30,8 @@ export interface WalkHudOptions {
   stages: readonly StageInfo[];
   fullView: FullView;
   dispatch(command: Command): void;
+  /** A round to go on with; a new one without it. */
+  round?: Round | undefined;
   /** The walk has begun, ended or failed. */
   onPhase(phase: WalkGame['phase']): void;
 }
@@ -40,20 +44,21 @@ export interface WalkHud {
   dispose(): void;
 }
 
+const CLICK = msg('Click');
 const HINTS: readonly (readonly [string, string])[] = [
-  ['W A S D', 'walk'],
-  ['Shift', 'run'],
-  ['← →', 'turn, or drag'],
-  ['L', 'look with the mouse'],
-  ['E', 'inspect, write down'],
-  ['G', 'to the next check'],
-  ['Click', 'to that machine'],
-  ['M', 'map and round'],
-  ['V', 'through their eyes'],
-  ['Esc', 'back, leave'],
+  ['W A S D', msg('walk')],
+  ['Shift', msg('run')],
+  ['← →', msg('turn, or drag')],
+  ['L', msg('look with the mouse')],
+  ['E', msg('inspect, write down')],
+  ['G', msg('to the next check')],
+  [CLICK, msg('to that machine')],
+  ['M', msg('map and round')],
+  ['V', msg('through their eyes')],
+  ['Esc', msg('back, leave')],
 ];
 
-export function createWalkHud({ view, viewport, bus, link, stages, fullView, dispatch, onPhase }: WalkHudOptions): WalkHud {
+export function createWalkHud({ view, viewport, bus, link, stages, fullView, dispatch, round: begun, onPhase }: WalkHudOptions): WalkHud {
   const { state } = link;
   const listeners = new AbortController();
   const { signal } = listeners;
@@ -67,11 +72,11 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
   let lastMs = performance.now();
   let lastSnapshot: Snapshot | null = null;
 
-  const game = createWalkGame({ bus, link, dispatch, onChange: () => show() });
+  const game = createWalkGame({ bus, link, dispatch, onChange: () => show(), round: begun });
 
   /* where to go */
   const aim = el('section', 'walk-aim walk-glass');
-  aim.setAttribute('aria-label', 'Where to go next');
+  aim.setAttribute('aria-label', tr('Where to go next'));
   const hall = el('p', 'walk-hall');
   hall.dataset.testid = 'walk-hall';
   const arrow = createIcon('arrow');
@@ -86,9 +91,9 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
   goalText.append(goalEyebrow, goalName);
   const goalRow = el('div', 'walk-goal-row');
   goalRow.append(arrowBox, goalText, goalM);
-  const go = keyButton('btn', 'walk-go', 'Take me there', 'G');
+  const go = keyButton('btn', 'walk-go', tr('Take me there'), 'G');
   onPress(go.root, () => press('go'), signal);
-  const note = el('p', 'walk-note', 'Something stands in the way there. Walk round it, or pick another check.');
+  const note = el('p', 'walk-note', tr('Something stands in the way there. Walk round it, or pick another check.'));
   note.dataset.testid = 'walk-note';
   note.hidden = true;
   // How much of the round is done.
@@ -101,7 +106,7 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
   /* the toolbar */
   const tools = el('div', 'walk-tools');
   tools.setAttribute('role', 'group');
-  tools.setAttribute('aria-label', 'The walk');
+  tools.setAttribute('aria-label', tr('The walk'));
   const tool = (icon: IconId, testId: string, label: string, key: string, command: WalkCommandId | 'leave'): { root: HTMLButtonElement; icon: SVGSVGElement } => {
     const button = el('button', 'btn walk-tool walk-glass');
     button.type = 'button';
@@ -115,12 +120,12 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
     tools.append(button);
     return { root: button, icon: drawing };
   };
-  const boardTool = tool('map', 'walk-board-open', 'Map and round', 'M', 'board');
-  const cameraTool = tool('eye', 'walk-camera', 'See through their eyes', 'V', 'camera');
-  const screenTool = tool('screen', 'walk-screen', 'Full screen', 'F', 'screen');
+  const boardTool = tool('map', 'walk-board-open', tr('Map and round'), 'M', 'board');
+  const cameraTool = tool('eye', 'walk-camera', tr('See through their eyes'), 'V', 'camera');
+  const screenTool = tool('screen', 'walk-screen', tr('Full screen'), 'F', 'screen');
   screenTool.root.hidden = !fullView.canScreen;
-  const hintsTool = tool('keys', 'walk-hints-open', 'Keys', 'H', 'hints');
-  const leaveTool = tool('leave', 'walk-leave', 'Leave the walk', 'Esc', 'leave');
+  const hintsTool = tool('keys', 'walk-hints-open', tr('Keys'), 'H', 'hints');
+  const leaveTool = tool('leave', 'walk-leave', tr('Leave the walk'), 'Esc', 'leave');
   leaveTool.root.classList.add('walk-leave');
 
   /* the small map, the machine in reach, the keys */
@@ -138,8 +143,8 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
   for (const [key, what] of HINTS) {
     const row = el('div');
     const term = el('dt');
-    for (const one of key.split(' ')) term.append(el('kbd', '', one));
-    row.append(term, el('dd', '', what));
+    for (const one of key.split(' ')) term.append(el('kbd', '', one === CLICK ? tr(one) : one));
+    row.append(term, el('dd', '', tr(what)));
     hints.append(row);
   }
 
@@ -173,7 +178,7 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
     press,
     onLook: (on) => {
       root.dataset.look = String(on);
-      if (on) say('The mouse turns the view. Press L or Escape to have it back.');
+      if (on) say(tr('The mouse turns the view. Press L or Escape to have it back.'));
     },
     signal,
   });
@@ -208,7 +213,7 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
       } else {
         map.build(state.halls, state.machines);
         board.map.build(state.halls, state.machines);
-        say('You are in the plant, as its quality inspector. W A S D or the arrow keys walk, G takes you to the next check.');
+        say(tr('You are in the plant, as its quality inspector. W A S D or the arrow keys walk, G takes you to the next check.'));
       }
       for (const part of [aim, tools, mapBox, stick]) part.hidden = phase !== 'on';
       onPhase(phase);
@@ -221,14 +226,14 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
     const { goal, round } = game;
     const { done } = round.counts();
     if (goal) {
-      setText(goalEyebrow, goal.check ? `Check ${CHECKS.indexOf(goal.check) + 1} of ${ROUND_LENGTH}` : 'On the way to'); // its number on the map
-      setText(goalName, goal.check?.title ?? goal.machine.label);
+      setText(goalEyebrow, goal.check ? t`Check ${CHECKS.indexOf(goal.check) + 1} of ${ROUND_LENGTH}` : tr('On the way to')); // its number on the map
+      setText(goalName, tr(goal.check?.title ?? goal.machine.label));
     } else {
-      setText(goalEyebrow, `All ${ROUND_LENGTH} checks made`);
-      setText(goalName, 'The round is complete');
+      setText(goalEyebrow, t`All ${ROUND_LENGTH} checks made`);
+      setText(goalName, tr('The round is complete'));
     }
     progressBar.style.width = `${((100 * done) / ROUND_LENGTH).toFixed(1)}%`;
-    setText(go.label, goal ? 'Take me there' : 'See the report');
+    setText(go.label, goal ? tr('Take me there') : tr('See the report'));
     arrowBox.hidden = goalM.hidden = goal === null;
     root.dataset.card = String(game.card !== null);
     root.dataset.board = String(game.board);
@@ -241,8 +246,11 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
     // What a viewer who cannot see the card needs to hear of it.
     const cardId = game.card?.machine.id ?? null;
     const recorded = game.card?.recorded ?? null;
-    if (cardId !== spokenCard && game.card) say(`${game.card.check?.title ?? game.card.machine.label}. ${game.card.check?.todo ?? ''}`.trim());
-    else if (recorded && !spokenDone) say(`Written down: ${VERDICT_TEXT[recorded.verdict]}. ${goal ? `Next: ${goal.check?.title ?? goal.machine.label}.` : 'The round is complete.'}`);
+    if (cardId !== spokenCard && game.card) {
+      const { check, machine } = game.card;
+      say(check ? t`${tr(check.title)}. ${tr(check.todo)}` : t`${tr(machine.label)}.`);
+    }
+    else if (recorded && !spokenDone) say(`${t`Written down: ${tr(VERDICT_TEXT[recorded.verdict])}.`} ${goal ? t`Next: ${tr(goal.check?.title ?? goal.machine.label)}.` : tr('The round is complete.')}`);
     spokenCard = cardId;
     spokenDone = recorded !== null;
   }
@@ -251,7 +259,7 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
     const first = state.camera === 'first';
     root.dataset.camera = state.camera;
     setIcon(cameraTool.icon, first ? 'behind' : 'eye');
-    const label = first ? 'See the inspector from behind' : 'See through their eyes';
+    const label = first ? tr('See the inspector from behind') : tr('See through their eyes');
     setAttr(cameraTool.root, 'aria-label', label);
     setAttr(cameraTool.root, 'title', `${label} (V)`);
   }
@@ -272,12 +280,12 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
       if (game.phase !== 'on') return;
       map.follow(state);
       board.follow(state);
-      setText(hall, state.zone ? ZONE_NAMES[state.zone] : 'Between the halls');
+      setText(hall, state.zone ? tr(ZONE_NAMES[state.zone]) : tr('Between the halls'));
       const { goal } = game;
       if (goal) {
         arrow.style.transform = `rotate(${((state.goalBearingRad * 180) / Math.PI).toFixed(0)}deg)`;
         const there = state.machineId === goal.machine.id;
-        setText(goalM, there || state.goalM < THERE_M ? 'Here' : `${formatNumber(state.goalM)} m`);
+        setText(goalM, there || state.goalM < THERE_M ? tr('Here') : withUnit(formatNumber(state.goalM), 'm'));
       }
       go.root.disabled = goal !== null && state.auto && state.goalId === goal.machine.id;
       // The machine in reach, unless its card is open.
@@ -285,7 +293,7 @@ export function createWalkHud({ view, viewport, bus, link, stages, fullView, dis
       act.root.hidden = !near;
       if (near) {
         const check = checkAt(near.id);
-        setText(act.label, !check ? `Look at: ${near.label}` : `${game.round.result(check.id) ? 'Check again' : 'Check'}: ${check.title}`);
+        setText(act.label, !check ? t`Look at: ${tr(near.label)}` : game.round.result(check.id) ? t`Check again: ${tr(check.title)}` : t`Check: ${tr(check.title)}`);
       }
       if (state.heldUp !== noted) {
         noted = state.heldUp;

@@ -1,4 +1,5 @@
 import { SPEEDS, type Command, type Snapshot, type Speed } from '../contracts';
+import { t, tr } from '../i18n';
 import { el, onPress, setAttr, setText } from './dom';
 import { formatSimTime, formatSpeed } from './format';
 
@@ -22,7 +23,7 @@ export interface TopBar {
 export function createTopBar(bar: HTMLElement, dispatch: (command: Command) => void, signal: AbortSignal): TopBar {
   const time = el('div', 'sim-time');
   time.setAttribute('role', 'group');
-  time.setAttribute('aria-label', 'Simulation time');
+  time.setAttribute('aria-label', tr('Simulation time'));
 
   // The <time> element is only created by the first update, so whoever reads
   // data-testid="sim-clock" (the e2e smoke test) never sees it without a time.
@@ -37,17 +38,17 @@ export function createTopBar(bar: HTMLElement, dispatch: (command: Command) => v
   runLamp.dataset.status = 'idle';
   runLamp.setAttribute('aria-hidden', 'true');
   const runState = el('span', 'run-state');
-  runState.append(el('span', 'when-running', 'Running'), el('span', 'when-paused', 'Paused'));
+  runState.append(el('span', 'when-running', tr('Running')), el('span', 'when-paused', tr('Paused')));
   run.append(runLamp, runState);
   run.hidden = true;
   time.append(clockBox, run);
 
   const controls = el('div', 'seg');
   controls.setAttribute('role', 'group');
-  controls.setAttribute('aria-label', 'Clock controls');
+  controls.setAttribute('aria-label', tr('Clock controls'));
 
   // A toggle button keeps its label; aria-pressed (and the filled style) says it is paused.
-  const pause = button('Pause', 'pause', 'Pause or resume the sim clock (Space)');
+  const pause = button(tr('Pause'), 'pause', tr('Pause or resume the sim clock (Space)'));
   pause.classList.add('btn-pause');
   pause.setAttribute('aria-pressed', 'false');
   pause.setAttribute('aria-keyshortcuts', 'Space');
@@ -57,8 +58,8 @@ export function createTopBar(bar: HTMLElement, dispatch: (command: Command) => v
   const speedButtons = new Map<Speed, HTMLButtonElement>();
   for (const speed of SPEEDS) {
     const key = speedKey(speed);
-    const what = speed === 1 ? 'real time' : `${formatSpeed(speed)} real time`;
-    const speedButton = button(formatSpeed(speed), `speed-${speed}`, `Run at ${what} (key ${key})`);
+    const what = speed === 1 ? tr('real time') : t`${formatSpeed(speed)} real time`;
+    const speedButton = button(formatSpeed(speed), `speed-${speed}`, t`Run at ${what} (key ${key})`);
     speedButton.setAttribute('aria-pressed', 'false');
     speedButton.setAttribute('aria-keyshortcuts', key);
     onPress(speedButton, () => pickSpeed(speed), signal);
@@ -66,7 +67,7 @@ export function createTopBar(bar: HTMLElement, dispatch: (command: Command) => v
     controls.append(speedButton);
   }
 
-  const nextEvent = button('Next event', 'next-event', 'Jump the clock to the next event');
+  const nextEvent = button(tr('Next event'), 'next-event', tr('Jump the clock to the next event'));
   onPress(nextEvent, () => dispatch({ type: 'nextEvent' }), signal);
 
   bar.append(time, controls, nextEvent);
@@ -129,7 +130,7 @@ export function createTopBar(bar: HTMLElement, dispatch: (command: Command) => v
         setAttr(
           nextEvent,
           'title',
-          shownNextS === null ? 'No events queued' : `Jump the clock to the next event, ${formatSimTime(shownNextS)}`,
+          shownNextS === null ? tr('No events queued') : t`Jump the clock to the next event, ${formatSimTime(shownNextS)}`,
         );
       }
     },

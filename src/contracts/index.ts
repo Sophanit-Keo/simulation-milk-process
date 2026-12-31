@@ -1,5 +1,6 @@
 export * from './commands';
 export * from './config';
+export * from './guide';
 export * from './modules';
 export * from './packs';
 export * from './qaConfig';

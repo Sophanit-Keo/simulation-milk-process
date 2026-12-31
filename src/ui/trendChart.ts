@@ -1,4 +1,5 @@
 import { sToH, type Snapshot, type StageId } from '../contracts';
+import { inSentence, msg, t, tr } from '../i18n';
 import { el } from './dom';
 import { formatNumber } from './format';
 import type { PanelPart } from './stagePanel';
@@ -30,21 +31,21 @@ export interface TrendChartSpec {
 /** The trend chart of plan 08's info panel, for the stages that have one. */
 export const TREND_CHARTS: Readonly<Partial<Record<StageId, TrendChartSpec>>> = {
   4: {
-    title: 'UHT temperature',
+    title: msg('UHT temperature'),
     unit: '°C',
     decimals: 1,
     lines: [
-      { series: 'uhtTempC', label: 'Holding-tube outlet', tone: 'accent' },
-      { series: 'divertLimitC', label: 'Divert limit', tone: 'bad', dashed: true },
+      { series: 'uhtTempC', label: msg('Holding-tube outlet'), tone: 'accent' },
+      { series: 'divertLimitC', label: msg('Divert limit'), tone: 'bad', dashed: true },
     ],
   },
   6: {
-    title: 'Aseptic tank level',
+    title: msg('Aseptic tank level'),
     unit: '%',
     decimals: 0,
     min: 0,
     max: 100,
-    lines: [{ series: 'tankLevelPct', label: 'Level', tone: 'accent' }],
+    lines: [{ series: 'tankLevelPct', label: msg('Level'), tone: 'accent' }],
   },
 };
 
@@ -55,7 +56,7 @@ export function trendPoints(samples: readonly TrendSample[], series: string, now
 
 /** Labels of the time axis: "-3 h" … "now". */
 export function hoursAgoLabel(hours: number): string {
-  return hours === 0 ? 'now' : `${formatNumber(hours)} h`;
+  return hours === 0 ? tr('now') : t`${formatNumber(hours)} h`;
 }
 
 /**
@@ -69,14 +70,14 @@ export function createTrendChart(host: HTMLElement, stage: StageId, spec: TrendC
   const figure = el('figure', 'trend');
   figure.dataset.testid = `trend-${stage}`;
   const caption = el('figcaption', 'trend-head');
-  caption.append(el('span', 'eyebrow', `${spec.title} · last ${formatNumber(windowH)} h`));
+  caption.append(el('span', 'eyebrow', t`${tr(spec.title)} · last ${formatNumber(windowH)} h`));
   const key = el('span', 'trend-key');
   for (const line of spec.lines) {
     const item = el('span', 'trend-key-item');
     const swatch = el('i', 'trend-swatch');
     swatch.dataset.tone = line.tone;
     if (line.dashed) swatch.dataset.dashed = '';
-    item.append(swatch, line.label);
+    item.append(swatch, tr(line.label));
     key.append(item);
   }
   caption.append(key);
@@ -85,7 +86,7 @@ export function createTrendChart(host: HTMLElement, stage: StageId, spec: TrendC
   canvas.setAttribute('role', 'img');
   canvas.setAttribute(
     'aria-label',
-    `${spec.title} (${spec.unit}) over the last ${formatNumber(windowH)} sim hours: ${spec.lines.map((line) => line.label.toLowerCase()).join(' and ')}`,
+    t`${tr(spec.title)} (${spec.unit}) over the last ${formatNumber(windowH)} sim hours: ${spec.lines.map((line) => inSentence(tr(line.label))).join(tr(' and '))}`,
   );
   plot.append(canvas);
   figure.append(caption, plot);

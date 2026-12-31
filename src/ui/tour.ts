@@ -1,13 +1,15 @@
-// The guided tour (plan 08: "the camera visits stages 1–10 in order with a two-line caption each, about 3
+// The tour with captions alone (plan 08: "the camera visits stages 1–10 in order with a two-line caption each, about 3
 // minutes in total"; phase 5), and beside it a tour of each other line, the same code with its own stops, stop length
 // and caption: the yogurt line's stages 11–16 (phase 20) and the condensed milk line's 17–22 (phase 32), about 2 minutes
-// each. The tour selects each stage in turn through the view bus, as a rail click
+// each. Since phase 35 Dara leads the tours (guide/guideTour.ts); this one is for a viewer who would rather read, and for
+// when he cannot load; tours.ts chooses. The tour selects each stage in turn through the view bus, as a rail click
 // does, so the camera flies there and the panel follows; a caption over the 3D view shows the stage's two
 // lines from src/data/stages.json. It runs on real time, paused sim or not, and stops on any other
 // selection, on Escape (the overview event), when the viewer takes the camera (the scene's tour-off event),
 // or from its own Stop button. At the end it goes back to the whole plant.
 import type { StageId, StageInfo, ViewBus } from '../contracts';
-import { el, onPress, setAttr, setText } from './dom';
+import { tr } from '../i18n';
+import { el, onPress, setText } from './dom';
 
 /** Real seconds at each stage: 10 stops make the plan's 3 minutes. */
 export const TOUR_STOP_S = 18;
@@ -26,7 +28,8 @@ export function tourStop(elapsedS: number, stops: number, stopS: number = TOUR_S
 
 export interface Tour {
   readonly running: boolean;
-  start(): void;
+  /** Begins at a stop, the first by default. */
+  start(from?: number): void;
   stop(): void;
   /** Moves the tour on; nowMs is real time (performance.now()). */
   update(nowMs: number): void;
@@ -38,26 +41,22 @@ export interface TourOptions {
   stages: readonly StageInfo[];
   /** The 3D view's box, where the caption goes. */
   view: HTMLElement;
-  /** The button that starts and stops it (the rail head's "Tour"). */
-  button: HTMLButtonElement;
   signal: AbortSignal;
   /** Real seconds at each stop; TOUR_STOP_S by default. */
-  stopS?: number;
-  /** Appended to the caption's and its Stop button's test ids, to tell a second tour's apart ("-yogurt"). */
+  stopS?: number | undefined;
+  /** Appended to the caption's and its buttons' test ids, to tell a second tour's apart ("-yogurt"). */
   testIdSuffix?: string;
-  /** The caption's first line; "Stage 4 of 10 · UHT Treatment" by default. */
-  stepText?: (stage: StageInfo, index: number, stops: number) => string;
-  /** Called just before it starts, so another tour can stop first. */
-  beforeStart?: () => void;
+  /** The caption's first line: "Stage 4 of 10 · UHT Treatment". */
+  stepText(stage: StageInfo, index: number, stops: number): string;
+  /** The tour has begun or is over: its button shows it. */
+  onChange(running: boolean): void;
+  /** The viewer wants the guide from this stop on (phase 35); without it there is no button for that. */
+  onCallGuide?: ((stop: number) => void) | undefined;
 }
 
-export function createTour(options: TourOptions): Tour {
-  const { bus, stages, view, button, signal } = options;
-  const stopS = options.stopS ?? TOUR_STOP_S;
-  const suffix = options.testIdSuffix ?? '';
-  const stepText = options.stepText ?? ((stage: StageInfo, _index: number, stops: number) => `Stage ${stage.id} of ${stops} · ${stage.name}`);
+export function createTour({ bus, stages, view, signal, stopS = TOUR_STOP_S, testIdSuffix = '', stepText, onChange, onCallGuide }: TourOptions): Tour {
   const caption = el('section', 'overlay overlay-tour');
-  caption.dataset.testid = `tour-caption${suffix}`;
+  caption.dataset.testid = `tour-caption${testIdSuffix}`;
   caption.setAttribute('role', 'status');
   caption.setAttribute('aria-live', 'polite');
   caption.hidden = true;
@@ -66,10 +65,21 @@ export function createTour(options: TourOptions): Tour {
   const progress = el('div', 'tour-progress');
   const bar = el('i');
   progress.append(bar);
-  const stopButton = el('button', 'btn tour-stop', 'Stop tour');
-  stopButton.type = 'button';
-  stopButton.dataset.testid = `tour-stop${suffix}`;
-  caption.append(step, ...lines, progress, stopButton);
+  const buttons = el('div', 'tour-buttons');
+  const button = (testId: string, text: string): HTMLButtonElement => {
+    const node = el('button', 'btn tour-stop', text);
+    node.type = 'button';
+    node.dataset.testid = `${testId}${testIdSuffix}`;
+    buttons.append(node);
+    return node;
+  };
+  if (onCallGuide) {
+    const call = button('tour-guide', tr('Call Dara'));
+    call.title = tr('Let Dara go on with the tour, with his voice');
+    onPress(call, () => onCallGuide(shownIndex), signal);
+  }
+  const stopButton = button('tour-stop', tr('Stop tour'));
+  caption.append(step, ...lines, progress, buttons);
   view.append(caption);
 
   let startedMs: number | null = null;
@@ -85,8 +95,8 @@ export function createTour(options: TourOptions): Tour {
     bus.emit({ type: 'selectStage', stage: stage.id as StageId });
     emitting = false;
     setText(step, stepText(stage, index, stages.length));
-    setText(lines[0], stage.tourCaption[0]);
-    setText(lines[1], stage.tourCaption[1]);
+    setText(lines[0], tr(stage.tourCaption[0]));
+    setText(lines[1], tr(stage.tourCaption[1]));
   }
 
   function finish(goHome: boolean): void {
@@ -94,7 +104,7 @@ export function createTour(options: TourOptions): Tour {
     startedMs = null;
     shownIndex = -1;
     caption.hidden = true;
-    setAttr(button, 'aria-pressed', 'false');
+    onChange(false);
     emitting = true;
     bus.emit({ type: 'tour', on: false });
     if (goHome) bus.emit({ type: 'overview' });
@@ -105,17 +115,16 @@ export function createTour(options: TourOptions): Tour {
     get running() {
       return startedMs !== null;
     },
-    start() {
+    start(from = 0) {
       if (startedMs !== null || stages.length === 0) return;
-      options.beforeStart?.();
-      startedMs = performance.now();
+      startedMs = performance.now() - from * stopS * 1_000;
       caption.hidden = false;
-      setAttr(button, 'aria-pressed', 'true');
+      onChange(true);
       emitting = true;
       bus.emit({ type: 'tour', on: true });
       emitting = false;
-      show(0);
-      bar.style.width = '0%';
+      show(from);
+      bar.style.width = `${((100 * from) / stages.length).toFixed(1)}%`;
     },
     stop: () => finish(false),
     update(nowMs) {
@@ -138,7 +147,6 @@ export function createTour(options: TourOptions): Tour {
     if (emitting || startedMs === null) return;
     if (event.type === 'tour' ? !event.on : true) finish(false);
   });
-  onPress(button, () => (startedMs === null ? tour.start() : tour.stop()), signal);
   onPress(stopButton, () => tour.stop(), signal);
   return tour;
 }

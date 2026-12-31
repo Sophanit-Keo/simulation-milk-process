@@ -11,6 +11,7 @@ import type { Locator, Page } from '@playwright/test';
 import { isScmStage, isUhtStage, isYogurtStage, lineOfStage, parseStages, type PlantConfig, type StageId, type StageInfo, type StageValueInfo, type Status } from '../src/contracts';
 import { createSim } from '../src/sim';
 import type { ThemePref } from '../src/ui/theme';
+import { GUIDE_KEY } from '../src/ui/tours';
 import { expect } from './fixtures';
 
 /** The app's own data files, read as the app reads them (parseStages checks stages.json the same way). */
@@ -177,6 +178,46 @@ export async function showOnRail(page: Page, stage: number): Promise<void> {
   await page.getByTestId(`rail-group-${lineOfStage(stage as StageId)}`).click();
   await expect(button).toBeVisible();
 }
+/** The page as a browser without WebGL 2 shows it: everything but the 3D view. It comes at once. Call it before the page opens. */
+export async function without3d(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const proto = HTMLCanvasElement.prototype as unknown as { getContext(type: string, ...rest: unknown[]): unknown };
+    const { getContext } = proto;
+    proto.getContext = function (this: HTMLCanvasElement, type, ...rest) {
+      return type === 'webgl2' ? null : getContext.call(this, type, ...rest);
+    };
+  });
+}
+
+/**
+ * Of the parts that show, every two that cover each other, and every one that leaves the window; or, given `inside`, that
+ * leaves that box, on a page that scrolls.
+ */
+export const covered = (page: Page, selector: string, inside: string | null = null): Promise<string[]> =>
+  page.evaluate(
+    ([all, frame]) => {
+      const { left, top, right, bottom } = (frame && document.querySelector(frame)?.getBoundingClientRect()) || new DOMRect(0, 0, innerWidth, innerHeight);
+      const parts = [...document.querySelectorAll<HTMLElement>(all)]
+        .map((node) => ({ name: node.dataset.testid ?? node.className, box: node.getBoundingClientRect() }))
+        .filter(({ box }) => box.width > 0 && box.height > 0);
+      const pairs: string[] = [];
+      parts.forEach((a, i) => {
+        if (a.box.left < left - 0.5 || a.box.top < top - 0.5 || a.box.right > right + 0.5 || a.box.bottom > bottom + 0.5) pairs.push(`${a.name} leaves the ${frame ?? 'window'}`);
+        for (const b of parts.slice(i + 1)) {
+          const wide = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+          const high = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+          if (wide > 0.5 && high > 0.5) pairs.push(`${a.name} and ${b.name}`);
+        }
+      });
+      return pairs;
+    },
+    [selector, inside] as const,
+  );
+/**
+ * The page of a viewer who has chosen the tours without Dara (phase 35): two lines of text at each stage, as before he
+ * came. Call it before the page opens.
+ */
+export const withoutGuide = (page: Page): Promise<unknown> => page.addInitScript((key) => localStorage.setItem(key, 'off'), GUIDE_KEY);
 export const wholePlantButton = (page: Page): Locator => page.locator('#rail [data-testid="overview"]');
 export const viewport = (page: Page): Locator => page.locator('#viewport');
 

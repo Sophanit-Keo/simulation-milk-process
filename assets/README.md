@@ -10,11 +10,13 @@ How 3D models and textures get into the plant: where files go, the rules every m
 | `public/models/kenney/` | Kit pieces, unmodified, plus the `Textures/colormap.png` they point to and the kit's `License.txt` | Yes, from phase 2 |
 | `public/models/vehicles/` | `truck.glb`, `forklift.glb`: our own, made by `assets/scripts/make-vehicles.mjs` | Yes, from phase 2 |
 | `public/textures/` | Textures that code applies: `carton.png`, `tray.png`, `pallet.png`, made by `assets/scripts/make-textures.mjs` | Yes, from phase 2 |
+| `public/audio/guide/` | Dara's voice (phase 35): an MP3 for each of his talks, in `en/` and `km/`, made by the scripts in `assets/guide/` | Yes, from phase 35 |
+| [`assets/guide/`](guide/README.md) | How Dara's voice is made: the clip it comes from, the scripts that record, check and join his lines, and how to change what he says | Yes, from phase 35 |
 | `assets/source/` | Blender sources (`.blend`) for our own models, under 20 MB each, if any are made by hand (the phase 3 block-outs come from `make-heroes.mjs`) | When there are any |
 | [`assets/hero-specs.md`](hero-specs.md) | Specs for the five hero models: size, origin, named moving nodes, budgets | Yes |
 | `assets/scripts/` | The GLB checks, the vehicle, hero and texture generators, and their tests | Yes |
 | `assets/screenshots/` | Small fit-check screenshots of the heroes in the scene (each under 150 kB) | Yes, from phase 3 |
-| [`assets/LICENSES.md`](LICENSES.md) | One row for every file in `public/models/` and `public/textures/` | Yes |
+| [`assets/LICENSES.md`](LICENSES.md) | One row for every file in `public/models/`, `public/textures/` and `public/audio/` | Yes |
 
 ## What is committed now (phases 2 to 4)
 

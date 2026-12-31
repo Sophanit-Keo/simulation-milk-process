@@ -27,7 +27,7 @@ export interface WalkGameOptions {
   dispatch(command: Command): void;
   /** A card, the board, the goal or the phase has changed. What moves every frame the HUD reads from the link itself. */
   onChange(): void;
-  round?: Round;
+  round?: Round | undefined;
 }
 
 export interface WalkGame {

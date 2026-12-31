@@ -1,6 +1,8 @@
 // What the main bundle carries: lil-gui only behind ?debug (a dynamic import), and Chart.js not at all: it
 // comes in a chunk of its own when a trend chart is first shown, with only the parts the trends register. The QA walk
-// (phase 33) comes in two chunks when the viewer first goes in: its 3D side and its screen.
+// (phase 33) comes in two chunks when the viewer first goes in: its 3D side and its screen. The Khmer texts (phase 34) come
+// in one when Khmer is first shown. Dara, the tour guide (phase 35), comes in two when a tour first starts: his body and
+// his words; his voice is a sound file for each stage, fetched as he gets there.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,12 +51,32 @@ describe('the main bundle', () => {
     expect(chart).toMatch(/import\('\.\/trendCanvas'\)/);
   });
 
-  it('leaves the QA walk out: only its own parts and two import() calls name them', () => {
-    // What the start page needs of the walk: the link, the machines' ids in it, nothing of src/{scene,ui}/walk.
-    const walk = /^src[\\/](?:scene|ui)[\\/]walk[\\/]/;
-    const named = sources.filter(({ path }) => !walk.test(path)).flatMap((file) => staticImports(file.text).filter((spec) => /\/walk\//.test(spec)).map((spec) => `${file.path} ${spec}`));
-    expect(named).toEqual([]);
+  /** What a part's own files are, and every static import of them from anywhere else but `lazy`, its own part or another lazy one. */
+  const namedFrom = (part: string, lazy: RegExp): string[] =>
+    sources.filter(({ path }) => !lazy.test(path)).flatMap((file) => staticImports(file.text).filter((spec) => spec.includes(`/${part}/`)).map((spec) => `${file.path} ${spec}`));
+
+  it('leaves the QA walk out: only its own parts, the guide’s body and two import() calls name them', () => {
+    // What the start page needs of the walk: the link, the machines' ids in it, nothing of src/{scene,ui}/walk. The
+    // guide's body is made as the inspector's is, so it takes their shared parts along, in chunks as lazy as his own.
+    expect(namedFrom('walk', /^src[\\/](?:(?:scene|ui)[\\/]walk|scene[\\/]guide)[\\/]/)).toEqual([]);
     expect(sources.find((file) => file.path === join('src', 'scene', 'world.ts'))?.text).toMatch(/import\('\.\/walk\/walkMode'\)/);
     expect(sources.find((file) => file.path === join('src', 'ui', 'viewTools.ts'))?.text).toMatch(/import\('\.\/walk\/walkHud'\)/);
+  });
+
+  it('leaves the tour guide out: only his own parts and two import() calls name them', () => {
+    expect(namedFrom('guide', /^src[\\/](?:scene|ui)[\\/]guide[\\/]/)).toEqual([]);
+    expect(sources.find((file) => file.path === join('src', 'scene', 'world.ts'))?.text).toMatch(/import\('\.\/guide\/guideMode'\)/);
+    expect(sources.find((file) => file.path === join('src', 'ui', 'tours.ts'))?.text).toMatch(/import\('\.\/guide\/guideTour'\)/);
+    // His script and what is known of its recordings are in his chunk too, not in the start page's.
+    const users = sources.filter((file) => staticImports(file.text).some((spec) => /\/guide(?:Voice)?\.json$/.test(spec))).map((file) => file.path);
+    expect(users).toEqual([join('src', 'i18n', 'km', 'index.ts'), join('src', 'ui', 'guide', 'talks.ts')]);
+  });
+
+  it('leaves the Khmer texts out: one import() names them', () => {
+    const khmer = /i18n\/km(?:\/|$)|^\.\/km(?:\/|$)/;
+    const named = sources.filter(({ path }) => path !== join('src', 'i18n', 'km', 'index.ts')).flatMap((file) => staticImports(file.text).filter((spec) => khmer.test(spec)).map((spec) => `${file.path} ${spec}`));
+    expect(named).toEqual([]);
+    const loads = sources.filter((file) => /import\(\s*['"][^'"]*i18n\/km['"]\s*\)/.test(file.text)).map((file) => file.path);
+    expect(loads).toEqual([join('src', 'ui', 'language.ts')]);
   });
 });

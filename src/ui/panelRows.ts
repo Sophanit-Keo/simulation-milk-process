@@ -1,4 +1,5 @@
 import type { Snapshot, StageId } from '../contracts';
+import { msg, tr } from '../i18n';
 import { STATE_ROWS as LIQUID_STATE_ROWS, type StateRow, type StateText } from './liquidRows';
 import { chillerText, coldChainOf, coldRoomText, reefersText, releaseText, traysText, warmRoomText } from './coldChainRows';
 import { dockText, fillerText, lastPalletText, lastSsccText, nextPickText, packerText, palletText } from './packsRows';
@@ -58,6 +59,7 @@ import {
 /** A state row of the info panel, read from the whole snapshot. */
 export interface PanelStateRow {
   key: string;
+  /** In English: the panel shows it through tr(). */
   label: string;
   read(snapshot: Snapshot): StateText;
 }
@@ -73,7 +75,7 @@ const NAMES = ['A', 'B'] as const;
  */
 export function sterileAirText(snapshot: Pick<Snapshot, 'scenarios'>): StateText {
   const failed = snapshot.scenarios?.runs.some((run) => run.id === 'sterileAirFilterFailure' && run.endedS === null);
-  return failed ? { text: 'Filter failed · deviation, batches held', status: 'bad' } : { text: 'Filter intact', status: 'ok' };
+  return failed ? { text: tr('Filter failed · deviation, batches held'), status: 'bad' } : { text: tr('Filter intact'), status: 'ok' };
 }
 const traysPerPallet = (snapshot: Snapshot): number => snapshot.stages[8]?.values.traysPerPallet ?? 0;
 
@@ -105,7 +107,7 @@ const SCM_TANK_NUMBERS = [1, 2, 3, 4] as const;
  */
 export const PANEL_STATE_ROWS: Readonly<Partial<Record<StageId, readonly PanelStateRow[]>>> = {
   4: fromLiquid(LIQUID_STATE_ROWS[4]),
-  6: [...fromLiquid(LIQUID_STATE_ROWS[6]), { key: 'sterileAir', label: 'Sterile air', read: sterileAirText }],
+  6: [...fromLiquid(LIQUID_STATE_ROWS[6]), { key: 'sterileAir', label: msg('Sterile air'), read: sterileAirText }],
   7: NAMES.map((name, index) => ({ key: `filler${name}`, label: `Filler ${name}`, read: (snapshot) => fillerText(snapshot.packs?.fillers[index]) })),
   8: [
     ...NAMES.map((name, index) => ({ key: `packer${name}`, label: `Tray packer, line ${name}`, read: (snapshot: Snapshot) => packerText(snapshot.packs?.packaging.lanes[index]) })),
@@ -114,21 +116,21 @@ export const PANEL_STATE_ROWS: Readonly<Partial<Record<StageId, readonly PanelSt
       label: `Pallet on line ${name}`,
       read: (snapshot: Snapshot) => palletText(snapshot.packs?.packaging.lanes[index], traysPerPallet(snapshot)),
     })),
-    { key: 'lastPallet', label: 'Newest pallet', read: (snapshot) => (snapshot.packs ? lastPalletText(snapshot.packs) : { text: '—', status: 'idle' }) },
-    { key: 'lastSscc', label: 'Its SSCC', read: (snapshot) => (snapshot.packs ? lastSsccText(snapshot.packs) : { text: '—', status: 'idle' }) },
+    { key: 'lastPallet', label: msg('Newest pallet'), read: (snapshot) => (snapshot.packs ? lastPalletText(snapshot.packs) : { text: '—', status: 'idle' }) },
+    { key: 'lastSscc', label: msg('Its SSCC'), read: (snapshot) => (snapshot.packs ? lastSsccText(snapshot.packs) : { text: '—', status: 'idle' }) },
   ],
   10: [
-    { key: 'nextPick', label: 'Next pick', read: (snapshot) => (snapshot.packs ? nextPickText(snapshot.packs.warehouse) : { text: '—', status: 'idle' }) },
-    { key: 'dock', label: 'Dock', read: (snapshot) => (snapshot.packs ? dockText(snapshot.packs.warehouse) : { text: '—', status: 'idle' }) },
+    { key: 'nextPick', label: msg('Next pick'), read: (snapshot) => (snapshot.packs ? nextPickText(snapshot.packs.warehouse) : { text: '—', status: 'idle' }) },
+    { key: 'dock', label: msg('Dock'), read: (snapshot) => (snapshot.packs ? dockText(snapshot.packs.warehouse) : { text: '—', status: 'idle' }) },
   ],
   11: [
-    { key: 'product', label: 'Product', read: (snapshot) => productText(yogurtOf(snapshot)) },
-    { key: 'nextProduct', label: 'Next shift', read: (snapshot) => nextProductText(yogurtOf(snapshot)) },
+    { key: 'product', label: msg('Product'), read: (snapshot) => productText(yogurtOf(snapshot)) },
+    { key: 'nextProduct', label: msg('Next shift'), read: (snapshot) => nextProductText(yogurtOf(snapshot)) },
   ],
   12: [
-    { key: 'heatMode', label: 'Mode', read: (snapshot) => heatModeText(yogurtOf(snapshot)) },
-    { key: 'heatCleaning', label: 'Cleaning step', read: (snapshot) => heatCleaningText(yogurtOf(snapshot)) },
-    { key: 'steam', label: 'Steam', read: (snapshot) => steamText(yogurtOf(snapshot)) },
+    { key: 'heatMode', label: msg('Mode'), read: (snapshot) => heatModeText(yogurtOf(snapshot)) },
+    { key: 'heatCleaning', label: msg('Cleaning step'), read: (snapshot) => heatCleaningText(yogurtOf(snapshot)) },
+    { key: 'steam', label: msg('Steam'), read: (snapshot) => steamText(yogurtOf(snapshot)) },
   ],
   13: TANK_NUMBERS.map((n) => ({
     key: `tank${n}`,
@@ -136,46 +138,46 @@ export const PANEL_STATE_ROWS: Readonly<Partial<Record<StageId, readonly PanelSt
     read: (snapshot: Snapshot) => tankText(yogurtOf(snapshot)?.ferment.tanks[n - 1], snapshot.timeS),
   })),
   14: [
-    { key: 'bufferProduct', label: 'In the buffer', read: (snapshot) => bufferProductText(yogurtOf(snapshot)) },
-    { key: 'changeover', label: 'Changeover', read: (snapshot) => changeoverText(yogurtOf(snapshot)) },
-    { key: 'setWait', label: 'Set mix waited', read: (snapshot) => setWaitText(yogurtOf(snapshot)) },
+    { key: 'bufferProduct', label: msg('In the buffer'), read: (snapshot) => bufferProductText(yogurtOf(snapshot)) },
+    { key: 'changeover', label: msg('Changeover'), read: (snapshot) => changeoverText(yogurtOf(snapshot)) },
+    { key: 'setWait', label: msg('Set mix waited'), read: (snapshot) => setWaitText(yogurtOf(snapshot)) },
   ],
   15: [
-    { key: 'p8State', label: 'Line P8', read: (snapshot) => p8StateText(p8Of(snapshot)) },
-    { key: 'p8Batch', label: 'Batch', read: (snapshot) => p8BatchText(p8Of(snapshot)) },
-    { key: 'p8Fill', label: 'Last fill', read: (snapshot) => p8FillText(p8Of(snapshot)) },
-    { key: 'p8Rejects', label: 'Rejects', read: (snapshot) => p8RejectsText(p8Of(snapshot)) },
-    { key: 'p8Seal', label: 'Seal', read: (snapshot) => p8SealText(p8Of(snapshot)) },
-    { key: 'p8Hepa', label: 'HEPA cabin', read: (snapshot) => p8HepaText(p8Of(snapshot)) },
-    { key: 'p8Hygiene', label: 'SIP and swab', read: (snapshot) => p8HygieneText(p8Of(snapshot)) },
-    { key: 'p8SealTest', label: 'Next seal test', read: (snapshot) => p8SealTestText(p8Of(snapshot), snapshot.timeS) },
-    { key: 'p8Magazines', label: 'Magazines', read: (snapshot) => p8MagazinesText(p8Of(snapshot)) },
+    { key: 'p8State', label: msg('Line P8'), read: (snapshot) => p8StateText(p8Of(snapshot)) },
+    { key: 'p8Batch', label: msg('Batch'), read: (snapshot) => p8BatchText(p8Of(snapshot)) },
+    { key: 'p8Fill', label: msg('Last fill'), read: (snapshot) => p8FillText(p8Of(snapshot)) },
+    { key: 'p8Rejects', label: msg('Rejects'), read: (snapshot) => p8RejectsText(p8Of(snapshot)) },
+    { key: 'p8Seal', label: msg('Seal'), read: (snapshot) => p8SealText(p8Of(snapshot)) },
+    { key: 'p8Hepa', label: msg('HEPA cabin'), read: (snapshot) => p8HepaText(p8Of(snapshot)) },
+    { key: 'p8Hygiene', label: msg('SIP and swab'), read: (snapshot) => p8HygieneText(p8Of(snapshot)) },
+    { key: 'p8SealTest', label: msg('Next seal test'), read: (snapshot) => p8SealTestText(p8Of(snapshot), snapshot.timeS) },
+    { key: 'p8Magazines', label: msg('Magazines'), read: (snapshot) => p8MagazinesText(p8Of(snapshot)) },
   ],
   16: [
-    { key: 'trays', label: 'Trays and pallet', read: (snapshot) => traysText(coldChainOf(snapshot)) },
-    { key: 'warmRoom', label: 'Warm room', read: (snapshot) => warmRoomText(coldChainOf(snapshot)) },
-    { key: 'chiller', label: 'Blast chiller', read: (snapshot) => chillerText(coldChainOf(snapshot)) },
-    { key: 'coldRoom', label: 'Cold room', read: (snapshot) => coldRoomText(coldChainOf(snapshot)) },
-    { key: 'release', label: 'Next release', read: (snapshot) => releaseText(coldChainOf(snapshot), snapshot.timeS) },
-    { key: 'reefers', label: 'Reefers', read: (snapshot) => reefersText(coldChainOf(snapshot), snapshot.timeS) },
+    { key: 'trays', label: msg('Trays and pallet'), read: (snapshot) => traysText(coldChainOf(snapshot)) },
+    { key: 'warmRoom', label: msg('Warm room'), read: (snapshot) => warmRoomText(coldChainOf(snapshot)) },
+    { key: 'chiller', label: msg('Blast chiller'), read: (snapshot) => chillerText(coldChainOf(snapshot)) },
+    { key: 'coldRoom', label: msg('Cold room'), read: (snapshot) => coldRoomText(coldChainOf(snapshot)) },
+    { key: 'release', label: msg('Next release'), read: (snapshot) => releaseText(coldChainOf(snapshot), snapshot.timeS) },
+    { key: 'reefers', label: msg('Reefers'), read: (snapshot) => reefersText(coldChainOf(snapshot), snapshot.timeS) },
   ],
   17: [
-    { key: 'scmRawMilk', label: 'Raw milk drawn', read: (snapshot) => scmRawMilkText(scmOf(snapshot)) },
-    { key: 'scmSyrup', label: 'Syrup', read: (snapshot) => scmSyrupText(scmOf(snapshot)) },
-    { key: 'scmMilkSilo', label: 'In the milk silo', read: (snapshot) => scmMilkSiloText(scmOf(snapshot)) },
-    { key: 'scmSugarSilo', label: 'In the sugar silo', read: (snapshot) => scmSugarSiloText(scmOf(snapshot)) },
+    { key: 'scmRawMilk', label: msg('Raw milk drawn'), read: (snapshot) => scmRawMilkText(scmOf(snapshot)) },
+    { key: 'scmSyrup', label: msg('Syrup'), read: (snapshot) => scmSyrupText(scmOf(snapshot)) },
+    { key: 'scmMilkSilo', label: msg('In the milk silo'), read: (snapshot) => scmMilkSiloText(scmOf(snapshot)) },
+    { key: 'scmSugarSilo', label: msg('In the sugar silo'), read: (snapshot) => scmSugarSiloText(scmOf(snapshot)) },
   ],
   18: [
-    { key: 'scmEvaporator', label: 'Evaporator', read: (snapshot) => scmEvaporatorText(scmOf(snapshot)) },
-    { key: 'scmRatio', label: 'Sugar ratio', read: (snapshot) => scmRatioText(scmOf(snapshot)) },
-    { key: 'scmEffects', label: 'Total solids by effect', read: (snapshot) => scmEffectsText(scmOf(snapshot)) },
-    { key: 'scmNextClean', label: 'Next clean', read: (snapshot) => scmNextCleanText(scmOf(snapshot)) },
-    { key: 'scmSteam', label: 'Steam', read: (snapshot) => scmSteamText(scmOf(snapshot)) },
+    { key: 'scmEvaporator', label: msg('Evaporator'), read: (snapshot) => scmEvaporatorText(scmOf(snapshot)) },
+    { key: 'scmRatio', label: msg('Sugar ratio'), read: (snapshot) => scmRatioText(scmOf(snapshot)) },
+    { key: 'scmEffects', label: msg('Total solids by effect'), read: (snapshot) => scmEffectsText(scmOf(snapshot)) },
+    { key: 'scmNextClean', label: msg('Next clean'), read: (snapshot) => scmNextCleanText(scmOf(snapshot)) },
+    { key: 'scmSteam', label: msg('Steam'), read: (snapshot) => scmSteamText(scmOf(snapshot)) },
   ],
   19: [
-    { key: 'scmFlash', label: 'Flash cooler', read: (snapshot) => scmFlashText(scmOf(snapshot)) },
-    { key: 'scmLactose', label: 'Lactose that must settle', read: (snapshot) => scmLactoseText(scmOf(snapshot)) },
-    { key: 'scmSmooth', label: 'Its crystals', read: (snapshot) => scmSmoothText(scmOf(snapshot)) },
+    { key: 'scmFlash', label: msg('Flash cooler'), read: (snapshot) => scmFlashText(scmOf(snapshot)) },
+    { key: 'scmLactose', label: msg('Lactose that must settle'), read: (snapshot) => scmLactoseText(scmOf(snapshot)) },
+    { key: 'scmSmooth', label: msg('Its crystals'), read: (snapshot) => scmSmoothText(scmOf(snapshot)) },
   ],
   20: SCM_TANK_NUMBERS.map((n) => ({
     key: `scmTank${n}`,
@@ -183,20 +185,20 @@ export const PANEL_STATE_ROWS: Readonly<Partial<Record<StageId, readonly PanelSt
     read: (snapshot: Snapshot) => scmTankText(scmOf(snapshot)?.tanks[n - 1], snapshot.timeS),
   })),
   21: [
-    { key: 'scmCanning', label: 'Canning line', read: (snapshot) => scmCanningText(scmOf(snapshot)?.canning) },
-    { key: 'scmBatch', label: 'Batch', read: (snapshot) => scmBatchText(scmOf(snapshot)?.canning) },
-    { key: 'scmFiller', label: 'Elmar filler', read: (snapshot) => scmFillerText(scmOf(snapshot)?.canning) },
-    { key: 'scmFill', label: 'Last fill', read: (snapshot) => scmFillText(scmOf(snapshot)?.canning) },
-    { key: 'scmRejects', label: 'Rejects', read: (snapshot) => scmRejectsText(scmOf(snapshot)?.canning) },
-    { key: 'scmSeamer', label: 'Angelus seamer', read: (snapshot) => scmSeamerText(scmOf(snapshot)?.canning) },
-    { key: 'scmTeardown', label: 'Last seam teardown', read: (snapshot) => scmTeardownText(scmOf(snapshot)?.canning) },
-    { key: 'scmSeamChecks', label: 'Next seam checks', read: (snapshot) => scmSeamChecksText(scmOf(snapshot)?.canning, snapshot.timeS) },
-    { key: 'scmSupply', label: 'Cans and lids', read: (snapshot) => scmSupplyText(scmOf(snapshot)?.canning) },
+    { key: 'scmCanning', label: msg('Canning line'), read: (snapshot) => scmCanningText(scmOf(snapshot)?.canning) },
+    { key: 'scmBatch', label: msg('Batch'), read: (snapshot) => scmBatchText(scmOf(snapshot)?.canning) },
+    { key: 'scmFiller', label: msg('Elmar filler'), read: (snapshot) => scmFillerText(scmOf(snapshot)?.canning) },
+    { key: 'scmFill', label: msg('Last fill'), read: (snapshot) => scmFillText(scmOf(snapshot)?.canning) },
+    { key: 'scmRejects', label: msg('Rejects'), read: (snapshot) => scmRejectsText(scmOf(snapshot)?.canning) },
+    { key: 'scmSeamer', label: msg('Angelus seamer'), read: (snapshot) => scmSeamerText(scmOf(snapshot)?.canning) },
+    { key: 'scmTeardown', label: msg('Last seam teardown'), read: (snapshot) => scmTeardownText(scmOf(snapshot)?.canning) },
+    { key: 'scmSeamChecks', label: msg('Next seam checks'), read: (snapshot) => scmSeamChecksText(scmOf(snapshot)?.canning, snapshot.timeS) },
+    { key: 'scmSupply', label: msg('Cans and lids'), read: (snapshot) => scmSupplyText(scmOf(snapshot)?.canning) },
   ],
   22: [
-    { key: 'scmTrays', label: 'Trays and pallet', read: (snapshot) => scmTraysText(scmOf(snapshot)) },
-    { key: 'scmPlaces', label: 'In the store', read: (snapshot) => scmPlacesText(scmOf(snapshot)) },
-    { key: 'scmRelease', label: 'Next release', read: (snapshot) => scmReleaseText(scmOf(snapshot), snapshot.timeS) },
-    { key: 'scmTruck', label: 'Trucks', read: (snapshot) => scmTruckText(scmOf(snapshot), snapshot.timeS) },
+    { key: 'scmTrays', label: msg('Trays and pallet'), read: (snapshot) => scmTraysText(scmOf(snapshot)) },
+    { key: 'scmPlaces', label: msg('In the store'), read: (snapshot) => scmPlacesText(scmOf(snapshot)) },
+    { key: 'scmRelease', label: msg('Next release'), read: (snapshot) => scmReleaseText(scmOf(snapshot), snapshot.timeS) },
+    { key: 'scmTruck', label: msg('Trucks'), read: (snapshot) => scmTruckText(scmOf(snapshot), snapshot.timeS) },
   ],
 };

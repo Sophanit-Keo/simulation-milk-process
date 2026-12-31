@@ -8,11 +8,17 @@
 // Phase 10 (D20): the 3D view. Picking 3D in the header (or opening factory.html#3d) loads the floor,
 // src/factory/scene/, by import() the first time, so three.js comes only then, in chunks of its own. The floor
 // draws each view the board draws, and what one picks the other marks.
+//
+// Phase 34 (D43): the other language. The board is built anew in it, and what is read, picked and connected stays.
 import '../styles/fonts.css';
 import '../styles/tokens.css';
 import '../styles/factory.css';
+import '../styles/khmer.css';
 import letReport from '../data/letReport.json';
-import { clockTime, createBoard, type LiveInfo } from './board';
+import { t, tr, watchLang } from '../i18n';
+import { openingLang, showLang } from '../ui/language';
+import { translateTitle } from '../ui/pageText';
+import { clockTime, createBoard, type Board, type LiveInfo } from './board';
 import { buildFactory } from './model';
 import { createFactoryClient } from './supabase';
 import {
@@ -31,13 +37,11 @@ const RELOAD_DELAY_MS = 300;
 /** The CIP and lot clocks, and the live state, move on once a second. */
 const TICK_MS = 1000;
 
-const SESSION_ENDED = 'Your session has ended. Sign in again.';
 const POLL_S = POLL_MS / 1000;
 
 /** The 3D view's place in the address (D20): factory.html#3d opens it. */
 const HASH_3D = '#3d';
 const modeOf = (hash: string): FactoryViewMode => (hash === HASH_3D ? '3d' : 'board');
-const SCENE_FAILED = 'The 3D view could not load. Reload the page to try again; the cards still show the factory.';
 
 /** A ClientError from supabase.ts, known by its shape (types.ts), not its class. */
 function isClientError(error: unknown): error is ClientErrorLike {
@@ -45,22 +49,22 @@ function isClientError(error: unknown): error is ClientErrorLike {
 }
 
 function signInMessage(error: unknown): string {
-  if (!isClientError(error)) return 'Sign-in failed. Try again.';
-  if (error.status === 0) return 'No connection to Let Report. Check the network and try again.';
-  if (error.code === 'email_not_confirmed') return 'This email is not confirmed in Let Report yet.';
-  if (error.status === 400 || error.status === 401 || error.status === 422) return 'Wrong email or password.';
-  if (error.status === 429) return 'Too many tries. Wait a minute and try again.';
-  return `Let Report could not sign you in (error ${error.status}). Try again.`;
+  if (!isClientError(error)) return tr('Sign-in failed. Try again.');
+  if (error.status === 0) return tr('No connection to Let Report. Check the network and try again.');
+  if (error.code === 'email_not_confirmed') return tr('This email is not confirmed in Let Report yet.');
+  if (error.status === 400 || error.status === 401 || error.status === 422) return tr('Wrong email or password.');
+  if (error.status === 429) return tr('Too many tries. Wait a minute and try again.');
+  return t`Let Report could not sign you in (error ${error.status}). Try again.`;
 }
 
 function loadMessage(error: unknown, loadedMs: number | null): string {
   const why = !isClientError(error)
-    ? 'Could not read the factory from Let Report.'
+    ? tr('Could not read the factory from Let Report.')
     : error.status === 0
-      ? 'No connection to Let Report.'
-      : `Let Report answered with error ${error.status}.`;
-  const retry = `Trying again every ${POLL_S} s.`;
-  return loadedMs === null ? `${why} ${retry}` : `${why} Showing what it said at ${clockTime(loadedMs)}. ${retry}`;
+      ? tr('No connection to Let Report.')
+      : t`Let Report answered with error ${error.status}.`;
+  const retry = t`Trying again every ${POLL_S} s.`;
+  return loadedMs === null ? `${why} ${retry}` : `${why} ${t`Showing what it said at ${clockTime(loadedMs)}.`} ${retry}`;
 }
 
 interface Watch {
@@ -69,6 +73,8 @@ interface Watch {
   setMode(mode: FactoryViewMode): void;
   /** "Show in 3D" on a card or a row. */
   locate(selection: FactorySelection): void;
+  /** The board is a new one, in the other language: shows on it all that is known. */
+  fillBoard(): void;
 }
 
 function start(): void {
@@ -77,9 +83,22 @@ function start(): void {
 
   const params = new URLSearchParams(location.search);
   const client = createFactoryClient({ supabaseUrl: letReport.supabaseUrl, publishableKey: letReport.publishableKey });
-  const board = createBoard(root, { appUrl: letReport.appUrl, onSignIn: signIn, onSignOut: signOut, onView: setMode, onLocate: locate });
   let mode = modeOf(location.hash);
-  board.setView(mode);
+  let shown = new AbortController();
+  const makeBoard = (): Board => {
+    translateTitle(document);
+    const made = createBoard(root, { appUrl: letReport.appUrl, onSignIn: signIn, onSignOut: signOut, onView: setMode, onLocate: locate, signal: shown.signal });
+    made.setView(mode);
+    return made;
+  };
+  let board = makeBoard();
+  watchLang(() => {
+    shown.abort();
+    shown = new AbortController();
+    board = makeBoard();
+    if (current) current.fillBoard();
+    else board.showSignIn();
+  });
 
   /** The timers and the socket while signed in; null while signed out. */
   let current: Watch | null = null;
@@ -110,7 +129,7 @@ function start(): void {
   function sessionEnded(): void {
     if (!current) return;
     end();
-    board.showSignIn(SESSION_ENDED);
+    board.showSignIn(tr('Your session has ended. Sign in again.'));
   }
 
   function signIn(email: string, password: string): void {
@@ -134,7 +153,6 @@ function start(): void {
   }
 
   function watch(session: Session): void {
-    board.showBoard(session.email);
     const abort = new AbortController();
     /** Set by stop(): a load or a timer that comes back after it changes nothing. */
     let stopped = false;
@@ -144,6 +162,8 @@ function start(): void {
     let data: FactoryData | null = null;
     let dataKey = '';
     let loadedMs: number | null = null;
+    /** Why the last load failed; null after a good one. */
+    let loadFault: { error: unknown } | null = null;
     let loading = false;
     let loadAgain = false;
     /** A change event came since the last load, so a load with new data is not a change of its own. */
@@ -158,6 +178,7 @@ function start(): void {
     const sceneShows = (): boolean => mode === '3d' && document.visibilityState === 'visible';
 
     const showLive = (): void => board.setLive(live, Date.now());
+    const showFault = (): void => board.setLoadError(loadFault && loadMessage(loadFault.error, loadedMs));
 
     /** The floor draws the board's view; a fault there is reported once and leaves the cards alone. */
     function drawScene(view: FactoryView): void {
@@ -167,7 +188,7 @@ function start(): void {
       } catch (error) {
         sceneFailed = true;
         console.error(error);
-        showSceneMessage('The 3D view could not draw what Let Report holds; the cards still show it.');
+        showSceneMessage(tr('The 3D view could not draw what Let Report holds; the cards still show it.'));
       }
     }
 
@@ -201,7 +222,9 @@ function start(): void {
           // A chunk that did not arrive (offline, a new deploy): the next switch to 3D tries again.
           sceneLoading = false;
           console.error(error);
-          if (!stopped && !board.viewport.querySelector('[data-testid="scene-error"]')) showSceneMessage(SCENE_FAILED);
+          if (!stopped && !board.viewport.querySelector('[data-testid="scene-error"]')) {
+            showSceneMessage(tr('The 3D view could not load. Reload the page to try again; the cards still show the factory.'));
+          }
         },
       );
     }
@@ -214,7 +237,7 @@ function start(): void {
         board.render(view);
       } catch (error) {
         console.error(error);
-        board.setLoadError('The board could not draw what Let Report holds.');
+        board.setLoadError(tr('The board could not draw what Let Report holds.'));
         return;
       }
       lastView = view;
@@ -240,7 +263,8 @@ function start(): void {
         data = next;
         dataKey = key;
         loadedMs = Date.now();
-        board.setLoadError(null);
+        loadFault = null;
+        showFault();
         draw();
       } catch (error) {
         if (stopped) return;
@@ -249,7 +273,8 @@ function start(): void {
           sessionEnded();
           return;
         }
-        board.setLoadError(loadMessage(error, loadedMs));
+        loadFault = { error };
+        showFault();
       } finally {
         loading = false;
         if (loadAgain && !stopped) {
@@ -331,9 +356,20 @@ function start(): void {
         board.setSelection(next);
         scene?.select(next);
       },
+      fillBoard() {
+        // The 3D floor goes with the old board: setMode opens another in the new one's viewport, its labels in the new language.
+        scene?.dispose();
+        scene = null;
+        sceneFailed = false;
+        board.showBoard(client.session()?.email ?? session.email);
+        showLive();
+        showFault();
+        draw();
+        board.setSelection(selection);
+        current?.setMode(mode);
+      },
     };
-    showLive();
-    current.setMode(mode);
+    current.fillBoard();
     void reload();
   }
 
@@ -351,4 +387,6 @@ function start(): void {
   else board.showSignIn();
 }
 
-start();
+// English needs no texts loaded, so it starts at once. Without its texts a Khmer page starts in English.
+if (openingLang() === 'en') start();
+else void showLang(openingLang()).then(start);

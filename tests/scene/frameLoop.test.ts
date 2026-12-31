@@ -26,7 +26,7 @@ beforeEach(async () => {
   mocks.world.update.mockClear();
   mocks.hud.update.mockClear();
   mocks.hud.frame.mockClear();
-  vi.stubGlobal('document', { querySelector: () => ({}) });
+  vi.stubGlobal('document', { documentElement: { lang: 'en' }, querySelector: () => ({}) });
   vi.stubGlobal('location', { search: '' });
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     nextFrame = callback;

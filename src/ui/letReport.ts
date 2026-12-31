@@ -5,6 +5,7 @@
 // reads and clears, and which never reaches a server.
 import { isYogurtScenario, type ScenarioId, type ScenarioRunSnapshot } from '../contracts';
 import letReportJson from '../data/letReport.json';
+import { t, tr, trSim } from '../i18n';
 import { formatSimTime } from './format';
 import { SCENARIO_MENU, scenarioName } from './scenarioMenu';
 
@@ -52,24 +53,36 @@ export const LET_REPORT_PTYPE = 'UHT milk';
 /** The longest description a link carries, ellipsis included; Let Report cuts at the same length. */
 export const LET_REPORT_DESC_MAX = 800;
 
+/** The first `max` characters of a text, less the last letter where the cut would part it from its signs, as Khmer writes them. */
+function wholeLetters(text: string, max: number): string {
+  const cut = text.slice(0, max);
+  const parted = /^[\u17b4-\u17d3]/.test(text.slice(max)) || cut.endsWith('\u17d2');
+  return parted ? cut.replace(/[\u1780-\u17b3](?:\u17d2[\u1780-\u17b3]?|[\u17b4-\u17d1\u17d3])*$/, '') : cut;
+}
+
 type ReportedRun = Pick<ScenarioRunSnapshot, 'run' | 'id' | 'variant' | 'startedS' | 'log'>;
 
 /**
  * The report's description: the scenario, when it started, what it is, and its log so far, oldest first, e.g.
  * "From the UHT milk plant simulation: UHT temperature drop, run 1, started day 8 · 06:00. Steam dips: … What
- * happened: day 8 · 06:00 Steam supply dips: …; day 8 · 06:00 UHT outlet below the divert limit: …".
+ * happened: day 8 · 06:00 Steam supply dips: …; day 8 · 06:00 UHT outlet below the divert limit: …". It is in the
+ * viewer's language, as the person who signs the report reads it (D42); Let Report's own names stay as they are.
  */
 export function letReportDesc(run: ReportedRun): string {
   const item = SCENARIO_MENU.find((entry) => entry.id === run.id && (entry.variant ?? null) === (run.variant ?? null));
-  const happened = run.log.map((entry) => `${formatSimTime(entry.timeS)} ${entry.message}`).join('; ');
+  const happened = run.log.map((entry) => `${formatSimTime(entry.timeS)} ${trSim(entry.message)}`).join('; ');
+  const name = tr(scenarioName(run.id, run.variant));
+  const started = formatSimTime(run.startedS);
   const text = [
-    `From the ${isYogurtScenario(run.id) ? 'milk plant simulation\'s yogurt line' : 'UHT milk plant simulation'}: ${scenarioName(run.id, run.variant)}, run ${run.run}, started ${formatSimTime(run.startedS)}.`,
-    item?.description ?? '',
-    happened ? `What happened: ${happened}.` : '',
+    isYogurtScenario(run.id)
+      ? t`From the milk plant simulation's yogurt line: ${name}, run ${run.run}, started ${started}.`
+      : t`From the UHT milk plant simulation: ${name}, run ${run.run}, started ${started}.`,
+    item ? tr(item.description) : '',
+    happened ? t`What happened: ${happened}.` : '',
   ]
     .filter(Boolean)
     .join(' ');
-  return text.length <= LET_REPORT_DESC_MAX ? text : `${text.slice(0, LET_REPORT_DESC_MAX - 1).trimEnd()}…`;
+  return text.length <= LET_REPORT_DESC_MAX ? text : `${wholeLetters(text, LET_REPORT_DESC_MAX - 1).trimEnd()}…`;
 }
 
 /** The link that opens Let Report's new-report form filled in for this run, or null for a fault it doesn't report. */

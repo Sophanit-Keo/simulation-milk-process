@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { WalkDebug } from '../src/scene/debugHook';
 import { expect, test } from './fixtures';
-import { expectLanded, expectOverview, railButton, showTheme, viewport, waitForClock, waitForScene } from './helpers';
+import { covered, expectLanded, expectOverview, railButton, showTheme, viewport, waitForClock, waitForScene, withoutGuide } from './helpers';
 
 // The QA walk and the full view (phase 33, D39–D41) in the browser: the button brings the inspector in, the keys, the
 // mouse and a thumb lead them, a machine in reach has its card, what is written down shows on the board, and leaving
@@ -57,11 +57,11 @@ async function enter(page: Page, url = '/?debug'): Promise<void> {
   // The debug panel would lie over the walk's tools.
   await page.addStyleTag({ content: '.lil-gui { display: none !important }' });
 }
-/** Starts the scenario that the homogenizer shows: its banner comes up, and stays up. */
+/** Starts the scenario that the homogenizer shows: its banner comes up, and stays up. Khmer has the machine's English name. */
 async function losePressure(page: Page): Promise<void> {
   await page.getByTestId('scenario-menu').click();
   await page.locator('#scenario-menu-list [data-scenario="homogenizerPressureLoss"]').click();
-  await expect(page.getByTestId('scenario-banner')).toContainText('Homogenizer pressure loss');
+  await expect(page.getByTestId('scenario-banner')).toContainText('Homogenizer');
 }
 /** Holds a key until `done`. */
 async function hold(page: Page, key: string, done: () => Promise<void>): Promise<void> {
@@ -349,24 +349,6 @@ test('a walk that cannot load says so, and the plant is still there to watch', a
 const WALK_PARTS = '.walk > :not(.visually-hidden, .walk-side), .walk-side > *, .bar, .overlay-scenario';
 const FULL_PARTS = '.bar, .view-tools, .panel, .view > .overlay';
 
-/** Of the parts that show, every two that cover each other, and every one that leaves the window. */
-const covered = (page: Page, selector = WALK_PARTS): Promise<string[]> =>
-  page.evaluate((all) => {
-    const parts = [...document.querySelectorAll<HTMLElement>(all)]
-      .map((node) => ({ name: node.dataset.testid ?? node.className, box: node.getBoundingClientRect() }))
-      .filter(({ box }) => box.width > 0 && box.height > 0);
-    const pairs: string[] = [];
-    parts.forEach((a, i) => {
-      if (a.box.left < -0.5 || a.box.top < -0.5 || a.box.right > innerWidth + 0.5 || a.box.bottom > innerHeight + 0.5) pairs.push(`${a.name} leaves the window`);
-      for (const b of parts.slice(i + 1)) {
-        const wide = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
-        const high = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
-        if (wide > 0.5 && high > 0.5) pairs.push(`${a.name} and ${b.name}`);
-      }
-    });
-    return pairs;
-  }, selector);
-
 /** Text on the walk's screen that its own box cuts: at the end, or the tails of its g, j and y. */
 const cutText = (page: Page): Promise<string[]> =>
   page.evaluate(() =>
@@ -381,23 +363,23 @@ async function expectNothingCovered(page: Page, size: string): Promise<void> {
   await page.getByTestId('walk-board-open').click();
   await expect(board(page)).toBeVisible();
   await board(page).evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((one) => one.finished)));
-  expect(await covered(page), `${size}, with the board`).toEqual([]);
+  expect(await covered(page, WALK_PARTS), `${size}, with the board`).toEqual([]);
   expect(await cutText(page), `${size}, with the board: text cut off`).toEqual([]);
   await board(page).locator(`[data-check="${LONGEST.id}"]`).click();
   await expect(board(page)).toBeHidden();
   await expect(page.getByTestId('walk-goal')).toHaveText(LONGEST.title);
   await placeSouthOf(page, 'homogenizer', 2.6);
   await expect(prompt(page)).toBeVisible({ timeout: 20_000 });
-  expect(await covered(page), `${size}, by a machine`).toEqual([]);
+  expect(await covered(page, WALK_PARTS), `${size}, by a machine`).toEqual([]);
   expect(await cutText(page), `${size}, by a machine: text cut off`).toEqual([]);
   await prompt(page).click();
   await expect(card(page)).toBeVisible();
   await card(page).evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((one) => one.finished)));
-  expect(await covered(page), `${size}, with a card`).toEqual([]);
+  expect(await covered(page, WALK_PARTS), `${size}, with a card`).toEqual([]);
   expect(await cutText(page), `${size}, with a card: text cut off`).toEqual([]);
   await page.getByTestId('walk-record').click();
   await expect(page.getByTestId('walk-done')).toBeVisible();
-  expect(await covered(page), `${size}, written down`).toEqual([]);
+  expect(await covered(page, WALK_PARTS), `${size}, written down`).toEqual([]);
   expect(await cutText(page), `${size}, written down: text cut off`).toEqual([]);
   await page.getByTestId('walk-card-close').click();
   await expect(card(page)).toBeHidden();
@@ -418,36 +400,45 @@ test('nothing on the walk’s screen covers anything else or cuts its text, with
   }
 });
 
-test('nothing in the full view covers anything else, from a desk’s window to a phone’s: the bar, the buttons, a scenario’s banner, a stage’s panel, the tour', async ({ page }) => {
-  await page.goto('/?debug');
-  await waitForScene(page);
-  await waitForClock(page);
-  await page.addStyleTag({ content: '.lil-gui { display: none !important }' });
-  const expectClear = async (what: string): Promise<void> => {
-    for (const [width, height] of [[1280, 720], [1024, 640], [800, 600], [667, 375], [390, 844]] as const) {
-      await page.setViewportSize({ width, height });
-      await expect.poll(() => covered(page, FULL_PARTS), { message: `${width} × ${height}, ${what}` }).toEqual([]);
-      await expect(page.getByTestId('full-view'), `${width} × ${height}: the way back`).toBeInViewport();
-    }
-  };
-  await losePressure(page);
-  await railButton(page, 3).click();
-  await page.getByTestId('full-view').click();
-  await expect(app(page)).toHaveAttribute('data-full', 'true');
-  await expect(page.locator('#panel')).toBeVisible();
-  await expectClear('with a stage’s panel');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#panel')).toBeHidden();
-  await expect(page.getByTestId('scenario-banner')).toBeVisible();
-  await expectClear('with the banner');
+// In both languages: the bar's words are longer in Khmer.
+for (const lang of ['en', 'km'])
+  test(`nothing in the full view (${lang}) covers anything else, from a desk’s window to a phone’s: the bar, the buttons, a scenario’s banner, a stage’s panel, the tour with captions and with Dara`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await withoutGuide(page);
+    await page.goto(`/?debug&lang=${lang}`);
+    await waitForScene(page);
+    await waitForClock(page);
+    await page.addStyleTag({ content: '.lil-gui { display: none !important }' });
+    const expectClear = async (what: string): Promise<void> => {
+      for (const [width, height] of [[1280, 720], [1160, 820], [1024, 640], [800, 600], [667, 375], [390, 844]] as const) {
+        await page.setViewportSize({ width, height });
+        await expect.poll(() => covered(page, FULL_PARTS), { message: `${width} × ${height}, ${what}` }).toEqual([]);
+        await expect(page.getByTestId('full-view'), `${width} × ${height}: the way back`).toBeInViewport();
+      }
+    };
+    await losePressure(page);
+    await railButton(page, 3).click();
+    await page.getByTestId('full-view').click();
+    await expect(app(page)).toHaveAttribute('data-full', 'true');
+    await expect(page.locator('#panel')).toBeVisible();
+    await expectClear('with a stage’s panel');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#panel')).toBeHidden();
+    await expect(page.getByTestId('scenario-banner')).toBeVisible();
+    await expectClear('with the banner');
 
-  await page.getByTestId('full-view').click();
-  await page.getByTestId('tour').click();
-  await page.getByTestId('full-view').click();
-  await expect(page.getByTestId('tour-caption')).toBeVisible();
-  await expectClear('with the tour');
-  await expect(page.getByTestId('tour-caption'), 'the tour goes on').toBeVisible();
-});
+    await page.getByTestId('full-view').click();
+    await page.getByTestId('tour').click();
+    await page.getByTestId('full-view').click();
+    await expect(page.getByTestId('tour-caption')).toBeVisible();
+    await expectClear('with the tour');
+    await expect(page.getByTestId('tour-caption'), 'the tour goes on').toBeVisible();
+    await page.getByTestId('tour-guide').click();
+    await expect(page.getByTestId('guide-card')).toBeVisible();
+    await expect(page.getByTestId('guide-said')).not.toHaveClass(/guide-title/, { timeout: 30_000 });
+    await expectClear('with Dara');
+    await expect(page.getByTestId('guide-card'), 'he goes on').toBeVisible();
+  });
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

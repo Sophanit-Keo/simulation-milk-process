@@ -7,7 +7,8 @@
 // Units: metres on the floor (1 three.js unit = 1 m), x along the hall, y up, z from the plants at the back (−z)
 // to the ends of the belts at the front (+z). The rules for what moves (the pipes' flows and speeds, the belts'
 // states and speeds) are here too, so the 3D view only draws them.
-import { formatNumber } from '../ui/format';
+import { tr } from '../i18n';
+import { formatNumber, withUnit } from '../ui/format';
 import type {
   BayLayout,
   BeltState,
@@ -119,8 +120,6 @@ const BAY_VIEW_PER_WIDTH = 1.25;
  */
 const UHT_OFFSET_M: FloorPointM = [12, 10, 11];
 const FILLER_OFFSET_M: FloorPointM = [3, 6.5, 10];
-
-const UNASSIGNED_TITLE = 'Not assigned to a UHT';
 
 /** A filler's model as Let Report names it ("A3/Speed", "TBA 19", "tba/22"), or 'other'. */
 const KIND_BY_KEY: Readonly<Record<string, FillerKind>> = {
@@ -290,8 +289,8 @@ function bayPipes(bayIndex: number, uht: UhtSpot, tank: TankSpot, fillers: reado
 }
 
 function title(bay: FloorBay): string {
-  if (!bay.uht) return UNASSIGNED_TITLE;
-  return bay.uht.capacityLph > 0 ? `${bay.uht.name} · ${formatNumber(bay.uht.capacityLph)} L/h` : bay.uht.name;
+  if (!bay.uht) return tr('Not assigned to a UHT');
+  return bay.uht.capacityLph > 0 ? `${bay.uht.name} · ${withUnit(formatNumber(bay.uht.capacityLph), 'L/h')}` : bay.uht.name;
 }
 
 /** What the floor is built from: the bays' UHTs and capacities, and their lines' ids, names and filler kinds. */

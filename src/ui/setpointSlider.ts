@@ -1,4 +1,5 @@
 import { SETPOINT_RANGES, type Command, type SetpointKey, type Snapshot, type StageId } from '../contracts';
+import { msg, tr } from '../i18n';
 import { el, setAttr, setText } from './dom';
 import { formatNumber, withUnit } from './format';
 import type { PanelPart } from './stagePanel';
@@ -27,15 +28,15 @@ export interface SetpointSpec {
  * fillers.maxRatePacksPerH, which main.ts passes the HUD (HudOptions.setpointMax); 8,000 is the A3/Flex's.
  */
 export const SETPOINT_SLIDERS: Readonly<Partial<Record<StageId, SetpointSpec>>> = {
-  3: { key: 'homogenizerStage1Bar', label: 'First-stage pressure', unit: 'bar', ...SETPOINT_RANGES.homogenizerStage1Bar, step: 5, decimals: 0 },
-  4: { key: 'uhtSetpointC', label: 'UHT set point', unit: '°C', ...SETPOINT_RANGES.uhtSetpointC, step: 0.1, decimals: 1, follow: 'setpointC' },
-  7: { key: 'fillerRatePacksPerH', label: 'Rate per filler', unit: 'packs/h', min: 0, max: 8_000, step: 100, decimals: 0, follow: 'ratePacksPerH' },
-  12: { key: 'yogurtHeatC', label: 'Heat-treatment set point', unit: '°C', ...SETPOINT_RANGES.yogurtHeatC, step: 0.5, decimals: 1, follow: 'setpointC' },
-  13: { key: 'fermentTempC', label: 'Fermentation temperature', unit: '°C', ...SETPOINT_RANGES.fermentTempC, step: 0.5, decimals: 1, follow: 'setpointC' },
-  15: { key: 'p8RateCupsPerH', label: 'P8 rate', unit: 'cups/h', ...SETPOINT_RANGES.p8RateCupsPerH, step: 360, decimals: 0, follow: 'setRateCupsPerH' },
-  18: { key: 'scmSolidsPct', label: 'Total solids set point', unit: '%', ...SETPOINT_RANGES.scmSolidsPct, step: 0.1, decimals: 1, follow: 'setpointPct' },
-  19: { key: 'scmSeedPct', label: 'Lactose seed', unit: '%', ...SETPOINT_RANGES.scmSeedPct, step: 0.01, decimals: 2, follow: 'seedPct' },
-  21: { key: 'scmRateCansPerH', label: 'Elmar filler rate', unit: 'cans/h', ...SETPOINT_RANGES.scmRateCansPerH, step: 300, decimals: 0, follow: 'setRateCansPerH' },
+  3: { key: 'homogenizerStage1Bar', label: msg('First-stage pressure'), unit: 'bar', ...SETPOINT_RANGES.homogenizerStage1Bar, step: 5, decimals: 0 },
+  4: { key: 'uhtSetpointC', label: msg('UHT set point'), unit: '°C', ...SETPOINT_RANGES.uhtSetpointC, step: 0.1, decimals: 1, follow: 'setpointC' },
+  7: { key: 'fillerRatePacksPerH', label: msg('Rate per filler'), unit: 'packs/h', min: 0, max: 8_000, step: 100, decimals: 0, follow: 'ratePacksPerH' },
+  12: { key: 'yogurtHeatC', label: msg('Heat-treatment set point'), unit: '°C', ...SETPOINT_RANGES.yogurtHeatC, step: 0.5, decimals: 1, follow: 'setpointC' },
+  13: { key: 'fermentTempC', label: msg('Fermentation temperature'), unit: '°C', ...SETPOINT_RANGES.fermentTempC, step: 0.5, decimals: 1, follow: 'setpointC' },
+  15: { key: 'p8RateCupsPerH', label: msg('P8 rate'), unit: 'cups/h', ...SETPOINT_RANGES.p8RateCupsPerH, step: 360, decimals: 0, follow: 'setRateCupsPerH' },
+  18: { key: 'scmSolidsPct', label: msg('Total solids set point'), unit: '%', ...SETPOINT_RANGES.scmSolidsPct, step: 0.1, decimals: 1, follow: 'setpointPct' },
+  19: { key: 'scmSeedPct', label: msg('Lactose seed'), unit: '%', ...SETPOINT_RANGES.scmSeedPct, step: 0.01, decimals: 2, follow: 'seedPct' },
+  21: { key: 'scmRateCansPerH', label: msg('Elmar filler rate'), unit: 'cans/h', ...SETPOINT_RANGES.scmRateCansPerH, step: 300, decimals: 0, follow: 'setRateCansPerH' },
 };
 
 /** The nearest value on the slider's steps, inside its range, without float dust (130 + 99 × 0.1 is 139.9, not 139.90000000000001). */
@@ -71,7 +72,7 @@ export function createSetpointSlider(
   const id = `setpoint-${spec.key}`;
   const box = el('div', 'setpoint');
   const head = el('div', 'sp-head');
-  const label = el('label', '', spec.label);
+  const label = el('label', '', tr(spec.label));
   label.htmlFor = id;
   const output = el('output', 'sp-value');
   output.htmlFor.add(id);

@@ -1,0 +1,72 @@
+// Where the camera stands and looks so that Dara fills his place in the picture (phase 35, D46): from how far off, from
+// which side and how high, it finds the turn that puts a point just over his cap at one place in the picture. No three.js here.
+
+/** The point by which a view places him in the picture: a hand's breadth over his cap (boySkeleton.ts: CAP_TOP_M). */
+export const OVER_CAP_M = 1.53;
+
+/** A view of him: every number of it can glide to another view's. */
+export interface Framing {
+  /** From him to the camera, clockwise from north (−z) as every heading in the plant; π is a camera south of him. */
+  bearingRad: number;
+  distanceM: number;
+  /** The camera's height over the floor. */
+  heightM: number;
+  /** Where he stands across the free part of the picture: −1 its left edge, 1 its right edge. */
+  acrossFrac: number;
+  /** How high the point just over his cap is in it: −1 its foot, 1 its top edge. */
+  capFrac: number;
+}
+
+/** The camera's lens, and the part of the picture that no card covers, from −1 to 1 as the camera counts it. */
+export interface Lens {
+  tanHalfHeight: number;
+  aspect: number;
+  leftFrac: number;
+  rightFrac: number;
+  topFrac: number;
+  bottomFrac: number;
+}
+
+export interface CameraPose {
+  xM: number;
+  yM: number;
+  zM: number;
+  /** Clockwise from north, and up. */
+  yawRad: number;
+  pitchRad: number;
+}
+
+const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
+
+export function wrapRad(rad: number): number {
+  return rad - 2 * Math.PI * Math.round(rad / (2 * Math.PI));
+}
+
+/** A picture narrower than this has him and the machine side by side only from further off. */
+const FULL_ASPECT = 1.25;
+
+/** How far off the camera stands in a picture this wide: `distanceM`, and up to `roomM` in a narrow one. */
+export function distanceFor(distanceM: number, roomM: number, aspect: number): number {
+  return Math.min(Math.max(distanceM, roomM), distanceM * clamp(FULL_ASPECT / Math.max(aspect, 0.1), 1, 2));
+}
+
+/** Writes the camera's pose for a view of someone who stands at (xM, zM) into `out`. */
+export function frameHim(out: CameraPose, xM: number, zM: number, floorM: number, view: Framing, lens: Lens): CameraPose {
+  out.xM = xM + Math.sin(view.bearingRad) * view.distanceM;
+  out.yM = floorM + view.heightM;
+  out.zM = zM - Math.cos(view.bearingRad) * view.distanceM;
+  // The point's place in the picture, as a way from the camera: right, up and ahead.
+  const acrossFrac = (lens.leftFrac + lens.rightFrac) / 2 + (view.acrossFrac * (lens.rightFrac - lens.leftFrac)) / 2;
+  const highFrac = (lens.bottomFrac + lens.topFrac) / 2 + (view.capFrac * (lens.topFrac - lens.bottomFrac)) / 2;
+  const right = acrossFrac * lens.tanHalfHeight * lens.aspect;
+  const up = highFrac * lens.tanHalfHeight;
+  // And the same way in the plant.
+  const riseM = OVER_CAP_M - view.heightM;
+  const wayM = Math.hypot(view.distanceM, riseM);
+  const long = Math.hypot(right, up, 1);
+  const tilt = Math.asin(clamp(((riseM / wayM) * long) / Math.hypot(up, 1), -1, 1));
+  out.pitchRad = tilt - Math.atan2(up, 1);
+  const ahead = Math.cos(out.pitchRad) - up * Math.sin(out.pitchRad);
+  out.yawRad = wrapRad(view.bearingRad + Math.PI - Math.atan2(right, ahead));
+  return out;
+}

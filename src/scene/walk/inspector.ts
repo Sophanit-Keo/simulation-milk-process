@@ -1,6 +1,7 @@
 // The QA inspector in the plant (phase 33, D39): the body on its skeleton, moved by pose.ts, and what the right hand holds.
 import * as THREE from 'three';
 import type { WalkSample } from '../../contracts';
+import { rig } from './bodyBuilder';
 import { buildBody } from './bodyMesh';
 import { createPose, type HandsAt } from './pose';
 import { buildSample } from './samples';
@@ -34,27 +35,8 @@ export function createInspector(): Inspector {
   const geometry = buildBody();
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
   material.name = 'inspector';
-  const mesh = new THREE.SkinnedMesh(geometry, material);
+  const { mesh, bones } = rig<JointName>(geometry, material, JOINTS, JOINT_NAMES);
   mesh.name = 'inspector-body';
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  // The camera follows them, so they are always in view; their bounds in the modelling stance would say otherwise at times.
-  mesh.frustumCulled = false;
-  mesh.raycast = () => {};
-
-  const bones = Object.fromEntries(JOINT_NAMES.map((name) => [name, new THREE.Bone()])) as Record<JointName, THREE.Bone>;
-  const from = new THREE.Vector3();
-  for (const name of JOINT_NAMES) {
-    const parent: JointName | null = JOINTS[name].parent;
-    bones[name].name = name;
-    bones[name].position.fromArray(JOINTS[name].atM);
-    if (!parent) continue;
-    bones[name].position.sub(from.fromArray(JOINTS[parent].atM));
-    bones[parent].add(bones[name]);
-  }
-  mesh.add(bones.hips);
-  mesh.updateMatrixWorld(true);
-  mesh.bind(new THREE.Skeleton(JOINT_NAMES.map((name) => bones[name])));
   object.add(mesh);
 
   const pose = createPose();
@@ -121,7 +103,7 @@ export function createInspector(): Inspector {
  * The halls' floor lies on slabs this high (zones.ts). In the walkways between them the soles are that much over the
  * floor, which their shadow does not give away.
  */
-const FLOOR_TOP_M = 0.04;
+export const FLOOR_TOP_M = 0.04;
 /**
  * The eyes in the head's axes, 4 cm behind the glasses: everything of the face lies within the camera's near plane
  * (0.1 m) from there, so the body can stay in the picture, and the hands with what they hold.

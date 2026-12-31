@@ -1,6 +1,7 @@
 // The cup filling room's name tags (phase 31): a floating label over each of the room's units that is not a machine
 // of its own, so the 3D view says what each is and what it does now. The units themselves are boxes in the wing's
 // shared mesh (cupRoomDetail.ts); a tag is an empty group with a label, so it costs no draw call and takes no click.
+import { t, tr } from '../../../i18n';
 import * as THREE from 'three';
 import type { PointM } from '../../layout';
 import type { Snapshot, YogurtSnapshot } from '../../../contracts';
@@ -15,16 +16,16 @@ const P8 = plantJson.yogurt.p8;
 function minutesText(durationS: number): string {
   const minutes = Math.max(0, Math.ceil(durationS / 60));
   const hours = Math.floor(minutes / 60);
-  return hours > 0 ? `${hours} h ${String(minutes - 60 * hours).padStart(2, '0')} min` : `${minutes} min`;
+  return hours > 0 ? t`${hours} h ${String(minutes - 60 * hours).padStart(2, '0')} min` : t`${minutes} min`;
 }
 
 /** What each tag says now. */
 export const TAG_TEXT = {
-  airUnit: (y: YogurtSnapshot): string => (y.p8.hepaPa === undefined ? '' : `+${y.p8.hepaPa.toFixed(1)} Pa${y.p8.hepaPa < P8.hepa.minPa ? ' · fan stopped' : ''}`),
-  cipSkid: (y: YogurtSnapshot): string => (y.p8.state === 'cleaning' ? 'CIP running' : y.p8.state === 'sterilizing' ? `SIP · ${P8.sip.runC} °C steam` : 'standing by'),
-  qaBench: (y: YogurtSnapshot, timeS: number): string => (typeof y.p8.nextSealTestS === 'number' ? `seal test in ${minutesText(y.p8.nextSealTestS - timeS)}` : 'no test planned'),
-  cups: (y: YogurtSnapshot): string => (y.p8.magazines ? `magazine ${Math.round(y.p8.magazines.cupsPct)} %${cupsCalled(y) ? ' · refilling' : ''}` : ''),
-  foils: (y: YogurtSnapshot): string => (y.p8.magazines ? `magazine ${Math.round(y.p8.magazines.foilsPct)} %${foilsCalled(y) ? ' · refilling' : ''}` : ''),
+  airUnit: (y: YogurtSnapshot): string => (y.p8.hepaPa === undefined ? '' : `+${y.p8.hepaPa.toFixed(1)} Pa${y.p8.hepaPa < P8.hepa.minPa ? tr(' · fan stopped') : ''}`),
+  cipSkid: (y: YogurtSnapshot): string => (y.p8.state === 'cleaning' ? tr('CIP running') : y.p8.state === 'sterilizing' ? t`SIP · ${P8.sip.runC} °C steam` : tr('standing by')),
+  qaBench: (y: YogurtSnapshot, timeS: number): string => (typeof y.p8.nextSealTestS === 'number' ? t`seal test in ${minutesText(y.p8.nextSealTestS - timeS)}` : tr('no test planned')),
+  cups: (y: YogurtSnapshot): string => (y.p8.magazines ? `${t`magazine ${Math.round(y.p8.magazines.cupsPct)} %`}${cupsCalled(y) ? tr(' · refilling') : ''}` : ''),
+  foils: (y: YogurtSnapshot): string => (y.p8.magazines ? `${t`magazine ${Math.round(y.p8.magazines.foilsPct)} %`}${foilsCalled(y) ? tr(' · refilling') : ''}` : ''),
 } as const;
 
 function tag(id: string, label: string, anchorM: PointM, text: (y: YogurtSnapshot, timeS: number) => string): Equipment {

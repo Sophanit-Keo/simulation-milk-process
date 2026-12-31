@@ -1,4 +1,5 @@
 import { formatSscc, ssccFor, type FillerSnapshot, type PackLaneSnapshot, type PacksSnapshot, type WarehouseSnapshot } from '../contracts';
+import { t, tr } from '../i18n';
 import { formatDuration, formatNumber, NO_VALUE } from './format';
 import type { StateText } from './liquidRows';
 
@@ -9,18 +10,18 @@ import type { StateText } from './liquidRows';
  */
 export function fillerText(filler: FillerSnapshot | undefined): StateText {
   if (!filler) return { text: NO_VALUE, status: 'idle' };
-  const left = filler.stateRemainingS > 0 ? ` · ${formatDuration(filler.stateRemainingS)} left` : '';
+  const left = filler.stateRemainingS > 0 ? t` · ${formatDuration(filler.stateRemainingS)} left` : '';
   switch (filler.state) {
     case 'running':
-      return { text: `Running · batch ${filler.batchId}`, status: 'ok' };
+      return { text: t`Running · batch ${filler.batchId}`, status: 'ok' };
     case 'starved':
-      return { text: 'Waiting for product · tank low', status: 'idle' };
+      return { text: tr('Waiting for product · tank low'), status: 'idle' };
     case 'stopped':
-      return { text: 'Stopped · rate set to 0', status: 'warn' };
+      return { text: tr('Stopped · rate set to 0'), status: 'warn' };
     case 'repair':
-      return { text: `Broken down · repair${left}`, status: 'bad' };
+      return { text: t`Broken down · repair${left}`, status: 'bad' };
     case 'cleaning':
-      return { text: `Re-sterilizing${left}`, status: 'warn' };
+      return { text: t`Re-sterilizing${left}`, status: 'warn' };
     default:
       return { text: NO_VALUE, status: 'idle' };
   }
@@ -31,13 +32,13 @@ export function packerText(lane: PackLaneSnapshot | undefined): StateText {
   if (!lane) return { text: NO_VALUE, status: 'idle' };
   switch (lane.packerState) {
     case 'running':
-      return { text: 'Running', status: 'ok' };
+      return { text: tr('Running'), status: 'ok' };
     case 'changeover':
-      return { text: `Batch change · ${formatDuration(lane.changeoverRemainingS)} left`, status: 'warn' };
+      return { text: t`Batch change · ${formatDuration(lane.changeoverRemainingS)} left`, status: 'warn' };
     case 'catchUp':
-      return { text: `Catching up · ${formatNumber(lane.queuePacks)} packs waiting`, status: 'ok' };
+      return { text: t`Catching up · ${formatNumber(lane.queuePacks)} packs waiting`, status: 'ok' };
     case 'idle':
-      return { text: 'Idle · no packs coming', status: 'idle' };
+      return { text: tr('Idle · no packs coming'), status: 'idle' };
     default:
       return { text: NO_VALUE, status: 'idle' };
   }
@@ -46,15 +47,15 @@ export function packerText(lane: PackLaneSnapshot | undefined): StateText {
 /** The pallet a lane is building: "37 of 84 trays · batch 54". */
 export function palletText(lane: PackLaneSnapshot | undefined, traysPerPallet: number): StateText {
   if (!lane) return { text: NO_VALUE, status: 'idle' };
-  const of = traysPerPallet > 0 ? ` of ${formatNumber(traysPerPallet)}` : '';
-  return { text: `${formatNumber(lane.palletTrays)}${of} trays · batch ${lane.batchId}`, status: lane.palletTrays > 0 ? 'ok' : 'idle' };
+  const of = traysPerPallet > 0 ? t` of ${formatNumber(traysPerPallet)}` : '';
+  return { text: t`${formatNumber(lane.palletTrays)}${of} trays · batch ${lane.batchId}`, status: lane.palletTrays > 0 ? 'ok' : 'idle' };
 }
 
 /** The newest pallet: "Batch 54 · pallet 12". */
 export function lastPalletText(packs: Pick<PacksSnapshot, 'packaging'>): StateText {
   const pallet = packs.packaging.lastPallet;
-  if (!pallet) return { text: 'None yet', status: 'idle' };
-  return { text: `Batch ${pallet.batchId} · pallet ${pallet.palletNo}`, status: 'ok' };
+  if (!pallet) return { text: tr('None yet'), status: 'idle' };
+  return { text: t`Batch ${pallet.batchId} · pallet ${pallet.palletNo}`, status: 'ok' };
 }
 
 /** The newest pallet's label code: "(00) 3 0614141 000054012 6". */
@@ -71,8 +72,8 @@ export function lastSsccText(packs: Pick<PacksSnapshot, 'packaging'>): StateText
 /** The next pick, first-expired-first-out: "Batch 3 · 41 pallets"; the stock list gives its best-before date. */
 export function nextPickText(warehouse: Pick<WarehouseSnapshot, 'stock'>): StateText {
   const first = warehouse.stock[0];
-  if (!first) return { text: 'No stock released', status: 'warn' };
-  return { text: `Batch ${first.batchId} · ${formatNumber(first.pallets)} pallets`, status: 'ok' };
+  if (!first) return { text: tr('No stock released'), status: 'warn' };
+  return { text: t`Batch ${first.batchId} · ${formatNumber(first.pallets)} pallets`, status: 'ok' };
 }
 
 /**
@@ -81,9 +82,9 @@ export function nextPickText(warehouse: Pick<WarehouseSnapshot, 'stock'>): State
  */
 export function dockText(warehouse: Pick<WarehouseSnapshot, 'trucks'>): StateText {
   const [first, ...rest] = warehouse.trucks;
-  if (!first) return { text: 'No truck at the dock', status: 'idle' };
-  const more = rest.length > 0 ? ` · ${rest.length} more` : '';
-  const where = first.door >= 0 ? `at door ${first.door + 1}` : 'in the yard';
-  if (first.state === 'loading') return { text: `Truck ${first.id} loading ${where} · ${formatDuration(first.remainingS)} left${more}`, status: 'ok' };
-  return { text: `Truck ${first.id} waiting ${where} for stock${more}`, status: 'warn' };
+  if (!first) return { text: tr('No truck at the dock'), status: 'idle' };
+  const more = rest.length > 0 ? t` · ${rest.length} more` : '';
+  const where = first.door >= 0 ? t`at door ${first.door + 1}` : tr('in the yard');
+  if (first.state === 'loading') return { text: t`Truck ${first.id} loading ${where} · ${formatDuration(first.remainingS)} left${more}`, status: 'ok' };
+  return { text: t`Truck ${first.id} waiting ${where} for stock${more}`, status: 'warn' };
 }

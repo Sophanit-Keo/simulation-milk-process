@@ -11,6 +11,7 @@
 // and the one riding through the wrapper, are the pallet line's (palletLine.ts), drawn in this mesh too. Since phase 29
 // (D31) the reefers are the yard's (reeferTruck.ts): articulated trucks that arrive, open up, back in, load and leave,
 // drawn in this mesh as well.
+import { t } from '../../../i18n';
 import * as THREE from 'three';
 import type { ColdChainSnapshot, Snapshot } from '../../../contracts';
 import { FLOOR, REEFER_YARD } from '../../layout';
@@ -236,7 +237,7 @@ export function coldChainTokens(kit: Kit, shared: readonly SharedBoxes[] = [], d
       const chain = coldChainOf(snapshot);
       if (!chain) return '';
       const loading = chain.reefers?.find((reefer) => reefer.state === 'loading');
-      return loading ? `reefer ${loading.id} ${loading.pallets}/${loading.load}` : `${chain.reefersShipped} shipped`;
+      return loading ? t`reefer ${loading.id} ${loading.pallets}/${loading.load}` : t`${chain.reefersShipped} shipped`;
     },
     update(snapshot, realDtS) {
       // The stackers first: the rooms show what they have set down.

@@ -12,6 +12,7 @@ import {
   type YogurtSnapshot,
 } from '../contracts';
 import plantJson from '../data/plant.json';
+import { msg, t, tr } from '../i18n';
 import { formatDuration, formatNumber, NO_VALUE, withUnit } from './format';
 import { cleaningText, type StateText } from './liquidRows';
 
@@ -19,8 +20,8 @@ const PLANT: PlantConfig = plantJson;
 const PRODUCTS = yogurtProducts(PLANT);
 const NONE: StateText = { text: NO_VALUE, status: 'idle' };
 
-/** A product's name as plant.json gives it, "Plain stirred yogurt"; an unknown id as it is. */
-export const productName = (id: YogurtProductId | null | undefined): string => (id ? (PRODUCTS[id]?.name ?? id) : NO_VALUE);
+/** A product's name as plant.json gives it, "Plain stirred yogurt", in the viewer's language; an unknown id as it is. */
+export const productName = (id: YogurtProductId | null | undefined): string => (id ? tr(PRODUCTS[id]?.name ?? id) : NO_VALUE);
 
 /** The yogurt line's products in plant.json's order, for the next-product picker. */
 export const PRODUCT_CHOICES: readonly { id: YogurtProductId; name: string }[] = Object.values(PRODUCTS).map(({ id, name }) => ({ id, name }));
@@ -29,7 +30,7 @@ export const PRODUCT_CHOICES: readonly { id: YogurtProductId; name: string }[] =
 export function productText(yogurt: YogurtSnapshot | undefined): StateText {
   if (!yogurt) return NONE;
   const { id, route, fruit } = yogurt.product;
-  const how = route === 'set' ? 'sets in the cup' : fruit ? `stirred, ${formatNumber(PLANT.yogurt.fruit.dosePct)}% fruit` : 'stirred';
+  const how = route === 'set' ? tr('sets in the cup') : fruit ? t`stirred, ${formatNumber(PLANT.yogurt.fruit.dosePct)}% fruit` : tr('stirred');
   return { text: `${productName(id)} · ${how}`, status: 'ok' };
 }
 
@@ -39,10 +40,10 @@ export function nextProductText(yogurt: YogurtSnapshot | undefined): StateText {
 }
 
 const HEAT_MODES: Readonly<Record<YogurtHeatMode, StateText>> = {
-  production: { text: 'Forward to the tanks and the buffer', status: 'ok' },
-  divert: { text: 'Diverting to the reprocess tank', status: 'bad' },
-  cleaning: { text: 'Cleaning (the wing\'s CIP)', status: 'warn' },
-  idle: { text: 'Standing · no tank or buffer room to fill', status: 'idle' },
+  production: { text: msg('Forward to the tanks and the buffer'), status: 'ok' },
+  divert: { text: msg('Diverting to the reprocess tank'), status: 'bad' },
+  cleaning: { text: msg('Cleaning (the wing\'s CIP)'), status: 'warn' },
+  idle: { text: msg('Standing · no tank or buffer room to fill'), status: 'idle' },
 };
 
 /** The heat treatment's mode, with the time left in a divert or a clean: "Diverting to the reprocess tank · 2 min 10 s left". */
@@ -51,8 +52,8 @@ export function heatModeText(yogurt: YogurtSnapshot | undefined): StateText {
   const mode = HEAT_MODES[yogurt.heat.mode] as StateText | undefined;
   if (!mode) return NONE;
   const leftS = yogurt.heat.modeRemainingS ?? 0;
-  if ((yogurt.heat.mode !== 'divert' && yogurt.heat.mode !== 'cleaning') || !(leftS > 0)) return mode;
-  return { text: `${mode.text} · ${formatDuration(leftS)} left`, status: mode.status };
+  if ((yogurt.heat.mode !== 'divert' && yogurt.heat.mode !== 'cleaning') || !(leftS > 0)) return { ...mode, text: tr(mode.text) };
+  return { text: t`${tr(mode.text)} · ${formatDuration(leftS)} left`, status: mode.status };
 }
 
 /** The wing's CIP step while it cleans after a divert, as the UHT panel words its own: "Lye (NaOH), 80 °C · 2 of 5 · 20 min left". */
@@ -64,8 +65,8 @@ export function heatCleaningText(yogurt: YogurtSnapshot | undefined): StateText 
 export function steamText(yogurt: YogurtSnapshot | undefined): StateText {
   const energy = yogurt?.energy;
   if (!energy) return NONE;
-  if (!(energy.steamKgPerH > 0)) return { text: 'None now', status: 'idle' };
-  return { text: `${withUnit(formatNumber(energy.steamKgPerH), 'kg/h')} · gas ${withUnit(formatNumber(energy.gasKw), 'kW')}`, status: 'ok' };
+  if (!(energy.steamKgPerH > 0)) return { text: tr('None now'), status: 'idle' };
+  return { text: t`${withUnit(formatNumber(energy.steamKgPerH), 'kg/h')} · gas ${withUnit(formatNumber(energy.gasKw), 'kW')}`, status: 'ok' };
 }
 
 const tankPct = (tank: FermentTank): string => withUnit(formatNumber(fracToPct(tank.capacityL > 0 ? tank.levelL / tank.capacityL : 0)), '%');
@@ -79,29 +80,29 @@ export function tankText(tank: FermentTank | undefined, timeS: number): StateTex
   const ph = `pH ${formatNumber(tank.ph, 2)}`;
   switch (tank.state) {
     case 'empty':
-      return { text: 'Empty · clean, waiting to fill', status: 'idle' };
+      return { text: tr('Empty · clean, waiting to fill'), status: 'idle' };
     case 'filling':
-      return { text: `Filling · ${tankPct(tank)} · ${ph}`, status: 'ok' };
+      return { text: t`Filling · ${tankPct(tank)} · ${ph}`, status: 'ok' };
     case 'fermenting': {
       const leftS = tank.readyAtS === null ? null : tank.readyAtS - timeS;
-      const ready = leftS === null || !Number.isFinite(leftS) ? '' : leftS > 0 ? ` · ready in ${formatDuration(leftS)}` : ' · at the end pH';
-      return { text: `Fermenting · ${ph}${ready}`, status: 'ok' };
+      const ready = leftS === null || !Number.isFinite(leftS) ? '' : leftS > 0 ? t` · ready in ${formatDuration(leftS)}` : tr(' · at the end pH');
+      return { text: t`Fermenting · ${ph}${ready}`, status: 'ok' };
     }
     case 'ready':
-      return { text: `Ready at ${ph} · cooled, waiting to empty`, status: 'ok' };
+      return { text: t`Ready at ${ph} · cooled, waiting to empty`, status: 'ok' };
     case 'emptying':
-      return { text: `Emptying to the buffer · ${tankPct(tank)} · ${ph}`, status: 'ok' };
+      return { text: t`Emptying to the buffer · ${tankPct(tank)} · ${ph}`, status: 'ok' };
     case 'cleaning':
-      return { text: 'Cleaning in place', status: 'warn' };
+      return { text: tr('Cleaning in place'), status: 'warn' };
     default:
       return NONE;
   }
 }
 
 const CHANGEOVERS: Readonly<Record<YogurtChangeoverKind, string>> = {
-  rinse: 'Rinse of the buffer and the fruit line',
-  cip: 'CIP of the buffer and P8',
-  sip: 'P8 sterilizing (SIP)',
+  rinse: msg('Rinse of the buffer and the fruit line'),
+  cip: msg('CIP of the buffer and P8'),
+  sip: msg('P8 sterilizing (SIP)'),
 };
 
 /** The product in the buffer, or "Changing over" while it is empty between two products. */
@@ -109,7 +110,7 @@ export function bufferProductText(yogurt: YogurtSnapshot | undefined): StateText
   if (!yogurt) return NONE;
   const product = yogurt.buffer.product;
   if (product === undefined) return NONE;
-  if (product === null) return { text: 'Changing over', status: 'warn' };
+  if (product === null) return { text: tr('Changing over'), status: 'warn' };
   return { text: productName(product), status: yogurt.buffer.levelL > 0 ? 'ok' : 'idle' };
 }
 
@@ -117,9 +118,9 @@ export function bufferProductText(yogurt: YogurtSnapshot | undefined): StateText
 export function changeoverText(yogurt: YogurtSnapshot | undefined): StateText {
   if (!yogurt || yogurt.buffer.changeover === undefined) return NONE;
   const changeover = yogurt.buffer.changeover;
-  if (!changeover) return { text: 'None', status: 'idle' };
-  const what = CHANGEOVERS[changeover.kind] ?? changeover.kind;
-  return { text: `${what} · ${formatDuration(changeover.remainingS)} left`, status: 'warn' };
+  if (!changeover) return { text: tr('None'), status: 'idle' };
+  const what = tr(CHANGEOVERS[changeover.kind] ?? changeover.kind);
+  return { text: t`${what} · ${formatDuration(changeover.remainingS)} left`, status: 'warn' };
 }
 
 /**
@@ -130,6 +131,6 @@ export function setWaitText(yogurt: YogurtSnapshot | undefined): StateText {
   if (!yogurt) return NONE;
   const { waitS } = yogurt.buffer;
   const maxS = PLANT.yogurt.buffer.setMaxWaitS;
-  if (waitS === null) return { text: `${NO_VALUE} · stirred yogurt keeps`, status: 'idle' };
-  return { text: `${formatDuration(waitS)} of ${formatDuration(maxS)}`, status: waitS > 0.8 * maxS ? 'warn' : 'ok' };
+  if (waitS === null) return { text: t`${NO_VALUE} · stirred yogurt keeps`, status: 'idle' };
+  return { text: t`${formatDuration(waitS)} of ${formatDuration(maxS)}`, status: waitS > 0.8 * maxS ? 'warn' : 'ok' };
 }

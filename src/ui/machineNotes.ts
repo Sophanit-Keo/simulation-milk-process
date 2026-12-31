@@ -7,6 +7,7 @@
 import { STAGE_IDS, type PlantConfig, type Snapshot, type StageId, type YogurtSnapshot } from '../contracts';
 import plantJson from '../data/plant.json';
 import notesJson from '../data/machineNotes.json';
+import { msg, t, tr } from '../i18n';
 import { el, setText } from './dom';
 import { formatDay, formatDuration, formatNumber, NO_VALUE, withUnit } from './format';
 import { SCM_NOTE_FACTS } from './scmNotes';
@@ -73,18 +74,18 @@ const pct = (value: number, decimals = 0): string => withUnit(formatNumber(value
 function ccpFact(yogurt: YogurtSnapshot): NoteFact {
   switch (yogurt.heat.mode) {
     case 'production':
-      return { text: 'Forward to the culture: hot enough, held long enough', state: 'ok' };
+      return { text: tr('Forward to the culture: hot enough, held long enough'), state: 'ok' };
     case 'divert':
-      return { text: 'Diverting to the reprocess tank', state: 'bad' };
+      return { text: tr('Diverting to the reprocess tank'), state: 'bad' };
     case 'cleaning':
-      return { text: `Cleaning after a divert · ${formatDuration(yogurt.heat.modeRemainingS ?? 0)} left`, state: 'warn' };
+      return { text: t`Cleaning after a divert · ${formatDuration(yogurt.heat.modeRemainingS ?? 0)} left`, state: 'warn' };
     default:
-      return { text: 'No mix flows', state: 'idle' };
+      return { text: tr('No mix flows'), state: 'idle' };
   }
 }
 
-const P8_STATE_TEXT = { running: 'Running', idle: 'Standing ready', cleaning: 'Cleaning in place', sterilizing: 'Sterilizing with steam (SIP)', starved: 'Waiting for the buffer', stopped: 'Stopped' } as const;
-const STOP_WHY = { hepa: 'the HEPA cabin under its limit', cups: 'the cup magazine is empty', foils: 'the foil magazine is empty' } as const;
+const P8_STATE_TEXT = { running: msg('Running'), idle: msg('Standing ready'), cleaning: msg('Cleaning in place'), sterilizing: msg('Sterilizing with steam (SIP)'), starved: msg('Waiting for the buffer'), stopped: msg('Stopped') } as const;
+const STOP_WHY = { hepa: msg('the HEPA cabin under its limit'), cups: msg('the cup magazine is empty'), foils: msg('the foil magazine is empty') } as const;
 
 const grams = (value: number, decimals = 0): string => withUnit(formatNumber(value, decimals), 'g');
 const refillMarkPct = Y.p8.magazines.refillBelowFrac * 100;
@@ -93,7 +94,7 @@ const refillMarkPct = Y.p8.magazines.refillBelowFrac * 100;
 const lastCup: FactReader = (y) =>
   y.p8.lastFillG === null || y.p8.lastFillG === undefined
     ? { text: NO_VALUE, state: 'idle' }
-    : { text: `${grams(y.p8.lastFillG, 1)}, the target ${grams(Y.p8.fill.targetG)}`, state: y.p8.lastFillG < Y.p8.fill.underBelowG || y.p8.lastFillG > Y.p8.fill.overAboveG ? 'bad' : 'ok' };
+    : { text: t`${grams(y.p8.lastFillG, 1)}, the target ${grams(Y.p8.fill.targetG)}`, state: y.p8.lastFillG < Y.p8.fill.underBelowG || y.p8.lastFillG > Y.p8.fill.overAboveG ? 'bad' : 'ok' };
 const sealing: FactReader = (y) => {
   const seal = y.p8.seal;
   if (!seal) return { text: NO_VALUE, state: 'idle' };
@@ -104,41 +105,41 @@ const sealing: FactReader = (y) => {
 const hepaCabin: FactReader = (y) => {
   const pa = y.p8.hepaPa;
   if (pa === undefined) return { text: NO_VALUE, state: 'idle' };
-  return { text: `+${formatNumber(pa, 1)} Pa, the limit +${formatNumber(Y.p8.hepa.minPa)} Pa`, state: pa < Y.p8.hepa.minPa ? 'bad' : 'ok' };
+  return { text: t`+${formatNumber(pa, 1)} Pa, the limit +${formatNumber(Y.p8.hepa.minPa)} Pa`, state: pa < Y.p8.hepa.minPa ? 'bad' : 'ok' };
 };
 const nextSealTest: FactReader = (y, s) => {
   const next = y.p8.nextSealTestS;
-  return next === null || next === undefined ? { text: 'Only while it runs', state: 'idle' } : { text: `in ${formatDuration(Math.max(0, next - s.timeS))}`, state: 'ok' };
+  return next === null || next === undefined ? { text: tr('Only while it runs'), state: 'idle' } : { text: t`in ${formatDuration(Math.max(0, next - s.timeS))}`, state: 'ok' };
 };
 /** One magazine's level: amber while it is under its refill mark, red once it has run out and stopped the line. */
 const magazine = (which: 'cups' | 'foils'): FactReader => (y) => {
   const m = y.p8.magazines;
   if (!m) return { text: NO_VALUE, state: 'idle' };
   const level = which === 'cups' ? m.cupsPct : m.foilsPct;
-  if (y.p8.stopReason === which) return { text: `${pct(level)} · empty, P8 waits for its refill`, state: 'bad' };
-  return level <= refillMarkPct ? { text: `${pct(level)} · being refilled`, state: 'warn' } : { text: pct(level), state: 'ok' };
+  if (y.p8.stopReason === which) return { text: t`${pct(level)} · empty, P8 waits for its refill`, state: 'bad' };
+  return level <= refillMarkPct ? { text: t`${pct(level)} · being refilled`, state: 'warn' } : { text: pct(level), state: 'ok' };
 };
 /** Cups a check has thrown out so far: fine at none, a warning once there are some. */
 const thrownOut = (count: (y: YogurtSnapshot) => number | undefined): FactReader => (y) => {
   const n = count(y);
-  return n === undefined ? { text: NO_VALUE, state: 'idle' } : { text: `${formatNumber(n)} cups`, state: n > 0 ? 'warn' : 'ok' };
+  return n === undefined ? { text: NO_VALUE, state: 'idle' } : { text: t`${formatNumber(n)} cups`, state: n > 0 ? 'warn' : 'ok' };
 };
-const whileRunning = (running: string): FactReader => (y) => (y.p8.state === 'running' ? { text: running, state: 'ok' } : { text: 'Standing', state: 'idle' });
+const whileRunning = (running: string): FactReader => (y) => (y.p8.state === 'running' ? { text: tr(running), state: 'ok' } : { text: tr('Standing'), state: 'idle' });
 
-/** The yogurt line's notes: each one's live readings, by label, in the order shown. */
+/** The yogurt line's notes: each one's live readings, by label (in English: the note shows it through tr()), in the order shown. */
 const YOGURT_NOTE_FACTS: Readonly<Record<string, Readonly<Record<string, FactReader>>>> = {
   holdingCell: {
     'At the outlet': (y) => {
       const flowing = y.heat.flowLph > 0;
       const under = y.heat.outletC < Y.heat.divertBelowC;
-      return { text: `${degC(y.heat.outletC)}, the limit ${degC(Y.heat.divertBelowC, 0)}`, state: !flowing ? 'idle' : under ? 'bad' : 'ok' };
+      return { text: t`${degC(y.heat.outletC)}, the limit ${degC(Y.heat.divertBelowC, 0)}`, state: !flowing ? 'idle' : under ? 'bad' : 'ok' };
     },
     Held: (y) =>
       y.heat.flowLph > 0
-        ? { text: `${formatDuration(y.heat.holdS)} at ${withUnit(formatNumber(y.heat.flowLph), 'L/h')}, the limit ${withUnit(formatNumber(Y.heat.minHoldS / 60), 'min')}`, state: y.heat.holdS < Y.heat.minHoldS ? 'bad' : 'ok' }
-        : { text: 'No mix flows', state: 'idle' },
+        ? { text: t`${formatDuration(y.heat.holdS)} at ${withUnit(formatNumber(y.heat.flowLph), 'L/h')}, the limit ${withUnit(formatNumber(Y.heat.minHoldS / 60), 'min')}`, state: y.heat.holdS < Y.heat.minHoldS ? 'bad' : 'ok' }
+        : { text: tr('No mix flows'), state: 'idle' },
     'Whey protein denatured': (y) => ({
-      text: `${pct(y.heat.denatPct, 1)}, the target ${pct(Y.heat.denatTargetPct)}`,
+      text: t`${pct(y.heat.denatPct, 1)}, the target ${pct(Y.heat.denatTargetPct)}`,
       state: y.heat.flowLph <= 0 ? 'idle' : y.heat.denatPct < Y.heat.denatTargetPct ? 'warn' : 'ok',
     }),
     'The CCP': (y) => ccpFact(y),
@@ -147,12 +148,12 @@ const YOGURT_NOTE_FACTS: Readonly<Record<string, Readonly<Record<string, FactRea
   p8: {
     Now: (y) => {
       const { p8 } = y;
-      if (p8.state === 'stopped') return { text: `Stopped: ${p8.stopReason ? STOP_WHY[p8.stopReason] : 'an interlock'}`, state: 'bad' };
+      if (p8.state === 'stopped') return { text: t`Stopped: ${p8.stopReason ? tr(STOP_WHY[p8.stopReason]) : tr('an interlock')}`, state: 'bad' };
       const state = p8.state === 'running' ? 'ok' : p8.state === 'idle' ? 'idle' : 'warn';
-      return { text: P8_STATE_TEXT[p8.state], state };
+      return { text: tr(P8_STATE_TEXT[p8.state]), state };
     },
     Speed: (y) => ({
-      text: `${formatNumber(y.p8.cyclesPerMin ?? 0)} cycles a min · ${withUnit(formatNumber(y.p8.cupsPerH), 'cups/h')}`,
+      text: t`${formatNumber(y.p8.cyclesPerMin ?? 0)} cycles a min · ${withUnit(formatNumber(y.p8.cupsPerH), 'cups/h')}`,
       state: y.p8.state === 'running' ? 'ok' : 'idle',
     }),
     'Last cup': lastCup,
@@ -162,30 +163,30 @@ const YOGURT_NOTE_FACTS: Readonly<Record<string, Readonly<Record<string, FactRea
       const m = y.p8.magazines;
       if (!m) return { text: NO_VALUE, state: 'idle' };
       const low = Math.min(m.cupsPct, m.foilsPct) < refillMarkPct;
-      return { text: `cups ${pct(m.cupsPct)} · foils ${pct(m.foilsPct)}`, state: low ? 'warn' : 'ok' };
+      return { text: t`cups ${pct(m.cupsPct)} · foils ${pct(m.foilsPct)}`, state: low ? 'warn' : 'ok' };
     },
     'Next seal test': nextSealTest,
   },
   // Phase 31: the cup filling room's machines, one note each.
   p8Denester: {
-    'Cups set down': (y) => (y.p8.state === 'running' ? { text: `${formatNumber((y.p8.cyclesPerMin ?? 0) * Y.p8.lanes)} a minute`, state: 'ok' } : { text: 'Standing', state: 'idle' }),
+    'Cups set down': (y) => (y.p8.state === 'running' ? { text: t`${formatNumber((y.p8.cyclesPerMin ?? 0) * Y.p8.lanes)} a minute`, state: 'ok' } : { text: tr('Standing'), state: 'idle' }),
     'Cup magazine': magazine('cups'),
-    'UV-C tunnel': whileRunning('Lit'),
+    'UV-C tunnel': whileRunning(msg('Lit')),
   },
   p8Dosing: {
     'Last cup': lastCup,
     'Feed from the buffer': (y) =>
       y.p8.state === 'running' && y.buffer.levelL > 0
-        ? { text: `Open · ${withUnit(formatNumber(y.buffer.levelL), 'L')} in the buffer`, state: 'ok' }
-        : { text: y.p8.state === 'starved' ? 'The buffer is empty' : 'Shut', state: y.p8.state === 'starved' ? 'warn' : 'idle' },
-    Doses: (y) => (y.p8.state === 'running' ? { text: `${formatNumber(y.p8.cupsPerH)} an hour`, state: 'ok' } : { text: 'Standing', state: 'idle' }),
+        ? { text: t`Open · ${withUnit(formatNumber(y.buffer.levelL), 'L')} in the buffer`, state: 'ok' }
+        : { text: y.p8.state === 'starved' ? tr('The buffer is empty') : tr('Shut'), state: y.p8.state === 'starved' ? 'warn' : 'idle' },
+    Doses: (y) => (y.p8.state === 'running' ? { text: t`${formatNumber(y.p8.cupsPerH)} an hour`, state: 'ok' } : { text: tr('Standing'), state: 'idle' }),
   },
   p8Sealing: {
     Sealing: sealing,
     'Foil magazine': magazine('foils'),
     'Printed on the lid': (y) => {
       const batch = y.p8.currentBatch;
-      return batch ? { text: `${batch.code} · best before ${formatDay(batch.expiresS)}`, state: 'ok' } : { text: NO_VALUE, state: 'idle' };
+      return batch ? { text: t`${batch.code} · best before ${formatDay(batch.expiresS)}`, state: 'ok' } : { text: NO_VALUE, state: 'idle' };
     },
   },
   checkweigher: {
@@ -195,11 +196,11 @@ const YOGURT_NOTE_FACTS: Readonly<Record<string, Readonly<Record<string, FactRea
     'Over-filled': thrownOut((y) => y.p8.rejects?.overFill),
   },
   metalDetector: {
-    Now: whileRunning('Searching every cup'),
+    Now: whileRunning(msg('Searching every cup')),
     'Thrown out': thrownOut((y) => y.p8.rejects?.metal),
   },
   visionCheck: {
-    Now: whileRunning('Looking at every lid'),
+    Now: whileRunning(msg('Looking at every lid')),
     'Thrown out': thrownOut((y) => y.p8.rejects?.vision),
     'In the reject bin': thrownOut((y) => y.p8.cupsRejected),
   },
@@ -208,33 +209,33 @@ const YOGURT_NOTE_FACTS: Readonly<Record<string, Readonly<Record<string, FactRea
     Fans: (y) => {
       const pa = y.p8.hepaPa;
       if (pa === undefined) return { text: NO_VALUE, state: 'idle' };
-      return pa < Y.p8.hepa.minPa ? { text: 'Stopped', state: 'bad' } : { text: 'Running', state: 'ok' };
+      return pa < Y.p8.hepa.minPa ? { text: tr('Stopped'), state: 'bad' } : { text: tr('Running'), state: 'ok' };
     },
   },
   cipSip: {
     Now: (y) =>
       y.p8.state === 'cleaning'
-        ? { text: 'Cleaning in place', state: 'warn' }
+        ? { text: tr('Cleaning in place'), state: 'warn' }
         : y.p8.state === 'sterilizing'
-          ? { text: `Sterilizing with steam at ${degC(Y.p8.sip.runC, 0)}`, state: 'warn' }
-          : { text: 'Standing by', state: 'idle' },
+          ? { text: t`Sterilizing with steam at ${degC(Y.p8.sip.runC, 0)}`, state: 'warn' }
+          : { text: tr('Standing by'), state: 'idle' },
     'Last SIP': (y) => {
       const sip = y.p8.sip;
       if (!sip || sip.lastS === null) return { text: NO_VALUE, state: 'idle' };
-      return sip.ok ? { text: `Passed, ${formatDay(sip.lastS)}`, state: 'ok' } : { text: `Fell short, ${formatDay(sip.lastS)}`, state: 'bad' };
+      return sip.ok ? { text: t`Passed, ${formatDay(sip.lastS)}`, state: 'ok' } : { text: t`Fell short, ${formatDay(sip.lastS)}`, state: 'bad' };
     },
     'ATP swab': (y) => {
       const rlu = y.p8.atpRlu;
       if (rlu === null || rlu === undefined) return { text: NO_VALUE, state: 'idle' };
-      return { text: `${formatNumber(rlu, 1)} RLU, must be under ${formatNumber(Y.p8.atpMaxRlu)} RLU`, state: rlu < Y.p8.atpMaxRlu ? 'ok' : 'bad' };
+      return { text: t`${formatNumber(rlu, 1)} RLU, must be under ${formatNumber(Y.p8.atpMaxRlu)} RLU`, state: rlu < Y.p8.atpMaxRlu ? 'ok' : 'bad' };
     },
   },
   qaBench: {
     'Next seal test': nextSealTest,
     'Tests so far': (y) => {
-      const t = y.p8.sealTests;
-      if (!t) return { text: NO_VALUE, state: 'idle' };
-      return { text: `${formatNumber(t.passed)} passed · ${formatNumber(t.failed)} failed`, state: t.failed > 0 ? 'bad' : 'ok' };
+      const tests = y.p8.sealTests;
+      if (!tests) return { text: NO_VALUE, state: 'idle' };
+      return { text: t`${formatNumber(tests.passed)} passed · ${formatNumber(tests.failed)} failed`, state: tests.failed > 0 ? 'bad' : 'ok' };
     },
     'Cups held back': thrownOut((y) => y.p8.rejects?.sealHold),
   },
@@ -243,9 +244,9 @@ const YOGURT_NOTE_FACTS: Readonly<Record<string, Readonly<Record<string, FactRea
     'Foil magazine': magazine('foils'),
     Operator: (y) => {
       const m = y.p8.magazines;
-      if (y.p8.stopReason === 'cups' || (m && m.cupsPct <= refillMarkPct)) return { text: 'At the de-nester, loading cups', state: 'warn' };
-      if (y.p8.stopReason === 'foils' || (m && m.foilsPct <= refillMarkPct)) return { text: 'At the lidder, loading foils', state: 'warn' };
-      return { text: 'At the screen', state: 'ok' };
+      if (y.p8.stopReason === 'cups' || (m && m.cupsPct <= refillMarkPct)) return { text: tr('At the de-nester, loading cups'), state: 'warn' };
+      if (y.p8.stopReason === 'foils' || (m && m.foilsPct <= refillMarkPct)) return { text: tr('At the lidder, loading foils'), state: 'warn' };
+      return { text: tr('At the screen'), state: 'ok' };
     },
   },
 };
@@ -306,19 +307,19 @@ export function createMachineNotes(host: HTMLElement, stage: StageId): PanelPart
     details.open = toggled.get(note.id) ?? note.open;
     details.addEventListener('toggle', () => toggled.set(note.id, details.open));
     const summary = el('summary', 'notes-head');
-    summary.append(el('span', 'notes-title', note.title), el('span', 'notes-summary', note.summary));
+    summary.append(el('span', 'notes-title', tr(note.title)), el('span', 'notes-summary', tr(note.summary)));
     const facts = el('dl', 'notes-facts');
     const cells = Object.keys(NOTE_FACTS[note.id] ?? {}).map((label) => {
       const row = el('div', 'notes-fact');
       row.dataset.fact = label;
       row.dataset.state = 'idle';
       const value = el('dd', '', NO_VALUE);
-      row.append(el('dt', '', label), value);
+      row.append(el('dt', '', tr(label)), value);
       facts.append(row);
       return { label, row, value };
     });
     details.append(summary, facts);
-    for (const part of note.sections) details.append(el('h4', 'notes-heading', part.heading), el('p', 'notes-text', part.text));
+    for (const part of note.sections) details.append(el('h4', 'notes-heading', tr(part.heading)), el('p', 'notes-text', tr(part.text)));
     section.append(details);
     host.append(section);
     return { note, section, cells };

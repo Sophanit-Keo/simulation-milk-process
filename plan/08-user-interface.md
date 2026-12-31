@@ -21,10 +21,14 @@ The stage rail and the info panel stay in sync: clicking a machine in 3D selects
 ## Modes
 
 - Free explore: orbit, pan and zoom; double-click a machine to focus on it.
-- Guided tour: the camera visits stages 1–10 in order with a two-line caption each, about 3 minutes in total.
+- Guided tour: Dara, a boy in 3D, visits the stages of a line in order and explains each by voice, in English or in Khmer (phase 35, [D45](DECISIONS.md#d45-dara-the-tour-guide)): stages 1–10 in 4 to 5 minutes, the other two lines in about 3 each. His card at the foot of the picture has his words and the buttons. Whoever would rather read turns to the captions: two lines at each stage, 18 to 20 s, as the tour was before.
 - Scenario: pick a fault, watch the plant react, then read a short log of what happened and why.
 - QA walk (phase 33): the viewer walks a quality inspector through the halls and checks machines and products against their limits. The keys, the cameras and the marks on the floor are in [D40](DECISIONS.md#d40-walking-the-cameras-and-the-full-view), the 27 checks in [D41](DECISIONS.md#d41-the-qa-round-and-its-limits).
 - Full view (phase 33): F, or the button at the top right of the 3D view, gives the plant the whole window, and the whole screen where the browser allows it. The clock and the scenarios stay, the rail, the log and the KPI strip are put away, and a picked stage's panel floats over the plant.
+
+## Languages
+
+The app speaks English and Khmer (phase 34). The button beside Light and Dark names the other language and turns the whole screen to it, while the plant runs on ([D43](DECISIONS.md#d43-choosing-the-language)). Technical words, such as the names of the machines, stay in English in both ([D42](DECISIONS.md#d42-khmer-beside-the-english)). Khmer letters are taller than Latin ones, so their lines stand further apart ([D44](DECISIONS.md#d44-khmer-letters-on-the-screen)).
 
 ## Colour rules
 

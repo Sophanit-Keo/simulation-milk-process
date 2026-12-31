@@ -4,6 +4,7 @@
 // tokens colour them; the figure says the same in words for a screen reader.
 import type { P8Snapshot, PlantConfig, ScmCanningSnapshot, Snapshot, StageId } from '../contracts';
 import plantJson from '../data/plant.json';
+import { msg, t, tr } from '../i18n';
 import { el, setAttr, setText } from './dom';
 import { formatNumber } from './format';
 import { p8Of } from './p8Rows';
@@ -23,8 +24,8 @@ interface FillLimits {
   underDecimals: number;
 }
 
-const CUPS: FillLimits = { noun: 'cups', underDecimals: 1, ...PLANT.yogurt.p8.fill };
-const CANS: FillLimits = { noun: 'cans', underDecimals: 0, ...PLANT.scm.filler.fill };
+const CUPS: FillLimits = { noun: msg('cups'), underDecimals: 1, ...PLANT.yogurt.p8.fill };
+const CANS: FillLimits = { noun: msg('cans'), underDecimals: 0, ...PLANT.scm.filler.fill };
 
 /** One batch's weights: counts[i] cups or cans from fromG + i × binG. */
 interface FillWeights {
@@ -36,18 +37,18 @@ const weightsOf = (part: Pick<P8Snapshot | ScmCanningSnapshot, 'fillHistogram' |
   part?.fillHistogram ? { batch: part.currentBatch?.code, histogram: part.fillHistogram } : undefined;
 
 function summarize(limits: FillLimits, weights: FillWeights | undefined): string {
-  if (!weights) return 'No fill weights yet';
+  if (!weights) return tr('No fill weights yet');
   const { fromG, binG, counts } = weights.histogram;
   const weighed = counts.reduce((sum, count) => sum + count, 0);
-  const batch = weights.batch ?? 'this batch';
-  if (weighed === 0) return `${batch}: no ${limits.noun} weighed yet`;
+  const batch = weights.batch ?? tr('this batch');
+  if (weighed === 0) return t`${batch}: no ${tr(limits.noun)} weighed yet`;
   const meanG = counts.reduce((sum, count, i) => sum + count * (fromG + (i + 0.5) * binG), 0) / weighed;
   const outside = counts.reduce((sum, count, i) => {
     const lowG = fromG + i * binG;
     return sum + (lowG + binG <= limits.underBelowG || lowG >= limits.overAboveG ? count : 0);
   }, 0);
   const range = `${formatNumber(limits.underBelowG, limits.underDecimals)}–${formatNumber(limits.overAboveG)} g`;
-  return `${batch}: ${formatNumber(weighed)} ${limits.noun}, mean ${formatNumber(meanG, 1)} g, ${outside === 0 ? 'none' : formatNumber(outside)} outside ${range}`;
+  return t`${batch}: ${formatNumber(weighed)} ${tr(limits.noun)}, mean ${formatNumber(meanG, 1)} g, ${outside === 0 ? tr('none') : formatNumber(outside)} outside ${range}`;
 }
 
 /** The cups' weights in words: "P8-008-1: 21,600 cups, mean 127.0 g, none outside 120.5–135 g". */
@@ -73,7 +74,7 @@ export function createFillHistogram(host: HTMLElement, source: FillSource): Pane
   const figure = el('figure', 'trend fill-hist');
   figure.dataset.testid = 'fill-histogram';
   const caption = el('figcaption', 'trend-head');
-  caption.append(el('span', 'eyebrow', 'Fill weights · this batch'));
+  caption.append(el('span', 'eyebrow', tr('Fill weights · this batch')));
   const summary = el('span', 'trend-key');
   summary.dataset.testid = 'fill-histogram-summary';
   caption.append(summary);
@@ -113,7 +114,7 @@ export function createFillHistogram(host: HTMLElement, source: FillSource): Pane
     }
     ends.replaceChildren(
       el('span', '', `${formatNumber(fromG)} g`),
-      el('span', '', `target ${formatNumber(limits.targetG)} g · limits ${underText}, ${formatNumber(limits.overAboveG)} g`),
+      el('span', '', t`target ${formatNumber(limits.targetG)} g · limits ${underText}, ${formatNumber(limits.overAboveG)} g`),
       el('span', '', `${formatNumber(fromG + spanG)} g`),
     );
   }
@@ -123,7 +124,7 @@ export function createFillHistogram(host: HTMLElement, source: FillSource): Pane
       const weights = source.read(snapshot);
       const text = summarize(limits, weights);
       setText(summary, text);
-      setAttr(plot, 'aria-label', `Fill weights of the current batch: ${text}`);
+      setAttr(plot, 'aria-label', t`Fill weights of the current batch: ${text}`);
       if (!weights) return;
       const { fromG, binG, counts } = weights.histogram;
       layout(fromG, binG, counts.length);

@@ -402,8 +402,9 @@ input {
   font-weight: 600;
 }
 
-/* Light / Dark: a ghost button with a half-lit disc before the theme it switches to. */
-.fb-theme {
+/* Light / Dark, and English / ខ្មែរ: ghost buttons that name what they switch to, the theme's after a half-lit disc. */
+.fb-theme,
+.fb-lang {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -426,7 +427,8 @@ input {
   border-radius: 50%;
   background: linear-gradient(90deg, currentColor 50%, transparent 50%);
 }
-.fb-theme:hover {
+.fb-theme:hover,
+.fb-lang:hover {
   border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
   background: color-mix(in srgb, var(--accent) 8%, transparent);
   text-decoration: none;

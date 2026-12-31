@@ -1,4 +1,5 @@
 import { ZONE_NAMES, type Snapshot, type StageId, type StageInfo, type Status } from '../contracts';
+import { msg, t, tr } from '../i18n';
 import { el, setText, STATUS_TEXT } from './dom';
 import { formatValue } from './format';
 import { DERIVED_ROWS, type DerivedRow } from './liquidRows';
@@ -26,16 +27,16 @@ export interface PanelPart {
 /** Builds a stage's parts into `host`, in the order they should appear; none for most stages. */
 export type PanelParts = (stage: StageId, host: HTMLElement) => PanelPart[];
 
-const EMPTY_TITLE = 'Select a stage';
-const EMPTY_HINT = 'Pick a stage from the list, or click a machine in the 3D view, to see what it does and its live values.';
+const EMPTY_TITLE = msg('Select a stage');
+const EMPTY_HINT = msg('Pick a stage from the list, or click a machine in the 3D view, to see what it does and its live values.');
 
-/** Shown until the first selection; app.css styles <kbd>. */
-const HOW_TO: readonly (readonly (string | { key: string })[])[] = [
-  [{ key: 'Space' }, ' pauses and resumes the clock.'],
-  [{ key: '1' }, '–', { key: '5' }, ' set the speed, ×1 to ×10,000.'],
-  [{ key: '↑' }, ' ', { key: '↓' }, ' move along the stage list.'],
-  [{ key: 'Esc' }, ' or Whole plant goes back to the overview.'],
-  ['Drag to orbit, scroll to zoom, click a machine to select it.'],
+/** Shown until the first selection, the keys in brackets as <kbd> (app.css). */
+const HOW_TO: readonly string[] = [
+  msg('[Space] pauses and resumes the clock.'),
+  msg('[1]–[5] set the speed, ×1 to ×10,000.'),
+  msg('[↑] [↓] move along the stage list.'),
+  msg('[Esc] or Whole plant goes back to the overview.'),
+  msg('Drag to orbit, scroll to zoom, click a machine to select it.'),
 ];
 
 interface StateCell {
@@ -62,7 +63,7 @@ export function createStagePanel(panel: HTMLElement, stages: readonly StageInfo[
   const number = el('span', 'p-no');
   number.setAttribute('aria-hidden', 'true'); // the subtitle says "Stage 3" in words
   const titles = el('div', 'p-titles');
-  const title = el('h2', '', EMPTY_TITLE);
+  const title = el('h2', '', tr(EMPTY_TITLE));
   title.dataset.testid = 'panel-title';
   const subtitle = el('p', 'p-sub');
   const chip = el('span', 'chip');
@@ -73,11 +74,11 @@ export function createStagePanel(panel: HTMLElement, stages: readonly StageInfo[
   titles.append(title, subtitle, chip);
   head.append(number, titles);
 
-  const description = el('p', 'p-what', EMPTY_HINT);
+  const description = el('p', 'p-what', tr(EMPTY_HINT));
   description.dataset.testid = 'panel-description';
 
   const live = el('section', 'p-live');
-  const liveTitle = el('h3', 'eyebrow', 'Live values');
+  const liveTitle = el('h3', 'eyebrow', tr('Live values'));
   liveTitle.id = 'panel-live-title';
   live.setAttribute('aria-labelledby', liveTitle.id);
   const rows = el('dl', 'vals');
@@ -87,10 +88,10 @@ export function createStagePanel(panel: HTMLElement, stages: readonly StageInfo[
   const tools = el('div', 'p-tools');
 
   const howTo = el('ul', 'how');
-  howTo.setAttribute('aria-label', 'How to use');
+  howTo.setAttribute('aria-label', tr('How to use'));
   for (const line of HOW_TO) {
     const item = el('li');
-    for (const part of line) item.append(typeof part === 'string' ? part : el('kbd', '', part.key));
+    for (const part of tr(line).split(/(\[[^\]]+\])/)) item.append(part.startsWith('[') ? el('kbd', '', part.slice(1, -1)) : part);
     howTo.append(item);
   }
 
@@ -115,8 +116,8 @@ export function createStagePanel(panel: HTMLElement, stages: readonly StageInfo[
     shown = null;
     shownStatus = null;
     dropParts();
-    title.textContent = EMPTY_TITLE;
-    description.textContent = EMPTY_HINT;
+    title.textContent = tr(EMPTY_TITLE);
+    description.textContent = tr(EMPTY_HINT);
     for (const node of [number, subtitle, chip, live, tools]) node.hidden = true;
     howTo.hidden = false;
     panel.scrollTop = 0;
@@ -127,7 +128,7 @@ export function createStagePanel(panel: HTMLElement, stages: readonly StageInfo[
     row.dataset[keyAttribute] = key;
     const cell = el('dd', '', '—');
     // The space keeps "Flow 16,000 L/h" apart in the row's text; the grid ignores it.
-    row.append(el('dt', '', label), ' ', cell);
+    row.append(el('dt', '', tr(label)), ' ', cell);
     return { row, cell };
   }
 
@@ -145,7 +146,7 @@ export function createStagePanel(panel: HTMLElement, stages: readonly StageInfo[
       const text = el('span', '', '—');
       const cell = el('dd');
       cell.append(lamp, text);
-      row.append(el('dt', '', state.label), ' ', cell);
+      row.append(el('dt', '', tr(state.label)), ' ', cell);
       stateCells.push({ row: state, lamp, text });
       built.push(row);
     }
@@ -170,7 +171,7 @@ export function createStagePanel(panel: HTMLElement, stages: readonly StageInfo[
     if (status !== shownStatus) {
       shownStatus = status;
       chipLamp.dataset.status = status;
-      setText(chipText, STATUS_TEXT[status]);
+      setText(chipText, tr(STATUS_TEXT[status]));
     }
     for (const info of shown.values) {
       const cell = cells.get(info.key);
@@ -197,15 +198,15 @@ export function createStagePanel(panel: HTMLElement, stages: readonly StageInfo[
         shown = info;
         shownStatus = null;
         number.textContent = String(info.id);
-        title.textContent = info.name;
-        subtitle.textContent = `Stage ${info.id} · ${ZONE_NAMES[info.zone]}`;
-        description.textContent = info.description;
+        title.textContent = tr(info.name);
+        subtitle.textContent = t`Stage ${info.id} · ${tr(ZONE_NAMES[info.zone])}`;
+        description.textContent = tr(info.description);
         rows.replaceChildren(...buildRows(info));
         for (const node of [number, subtitle, chip, live]) node.hidden = false;
         live.hidden = rows.childElementCount === 0;
         howTo.hidden = true;
         chipLamp.dataset.status = 'idle';
-        chipText.textContent = STATUS_TEXT.idle;
+        chipText.textContent = tr(STATUS_TEXT.idle);
         // The old stage's charts are destroyed before the new stage's are built.
         dropParts();
         // On show while they are built, so a chart measures its box at once.

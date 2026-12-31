@@ -1,0 +1,155 @@
+/*
+ * Dara's card (phase 35, D47; src/ui/guide/): the words of a tour, at the bottom of the 3D view as under a film, with its
+ * buttons. It comes with his part of the program, the first time a tour is asked for.
+ */
+.view .overlay-guide {
+  --said-high: 45px;
+  z-index: 3;
+  right: 10px;
+  left: 10px;
+  flex-flow: column nowrap;
+  align-items: stretch;
+  gap: 5px;
+  max-width: 680px;
+  margin-inline: auto;
+  padding: 14px 12px 9px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 var(--edge),
+    0 10px 30px rgba(0, 0, 0, 0.25);
+  color: var(--ink);
+  pointer-events: auto;
+  animation: pop-in 200ms ease-out;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .view .overlay-guide {
+    background: var(--surface);
+  }
+}
+.guide-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+.guide-name {
+  color: var(--accent);
+  font: 700 15px/1.2 var(--font-label);
+  letter-spacing: 0.04em;
+}
+.guide-ai {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11px;
+}
+.guide-step {
+  margin-left: auto;
+}
+/* As high whether he says one line or two, and while a stage's name stands there: the picture above stays still. */
+.guide-said {
+  min-height: var(--said-high);
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.guide-title {
+  display: flex;
+  align-items: center;
+  font: 700 22px/1.05 var(--font-label);
+  letter-spacing: 0.03em;
+}
+/* One bar for each stage, along the card's top edge: those that are over are full. */
+.guide-stops {
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  left: 12px;
+  display: flex;
+  gap: 4px;
+}
+.guide-stops > i {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.guide-stops b {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 250ms linear;
+}
+.guide-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.guide-buttons > .btn {
+  min-height: 33px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.guide-buttons > .guide-icon {
+  padding: 6px 9px;
+}
+.guide-buttons > .btn[hidden] {
+  display: none;
+}
+.guide-gap {
+  flex: 1;
+}
+
+/* The mouse's hint and the pipes' colours lie where the card is; and he is here already. */
+.view:has(.overlay-guide) :is(.overlay-hint, .overlay-legend, .guide-call) {
+  display: none;
+}
+
+/* The full view: the card keeps clear of the stage's panel, and its words are larger, as under a film. */
+.app[data-full] .view .overlay-guide {
+  right: calc(var(--full-right) + 340px);
+  bottom: var(--full-bottom);
+  left: var(--full-left);
+  max-width: 760px;
+}
+@media (min-width: 1040px) {
+  .app[data-full] .overlay-guide {
+    --said-high: 54px;
+  }
+  .app[data-full] .guide-said:not(.guide-title) {
+    font-size: 18px;
+  }
+}
+@media (max-width: 720px) {
+  .app[data-full] .view .overlay-guide {
+    right: var(--full-right);
+  }
+  .app[data-full]:has(.overlay-guide) .panel {
+    display: none;
+  }
+}
+
+/* Khmer stands higher on its lines (khmer.css). */
+:root:lang(km) .overlay-guide {
+  --said-high: 50px;
+}
+:root:lang(km) :is(.guide-head, .guide-said) {
+  line-height: 1.6;
+}
+@media (min-width: 1040px) {
+  :root:lang(km) .app[data-full] .overlay-guide {
+    --said-high: 58px;
+  }
+}

@@ -486,6 +486,38 @@ Measured on 24 December 2026 the same way as phase 32, with no console errors.
 - **The way to the next check** is worked out when the check changes, and anew when they leave it: every few seconds for someone who wanders about. In Node on the same machine that takes about 15 ms to a machine in the same hall, 30 ms to the next line, and 0.1 to 0.2 s from the reception to the cold room, the farthest there is.
 - **Not measured:** the frame rate on a real GPU, and on a phone.
 
+### Phase 34: the app in Khmer
+
+Measured on 26 December 2026 on the built app, same machine and browser, at 1440 × 900.
+
+- **The overview:** **350** draw calls in either language. The names in the 3D view are text over the canvas, not in the scene.
+- **What a page in English loads for it:** 12 kB more of scripts and styles (4.7 kB gzipped) than before this phase, and one font file, 24.5 kB, for the word "ខ្មែរ" on the button.
+- **What a page in Khmer loads besides:** the texts, one chunk of 375 kB (93 kB gzipped), and three more weights of the font, 72 kB.
+- **Turning the page over:** the first time 0.18 s, for the texts load from this machine; after that about 16 ms, 27 ms at the longest, for the whole screen is built anew. Without the 3D view, which software GL would slow down.
+- **Not measured:** a phone, and a slow connection.
+
+### Phase 35: Dara, the tour guide
+
+Measured on 31 December 2026 on the same machine and browser, sizes on the built app, the rest on the dev server.
+
+- **The overview:** **350** draw calls, as before. Nothing of him is in the scene until he is called.
+- **At his 52 places,** the camera stands low beside him, so most of the plant is behind it. In windows from a phone's to a desk's it draws **44 to 279** calls and at most **536,372** triangles:
+
+  | Window | Draw calls | Most triangles |
+  |---|---|---|
+  | 1280 × 720 | 46–255 | 493,280 |
+  | 1440 × 900, full view | 44–273 | 529,668 |
+  | 844 × 390, full view (a phone held sideways) | 48–279 | 536,372 |
+  | 390 × 844 (a phone upright) | 44–202 | not noted |
+
+- **On the way:** as he leaves and the camera flies to the next stage, up to 269 calls on the UHT tour and 343 on the condensed milk one, so still under the overview's 350.
+- **What he adds to the scene:** one skinned mesh of 12,410 triangles, one call and its shadow. Shadows cover 30 m round him, as on the QA walk. No new light.
+- **What a page loads for him before he is called:** 6 kB more of scripts and styles than before this phase (2.5 kB gzipped), and nothing else.
+- **What his first tour loads:** 86 kB of scripts and styles (38 kB gzipped), of which 25 kB are the clothes and legs that the QA inspector has too, and that a walk would load as well.
+- **His voice:** 2.75 MB in English and 3.05 MB in Khmer, all 28 talks together. A tour loads one talk of about 100 kB at a time, and the next one while he speaks, so a whole tour is 0.8 to 1.4 MB.
+- **In Khmer** the texts are 402 kB (100 kB gzipped), 27 kB more than in phase 34: his words, and the texts that were made better.
+- **Not measured:** the frame rate on a real GPU, a phone, and a slow connection.
+
 ## To do on a real GPU
 
 G1 asks for 60 fps on the grey-box plant on a mid-range laptop. Only the developer can sign that, on real hardware:

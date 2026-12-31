@@ -2,6 +2,7 @@
 // setYogurtProduct; between presses it follows the snapshot's product.next, so it always shows what the sim will run.
 import type { Command, Snapshot, YogurtProductId } from '../contracts';
 import plantJson from '../data/plant.json';
+import { inSentence, t, tr } from '../i18n';
 import { el, onPress, setAttr, setText } from './dom';
 import { formatSimTime } from './format';
 import type { PanelPart } from './stagePanel';
@@ -16,14 +17,14 @@ export function nextShiftS(timeS: number): number {
 }
 
 /** A product's name on its button: plant.json's, without the " yogurt" every one ends with. */
-const shortName = (name: string): string => name.replace(/ yogurt$/i, '');
+export const shortName = (name: string): string => name.replace(/ yogurt$/i, '');
 
 export function createProductPicker(host: HTMLElement, dispatch: (command: Command) => void): PanelPart {
   const listeners = new AbortController();
   const { signal } = listeners;
   const box = el('section', 'next-product');
   box.dataset.testid = 'next-product';
-  const title = el('h3', 'eyebrow', 'Next shift makes');
+  const title = el('h3', 'eyebrow', tr('Next shift makes'));
   title.id = 'next-product-title';
   const group = el('div', 'seg');
   group.setAttribute('role', 'group');
@@ -36,10 +37,10 @@ export function createProductPicker(host: HTMLElement, dispatch: (command: Comma
     for (const [id, button] of buttons) setAttr(button, 'aria-pressed', String(id === product));
   };
   for (const { id, name } of PRODUCT_CHOICES) {
-    const button = el('button', 'btn', shortName(name));
+    const button = el('button', 'btn', tr(shortName(name)));
     button.type = 'button';
     button.dataset.testid = `next-product-${id}`;
-    button.title = `The next shift makes ${name.toLowerCase()}`;
+    button.title = t`The next shift makes ${inSentence(tr(name))}`;
     button.setAttribute('aria-pressed', 'false');
     onPress(
       button,
@@ -61,7 +62,7 @@ export function createProductPicker(host: HTMLElement, dispatch: (command: Comma
     update(snapshot: Snapshot) {
       const yogurt = (snapshot as Partial<Snapshot>).yogurt;
       show(yogurt?.product.next ?? null);
-      setText(hint, `From the shift change at ${formatSimTime(nextShiftS(snapshot.timeS))}; a rinse runs between two stirred products, a CIP and P8's SIP before set yogurt.`);
+      setText(hint, t`From the shift change at ${formatSimTime(nextShiftS(snapshot.timeS))}; a rinse runs between two stirred products, a CIP and P8's SIP before set yogurt.`);
     },
     dispose() {
       listeners.abort();

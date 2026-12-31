@@ -1,4 +1,6 @@
 // The walk's toolbar in line drawings (phase 33): own work, 20 × 20, drawn in the text's colour.
+import { drawIcon, redrawIcon } from '../icons';
+
 const PATHS = {
   map: 'M2.5 5 L7.5 3 L12.5 5 L17.5 3 V15 L12.5 17 L7.5 15 L2.5 17 Z M7.5 3 V15 M12.5 5 V17',
   eye: 'M1.8 10 C4.4 5.8 7 4.4 10 4.4 S15.6 5.8 18.2 10 C15.6 14.2 13 15.6 10 15.6 S4.4 14.2 1.8 10 Z M10 7.4 A2.6 2.6 0 1 0 10 12.6 A2.6 2.6 0 1 0 10 7.4',
@@ -11,19 +13,5 @@ const PATHS = {
 
 export type IconId = keyof typeof PATHS;
 
-export function createIcon(id: IconId): SVGSVGElement {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 20 20');
-  svg.setAttribute('class', `icon icon-${id}`);
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', PATHS[id]);
-  svg.append(path);
-  return svg;
-}
-
-export function setIcon(svg: SVGSVGElement, id: IconId): void {
-  if (svg.classList.contains(`icon-${id}`)) return;
-  svg.setAttribute('class', `icon icon-${id}`);
-  svg.firstElementChild?.setAttribute('d', PATHS[id]);
-}
+export const createIcon = (id: IconId): SVGSVGElement => drawIcon(id, PATHS[id]);
+export const setIcon = (svg: SVGSVGElement, id: IconId): void => redrawIcon(svg, id, PATHS[id]);

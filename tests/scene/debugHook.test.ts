@@ -21,6 +21,7 @@ function install(overrides: Partial<DebugSources> = {}) {
     pipeState: () => ({ divertLit: true, phaseM: { silo: 0.25 }, cleaning: null, cleanPhaseM: 0 }),
     walk: () => null,
     placeInspector: () => {},
+    guide: () => null,
     ...overrides,
   };
   const hook = installDebugHook(sources);

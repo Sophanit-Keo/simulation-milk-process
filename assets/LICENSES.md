@@ -1,6 +1,6 @@
 # Asset licences
 
-One row for every third-party or own asset in `public/models/` and `public/textures/`, plus kits we checked but haven't committed. The rules:
+One row for every third-party or own asset in `public/models/`, `public/textures/` and `public/audio/`, plus kits we checked but haven't committed. The rules:
 
 - Prefer CC0. CC-BY is fine if the "About this model" panel credits the author. Never use NC, ND or unclear licences, or anything with a real brand on it.
 - Keep each kit's `License.txt` with its zip (outside the repo), and record the source URL and the zip's SHA-256, so the download can be checked again.
@@ -50,14 +50,17 @@ Copied unmodified from the Factory Kit 3.0 zip's `Models/GLB format/` folder (SH
 | `public/models/hero/p8-filler.glb` (Line P8 cup filler under its HEPA hood, 10.91 × 2.60 × 1.60 m, 15,288 triangles, 241 KB, baked AO and meshopt) | `assets/scripts/make-heroes.mjs` | Own work; no third-party content | 2026-11-06 | The `p8-filler`, stage 15 (phase 20) |
 | `public/models/hero/ferment-tank.glb` (10,000 L insulated fermentation tank, 2.81 × 4.70 × 2.85 m, 5,216 triangles, 94 KB, baked AO and meshopt) | `assets/scripts/make-heroes.mjs` | Own work; no third-party content | 2026-11-06 | `ferment-tank-1` to `-3`, stage 13 (phase 20) |
 | `public/models/hero/yogurt-palletizer.glb` (the yogurt wing's gantry palletizer with its tray infeed, pallet place and dispenser, 3.64 × 3.40 × 3.40 m, 3,292 triangles, 73 KB, baked AO and meshopt) | `assets/scripts/make-heroes.mjs` | Own work; no third-party content | 2026-11-07 | `yogurt-palletizer`, stage 16 (phase 24) |
+| `public/audio/guide/` (Dara's voice, phase 35: 56 MP3 files, one for each of his 28 talks in English and in Khmer, 48 kbit/s mono, about 6 MB in all) | `assets/guide/record.py` and `join.py`, with the speech model [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (OpenBMB, [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)) | Own work, spoken by an AI model; no real person's voice | 2026-12-31 | Dara's tours |
+| `assets/guide/voice.flac` (the voice itself: the clip that every line takes it from; not shipped) | The same model, from a written description ([how](guide/README.md)) | Own work, made by an AI model; no real person's voice | 2026-12-31 | `record.py` |
 
 ## Fonts and libraries in the bundle
 
-Not assets in `public/`, but third-party work the built app ships; checked on 2026-10-27 (phase 6) against each package's `package.json` at the version `package.json` pins. The About panel credits the fonts, three.js and Chart.js.
+Not assets in `public/`, but third-party work the built app ships; checked on 2026-10-27 (phase 6), the Khmer font on 2026-12-26 (phase 34), against each package's `package.json` at the version `package.json` pins. The About panel credits the fonts, three.js and Chart.js.
 
 | Package | Version | Licence | In the app |
 |---|---|---|---|
 | `@fontsource/barlow`, `@fontsource/barlow-condensed`, `@fontsource/ibm-plex-mono` | 5.3.0 | [SIL OFL 1.1](https://openfontlicense.org) | The UI fonts, bundled by Vite from `src/styles/fonts.css`; no request leaves the site |
+| `@fontsource/noto-sans-khmer` | 5.3.0 | [SIL OFL 1.1](https://openfontlicense.org) | The Khmer letters, in four weights, from the same file (phase 34) |
 | `three` (with its meshopt decoder, `three/addons/libs/meshopt_decoder.module.js`) | 0.186.1 | MIT | The 3D view; the decoder unpacks the hero models |
 | `chart.js` | 4.5.1 | MIT | The trend charts in the stage panel |
 | `lil-gui` | 0.21.0 | MIT | The debug panel, only with `?debug` and loaded on demand |

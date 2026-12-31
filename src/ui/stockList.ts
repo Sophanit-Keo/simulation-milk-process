@@ -1,4 +1,5 @@
 import type { Snapshot, StockSnapshot, TruckSnapshot } from '../contracts';
+import { t, tr } from '../i18n';
 import { createLamp, el, setLamp, setText } from './dom';
 import { formatDay, formatDuration, formatNumber } from './format';
 import type { PanelPart } from './stagePanel';
@@ -8,14 +9,14 @@ export const STOCK_SHOWN = 8;
 
 /** A truck at the dock in words: "Truck 7 · door 1 · loading, 12 min left" or "… waiting for stock". */
 export function truckText(truck: TruckSnapshot): string {
-  const where = truck.door >= 0 ? `door ${truck.door + 1}` : 'yard';
-  const what = truck.state === 'loading' ? `loading, ${formatDuration(truck.remainingS)} left` : 'waiting for stock';
-  return `Truck ${truck.id} · ${where} · ${what}`;
+  const where = truck.door >= 0 ? t`door ${truck.door + 1}` : tr('yard');
+  const what = truck.state === 'loading' ? t`loading, ${formatDuration(truck.remainingS)} left` : tr('waiting for stock');
+  return t`Truck ${truck.id} · ${where} · ${what}`;
 }
 
 /** A stock line: "Batch 3 · 41 pallets · best before day 182". */
 export function stockText(entry: StockSnapshot): string {
-  return `Batch ${entry.batchId} · ${formatNumber(entry.pallets)} pallets · best before ${formatDay(entry.bestBeforeS)}`;
+  return t`Batch ${entry.batchId} · ${formatNumber(entry.pallets)} pallets · best before ${formatDay(entry.bestBeforeS)}`;
 }
 
 /**
@@ -26,10 +27,10 @@ export function stockText(entry: StockSnapshot): string {
 export function createStockList(host: HTMLElement): PanelPart {
   const box = el('section', 'stock');
   box.dataset.testid = 'stock-list';
-  const trucksTitle = el('h3', 'eyebrow', 'At the dock');
+  const trucksTitle = el('h3', 'eyebrow', tr('At the dock'));
   const trucks = el('ul', 'stock-rows');
   trucks.dataset.testid = 'dock-trucks';
-  const stockTitle = el('h3', 'eyebrow', 'Stock, earliest best-before first');
+  const stockTitle = el('h3', 'eyebrow', tr('Stock, earliest best-before first'));
   const stock = el('ol', 'stock-rows');
   stock.dataset.testid = 'stock-batches';
   box.append(trucksTitle, trucks, stockTitle, stock);
@@ -45,7 +46,7 @@ export function createStockList(host: HTMLElement): PanelPart {
       const truckKey = truckLines.map((line) => line.text).join('\n');
       if (truckKey !== shownTrucks) {
         shownTrucks = truckKey;
-        if (truckLines.length === 0) trucks.replaceChildren(el('li', 'batch-hint', 'No truck at the dock'));
+        if (truckLines.length === 0) trucks.replaceChildren(el('li', 'batch-hint', tr('No truck at the dock')));
         else {
           trucks.replaceChildren(
             ...truckLines.map((line) => {
@@ -61,23 +62,23 @@ export function createStockList(host: HTMLElement): PanelPart {
       const entries = warehouse?.stock ?? [];
       const lines = entries.slice(0, STOCK_SHOWN).map(stockText);
       const rest = entries.slice(STOCK_SHOWN).reduce((sum, entry) => sum + entry.pallets, 0);
-      if (entries.length > STOCK_SHOWN) lines.push(`and ${formatNumber(rest)} pallets in ${formatNumber(entries.length - STOCK_SHOWN)} more batches`);
+      if (entries.length > STOCK_SHOWN) lines.push(t`and ${formatNumber(rest)} pallets in ${formatNumber(entries.length - STOCK_SHOWN)} more batches`);
       const stockKey = lines.join('\n');
       if (stockKey !== shownStock) {
         shownStock = stockKey;
-        if (lines.length === 0) stock.replaceChildren(el('li', 'batch-hint', 'No stock released'));
+        if (lines.length === 0) stock.replaceChildren(el('li', 'batch-hint', tr('No stock released')));
         else {
           stock.replaceChildren(
             ...lines.map((text, i) => {
               const item = el('li', i === 0 ? 'next-pick' : '');
               item.append(el('span', '', text));
-              if (i === 0) item.append(' ', el('span', 'tag', 'next pick'));
+              if (i === 0) item.append(' ', el('span', 'tag', tr('next pick')));
               return item;
             }),
           );
         }
       }
-      setText(trucksTitle, `At the dock · ${formatNumber(truckLines.length)}`);
+      setText(trucksTitle, t`At the dock · ${formatNumber(truckLines.length)}`);
     },
     dispose() {
       box.remove();

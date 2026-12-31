@@ -17,6 +17,8 @@ const RING_SEGMENTS = 72;
 const RING_OPACITY = 0.35;
 const RING_PULSE = 0.25;
 const RING_PULSE_RAD_PER_S = 3;
+/** How fast it fades out for the guide, and in again. */
+const RING_FADE_PER_S = 4;
 
 export interface CameraFlight {
   /** Flies to the stage's stop (jumps with reduced motion) and rings it; a repeat flies again. */
@@ -27,8 +29,8 @@ export interface CameraFlight {
   cancel(): void;
   /** Lets go of the camera and takes the ring off the floor: the QA walk has the camera now (phase 33). */
   release(): void;
-  /** Every frame, before the orbit controls update. */
-  update(realDtS: number): void;
+  /** Every frame, before the orbit controls update; the ring fades out while `plain`: beside the guide it is a wide band across the floor. */
+  update(realDtS: number, plain?: boolean): void;
   /** The stage the last finished fly landed on; null before the first and while flying. */
   readonly focusStage: StageId | null;
   readonly flying: boolean;
@@ -67,6 +69,7 @@ export function createCameraFlight(
   let fly: Fly | null = null;
   let focusStage: StageId | null = null;
   let clockS = 0;
+  let ringShare = 1;
 
   const land = (stage: StageId | null): void => {
     fly = null;
@@ -128,13 +131,12 @@ export function createCameraFlight(
       focusStage = null;
       delete host.dataset.focusStage;
     },
-    update(realDtS) {
+    update(realDtS, plain = false) {
       clockS += realDtS;
+      ringShare += ((plain ? 0 : 1) - ringShare) * (reducedMotion.matches ? 1 : 1 - Math.exp(-RING_FADE_PER_S * realDtS));
       // With reduced motion the ring holds still at its mean opacity, as the camera jumps instead of flying.
       if (ring.visible) {
-        ringMaterial.opacity = reducedMotion.matches
-          ? RING_OPACITY
-          : RING_OPACITY + RING_PULSE * Math.sin(clockS * RING_PULSE_RAD_PER_S + 1);
+        ringMaterial.opacity = ringShare * (reducedMotion.matches ? RING_OPACITY : RING_OPACITY + RING_PULSE * Math.sin(clockS * RING_PULSE_RAD_PER_S + 1));
       }
       if (!fly) return;
       fly.elapsedS += realDtS;

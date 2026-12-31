@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { expectLanded, expectOverview, railButton, STAGES, waitForClock } from './helpers';
+import { expectLanded, expectOverview, railButton, STAGES, waitForClock, withoutGuide } from './helpers';
 
 // Phase 5 in the browser: the fault scenarios start from the top bar's menu, the banner over the 3D view
 // and the scenario log say what happened and why, and Reset puts the fault right; the mock snapshot plays
-// none; the guided tour walks the stages with a caption each and stops on Stop, on Escape or on a click.
+// none; the tour with captions alone walks the stages and stops on Stop, on Escape or on a click (with Dara: guide.spec.ts).
 // Each scenario's numbers are the unit tests' (tests/sim/scenarios.test.ts, H104–H110); here only what
 // shows on screen.
 
@@ -102,7 +102,8 @@ test('the mock snapshot plays no scenario: every entry says why not, and the log
   await page.getByTestId('scenario-log-close').click();
 });
 
-test('the guided tour walks the stages with their two-line captions and stops on Stop, Escape or a rail click', async ({ page }) => {
+test('the tour with captions alone walks the stages with their two lines and stops on Stop, Escape or a rail click', async ({ page }) => {
+  await withoutGuide(page);
   await page.goto('/');
   await waitForClock(page);
 

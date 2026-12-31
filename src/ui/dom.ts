@@ -1,4 +1,5 @@
 import type { Status } from '../contracts';
+import { msg, tr } from '../i18n';
 
 /** A new element with an optional class and text. */
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
@@ -40,10 +41,10 @@ export function setAttr(node: Element, name: string, value: string | null): void
 
 /** Lamp words for screen readers and tooltips, matching the colour rules of plan 08. */
 export const STATUS_TEXT: Readonly<Record<Status, string>> = {
-  ok: 'Running',
-  warn: 'Warning',
-  bad: 'Stopped',
-  idle: 'Idle',
+  ok: msg('Running'),
+  warn: msg('Warning'),
+  bad: msg('Stopped'),
+  idle: msg('Idle'),
 };
 
 /**
@@ -60,7 +61,7 @@ export function createLamp(status: Status = 'idle'): HTMLSpanElement {
 export function setLamp(lamp: HTMLElement, status: Status): void {
   if (lamp.dataset.status === status) return;
   lamp.dataset.status = status;
-  lamp.setAttribute('aria-label', STATUS_TEXT[status]);
+  lamp.setAttribute('aria-label', tr(STATUS_TEXT[status]));
 }
 
 /** A colour token of src/styles/tokens.css as the page resolves it now, e.g. readToken('--accent'). */

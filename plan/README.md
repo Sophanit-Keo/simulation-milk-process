@@ -28,7 +28,7 @@ Build a browser-based 3D simulation in Three.js of a UHT milk plant that runs al
 
 ## Decisions
 
-[DECISIONS.md](DECISIONS.md) settles the numbers the plan left open and the review questioned: batch size, missing defaults, truck load, divert margin, units and versions. Each entry stays Proposed until the developer approves it. [hand-calculations.md](hand-calculations.md) lists every expected value the tests check, with the arithmetic.
+[DECISIONS.md](DECISIONS.md) settles the numbers the plan left open and the review questioned: batch size, missing defaults, truck load, divert margin, units and versions. Each entry stays Proposed until the developer approves it. [hand-calculations.md](hand-calculations.md) lists every expected value the tests check, with the arithmetic. [khmer-glossary.md](khmer-glossary.md) has the words of the app's Khmer version, and how to correct one.
 
 ## Agent plan
 

@@ -2,6 +2,7 @@
 // what it does, from src/data/walkMachines.json, with a few of the readings its stage's panel shows. A machine explained
 // at length in the panel (machineNotes.json) points to that note, checked or not.
 import { STAGE_IDS, type Snapshot, type StageId, type StageInfo, type Status } from '../../contracts';
+import { tr } from '../../i18n';
 import machinesJson from '../../data/walkMachines.json';
 import { MACHINE_NOTES, type MachineNote } from '../machineNotes';
 import { formatValue } from '../format';
@@ -50,11 +51,11 @@ export function factOf(key: string, stage: StageId, stages: readonly StageInfo[]
   const from = other === undefined ? stage : STAGE_IDS.find((id) => id === Number(other));
   if (from === undefined || name === undefined) return null;
   const info = stages.find((one) => one.id === from)?.values.find((one) => one.key === name);
-  if (info) return { label: info.label, value: formatValue(snapshot.stages[from]?.values[name], info), status: null };
+  if (info) return { label: tr(info.label), value: formatValue(snapshot.stages[from]?.values[name], info), status: null };
   const row = PANEL_STATE_ROWS[from]?.find((one) => one.key === name);
   if (!row) return null;
   const { text, status } = row.read(snapshot);
-  return { label: row.label, value: text, status };
+  return { label: tr(row.label), value: text, status };
 }
 
 /** A machine's readings now, in the order its text names them. */

@@ -120,6 +120,27 @@ What could follow, in order:
 2. sound: the machines' hum, louder as one walks up;
 3. other people at work in the halls.
 
+## The app in Khmer (phase 34)
+
+The whole screen can now be read in Khmer as well as in English, in the 3D app and on the Factory board ([D42](DECISIONS.md#d42-khmer-beside-the-english)–[D44](DECISIONS.md#d44-khmer-letters-on-the-screen)). The developer asked for it after the QA walk and, having tried it, for the technical words to stay in English. The simulation itself is unchanged.
+
+- [ ] One button turns the app to Khmer and back while the plant runs on; no English is left on the screen but the technical words; no Khmer letter is cut off. *Built in [phase 34](agent-plan/phase-34-khmer.md#status); waits for somebody who works with milk in Khmer to read the [glossary](khmer-glossary.md), and for the developer to approve D42–D44.*
+
+What could follow, in order:
+1. the corrections of a Khmer speaker from a dairy;
+2. the report, the slides and the demo script in Khmer.
+
+## Dara, the tour guide (phase 35)
+
+A boy now leads the three tours: he comes to each stage, shows its machines and explains them by voice, in English or in Khmer ([D45](DECISIONS.md#d45-dara-the-tour-guide)–[D47](DECISIONS.md#d47-his-words-and-his-voice)). The developer asked for him after the app was in Khmer, and for better translations with him: every Khmer text was read again ([D48](DECISIONS.md#d48-the-khmer-read-again)). The simulation itself is unchanged.
+
+- [ ] A tour runs by itself from his hello to his goodbye on each line, in both languages, with voice, words and hands together; without sound it goes on in words. *Built in [phase 35](agent-plan/phase-35-tour-guide.md#status); waits for the developer to take the tours, for a Khmer speaker to listen to them, and for D45–D48 to be approved.*
+
+What could follow, in order:
+1. the corrections of a Khmer speaker, recorded again;
+2. Dara at a machine that the viewer picks, outside a tour;
+3. Dara in a fault: he explains what goes wrong while it happens.
+
 ---
 
 ← [8. User interface](08-user-interface.md) · [10. Risks & simplifications](10-risks-and-simplifications.md) →

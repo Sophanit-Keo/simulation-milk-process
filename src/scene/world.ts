@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { msToS, type Snapshot, type ViewBus, type WalkLink, type World } from '../contracts';
+import { msToS, type GuideLink, type Snapshot, type ViewBus, type WalkLink, type World } from '../contracts';
+import { tr, watchLang } from '../i18n';
 import { createCameraFlight } from './cameraFlight';
 import { debugRequested, installDebugHook, type DebugHook } from './debugHook';
 import { uhtModeOf } from './equipment/liquid/visuals';
 import { createEquipmentHost } from './equipmentHost';
 import { createEquipmentLabels } from './equipmentLabels';
 import { createFloorGrid } from './floorGrid';
+import type { GuideMode } from './guide/guideMode';
 import './labels.css';
 import { FLOOR, OVERVIEW, PLANT_BOUNDS, PLANT_HEIGHT_M, overviewDistanceM, type RectM } from './layout';
 import { motionDtS } from './motion';
@@ -50,8 +52,8 @@ const LIGHTING = {
   dark: { skyHex: 0xbcd0e6, groundHex: 0x1b252e, skyIntensity: 0.95, sunHex: 0xdbe7f4, sunIntensity: 1.6 },
 } as const;
 /**
- * On the QA walk (phase 33) the viewer stands in the hall and not over it: its lamps light the machines' sides, and the
- * floor throws their light back up at the roof, which the overview never shows.
+ * On the QA walk (phase 33) and beside the guide (phase 35) the viewer stands in the hall and not over it: its lamps light
+ * the machines' sides, and the floor throws their light back up at the roof, which the overview never shows.
  */
 const WALK_LIGHTING = {
   light: { skyHex: 0xffffff, groundHex: 0xb4bfc8, skyIntensity: 1.35, sunHex: 0xffffff, sunIntensity: 1.8 },
@@ -72,6 +74,11 @@ const WALK_FAR_M = 260;
  */
 const WALK_SHADOW_M = 30;
 const WALK_SHADOW_STEP_M = 6;
+/** Beside the guide (phase 35) the camera stands nearer and lower than the orbit lets the viewer take it from afar. */
+const GUIDE_MIN_DISTANCE_M = 1.5;
+const GUIDE_MAX_POLAR_RAD = 1.62;
+/** The hall's lamps come up as the camera comes down to the guide, and go down again as it leaves him. */
+const LAMPS_PER_S = 2.2;
 /** Back from the walk's wider lens to the overview's, during the flight home. */
 const LENS_PER_S = 4;
 /** Where the orbit controls look as the walk hands the camera back: a few steps ahead of it. */
@@ -88,6 +95,8 @@ export interface WorldOptions {
   heroModels?: boolean;
   /** What the QA walk shares with the HUD (phase 33); without it there is no walk. */
   walk?: WalkLink;
+  /** What the tour guide shares with it (phase 35); without it the tours have no guide. */
+  guide?: GuideLink;
 }
 
 export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptions = {}): World {
@@ -95,12 +104,12 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
   // when it can't (three.js needs WebGL 2 since r163). Without it the rest of the app still runs.
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('webgl2', { antialias: true, alpha: false });
-  if (!context) return createNoWebGlWorld(host);
+  if (!context) return createNoWebGlWorld(host, options.guide);
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
   } catch {
-    return createNoWebGlWorld(host);
+    return createNoWebGlWorld(host, options.guide);
   }
   renderer.setPixelRatio(pixelRatio());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -176,6 +185,8 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
   let touring = false;
   /** The QA walk has the camera, or will have it once its code has loaded. */
   let walkWanted = false;
+  /** The tour is a guided one (phase 35). */
+  let guideWanted = false;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   controls.autoRotateSpeed = TOUR_ORBIT_SPEED;
 
@@ -183,8 +194,10 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     if (walkWanted) return; // the inspector's camera is the walk's
     cameraTaken = true;
     flight.cancel();
-    // The viewer took the camera: the tour ends where it is.
-    if (touring) bus.emit({ type: 'tour', on: false });
+    // The viewer took the camera: the tour ends where it is. Beside the guide they may look round while he talks: the
+    // camera is theirs until he goes on to the next stage.
+    if (guideWanted) guide?.letGo();
+    else if (touring) bus.emit({ type: 'tour', on: false });
   };
   const pickTargets: PickTarget[] = [
     ...equipmentHost.equipment.map((item) => ({ object: item.object, stage: item.stage, batchAt: item.batchAt?.bind(item) })),
@@ -207,10 +220,42 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     onTakeCamera: takeCamera,
   });
 
+  // The tour guide (phase 35, D46): Dara, his places and his camera load when a guided tour first starts.
+  let guide: GuideMode | null = null;
+  const startGuide = (link: GuideLink): void => {
+    guideWanted = true;
+    if (guide) {
+      guide.begin();
+      return;
+    }
+    import('./guide/guideMode').then(
+      ({ createGuideMode }) => {
+        if (disposed) return;
+        guide ??= createGuideMode({ scene, camera, controls, equipment: equipmentHost.equipment, link, onLeft: (stage) => flight.flyTo(stage) });
+        if (guideWanted) guide.begin();
+      },
+      // The page has lost its server: the tour goes on without him, by its wide views, and the HUD speaks all the same.
+      (error: unknown) => console.error('The tour guide could not load:', error),
+    );
+  };
+  const endGuide = (): void => {
+    guideWanted = false;
+    guide?.end();
+  };
+  /** Beside the guide the orbit's limits give way; afterwards they come back as far as the camera has gone out again. */
+  const setOrbitLimits = (): void => {
+    if (!guideWanted && controls.minDistance === MIN_DISTANCE_M && controls.maxPolarAngle === MAX_POLAR_RAD) return;
+    const distanceM = camera.position.distanceTo(controls.target);
+    const polarRad = Math.acos(THREE.MathUtils.clamp((camera.position.y - controls.target.y) / Math.max(distanceM, 1e-6), -1, 1));
+    controls.minDistance = Math.min(distanceM, guideWanted ? GUIDE_MIN_DISTANCE_M : MIN_DISTANCE_M);
+    controls.maxPolarAngle = Math.max(polarRad, guideWanted ? GUIDE_MAX_POLAR_RAD : MAX_POLAR_RAD);
+  };
+
   // The QA walk (phase 33, D39): the inspector, the building and their walking load when the viewer first asks for them.
   let walk: WalkMode | null = null;
   let disposed = false;
-  let sunXM = 0;
+  /** Where the shadows are now: null for the whole plant. */
+  let sunXM: number | null = null;
   let sunZM = 0;
   let walkBy: string | undefined;
   const beginWalk = (): void => {
@@ -221,7 +266,6 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     controls.enabled = false;
     setClip(WALK_NEAR_M, WALK_FAR_M);
     walk.begin(walkBy);
-    sunXM = sunZM = Infinity;
     applyLighting();
   };
   const startWalk = (link: WalkLink): void => {
@@ -253,7 +297,7 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     setClip(NEAR_M, FAR_M);
     controls.enabled = true;
     controls.target.copy(camera.position).addScaledVector(camera.getWorldDirection(ahead), HAND_BACK_M);
-    aimSunAt(sun, plant.xM, plant.zM, plantRadiusM, plantRadiusM);
+    lampsUp = 0;
     applyLighting();
   };
   const ahead = new THREE.Vector3();
@@ -262,8 +306,15 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     camera.far = farM;
     camera.updateProjectionMatrix();
   };
-  /** Every frame of the walk: the shadows stay round the inspector. */
-  const followWithSun = ({ xM, zM }: { xM: number; zM: number }): void => {
+  /** Every frame: the shadows stay round the inspector or the guide, and round the whole plant while the camera is with neither. */
+  const followWithSun = (near: { xM: number; zM: number } | null): void => {
+    if (!near) {
+      if (sunXM === null) return;
+      sunXM = null;
+      aimSunAt(sun, plant.xM, plant.zM, plantRadiusM, plantRadiusM);
+      return;
+    }
+    const { xM, zM } = near;
     const toXM = Math.round(xM / WALK_SHADOW_STEP_M) * WALK_SHADOW_STEP_M;
     const toZM = Math.round(zM / WALK_SHADOW_STEP_M) * WALK_SHADOW_STEP_M;
     if (toXM === sunXM && toZM === sunZM) return;
@@ -301,16 +352,30 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
       for (const item of equipmentHost.equipment) item.selectBatch?.(event.batchId);
     } else if (event.type === 'tour') {
       touring = event.on;
+      if (event.on && event.guide && options.guide) startGuide(options.guide);
+      else endGuide();
     }
   });
 
+  /** How far the lamps of the hall are up: 0 over the plant, 1 in it. */
+  let lampsUp = 0;
+  const lampHue = new THREE.Color();
   const applyLighting = (): void => {
-    const lighting = (options.walk?.state.on ? WALK_LIGHTING : LIGHTING)[sceneIsDark() ? 'dark' : 'light'];
-    sky.color.setHex(lighting.skyHex);
-    sky.groundColor.setHex(lighting.groundHex);
-    sky.intensity = lighting.skyIntensity;
-    sun.color.setHex(lighting.sunHex);
-    sun.intensity = lighting.sunIntensity;
+    if (options.walk?.state.on) lampsUp = 1;
+    const theme = sceneIsDark() ? 'dark' : 'light';
+    const [over, within] = [LIGHTING[theme], WALK_LIGHTING[theme]];
+    sky.color.setHex(over.skyHex).lerp(lampHue.setHex(within.skyHex), lampsUp);
+    sky.groundColor.setHex(over.groundHex).lerp(lampHue.setHex(within.groundHex), lampsUp);
+    sky.intensity = THREE.MathUtils.lerp(over.skyIntensity, within.skyIntensity, lampsUp);
+    sun.color.setHex(over.sunHex).lerp(lampHue.setHex(within.sunHex), lampsUp);
+    sun.intensity = THREE.MathUtils.lerp(over.sunIntensity, within.sunIntensity, lampsUp);
+  };
+  /** Every frame but on the walk: the lamps on their way up or down. */
+  const dimLamps = (toUp: number, dtS: number): void => {
+    if (lampsUp === toUp) return;
+    const leftUp = (lampsUp - toUp) * Math.exp(-LAMPS_PER_S * dtS);
+    lampsUp = Math.abs(leftUp) < 0.01 || reducedMotion.matches ? toUp : toUp + leftUp;
+    applyLighting();
   };
   const applyTheme = (): void => {
     applyLighting();
@@ -407,6 +472,7 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
         pipeState: () => pipes.state(),
         walk: () => (walk && options.walk?.state.on ? { state: options.walk.state, detail: walk.debugState() } : null),
         placeInspector: (xM, zM, headingRad) => walk?.place(xM, zM, headingRad),
+        guide: () => guide?.debugState() ?? null,
       })
     : null;
 
@@ -417,10 +483,12 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
       picker.update();
       const walking = options.walk?.state.on ? options.walk.state : null;
       if (!walking) {
-        flight.update(realDtS); // before the controls, which then apply their limits and damping
-        controls.autoRotate = touring && !flight.flying && flight.focusStage !== null && !reducedMotion.matches;
-        controls.update(realDtS);
-        if (camera.fov !== FOV_DEG) {
+        flight.update(realDtS, Boolean(guide?.near)); // before the controls, which then apply their limits and damping
+        const guided = guide?.update(realDtS, flight.flying) ?? false;
+        controls.autoRotate = touring && !guide?.near && !flight.flying && flight.focusStage !== null && !reducedMotion.matches;
+        setOrbitLimits();
+        if (!guided) controls.update(realDtS);
+        if (!guided && camera.fov !== FOV_DEG) {
           const leftDeg = (camera.fov - FOV_DEG) * Math.exp(-LENS_PER_S * realDtS);
           camera.fov = Math.abs(leftDeg) < 0.05 || reducedMotion.matches ? FOV_DEG : FOV_DEG + leftDeg;
           camera.updateProjectionMatrix();
@@ -442,13 +510,13 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
         sinceLabelsS = 0;
         labels.refresh(snapshot);
       }
-      if (walking) {
-        // Once the machines have moved: the inspector walks among them as they stand now, and the camera with them.
-        walk?.update(realDtS);
-        followWithSun(walking);
-      }
-      labels.updateDetail(camera.position, walking);
-      zones.updateLabels(walking ? Infinity : camera.position.distanceTo(controls.target));
+      // Once the machines have moved: the inspector walks among them as they stand now, and the camera with them.
+      if (walking) walk?.update(realDtS);
+      const near = walking ?? guide?.near ?? null;
+      followWithSun(near);
+      if (!walking) dimLamps(near ? 1 : 0, realDtS);
+      labels.updateDetail(camera.position, near);
+      zones.updateLabels(near ? Infinity : camera.position.distanceTo(controls.target));
     },
     render() {
       render();
@@ -459,6 +527,7 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
       debug?.dispose();
       stopListening();
       walk?.dispose();
+      guide?.dispose();
       resizeObserver.disconnect();
       ratioQuery?.removeEventListener('change', onRatioChange);
       stopWatchingTheme();
@@ -515,18 +584,25 @@ function disposeScene(scene: THREE.Scene): void {
   });
 }
 
-/** Without WebGL 2: a short message in the view, and a world that does nothing. */
-function createNoWebGlWorld(host: HTMLElement): World {
+/** Without WebGL 2: a short message in the view, and a world that does nothing. The tour guide speaks at once: nobody has to come. */
+function createNoWebGlWorld(host: HTMLElement, guide: GuideLink | undefined): World {
   const message = document.createElement('p');
   message.className = 'webgl-missing';
-  message.textContent =
-    'The 3D view needs WebGL 2, which this browser does not support or has turned off. The rest of the simulation still runs.';
-  message.style.cssText = 'margin:0;padding:24px;max-width:48ch;line-height:1.4'; // readable before any app CSS
+  const shown = new AbortController();
+  const say = (): void => {
+    message.textContent = tr('The 3D view needs WebGL 2, which this browser does not support or has turned off. The rest of the simulation still runs.');
+  };
+  say();
+  watchLang(say, shown.signal);
+  message.style.cssText = 'margin:0;padding:24px;max-width:48ch;line-height:1.6'; // readable before any app CSS, Khmer too
   host.append(message);
   return {
-    update() {},
+    update() {
+      if (guide) guide.state.thereAt = guide.cue.stop;
+    },
     render() {},
     dispose() {
+      shown.abort();
       message.remove();
     },
   };
