@@ -1,19 +1,21 @@
-"""Listens to the takes of the guide's voice and picks the best one of each line.
+"""Listens to the takes of a guide's voice and picks the best one of each line.
 
-    python assets/guide/check.py TAKES_DIR --km ASR_KM --km2 ASR_KM2 --en ASR_EN
+    python assets/guide/check.py TAKES_DIR --guide vina --km ASR_KM --km2 ASR_KM2 --en ASR_EN
 
 Nobody has to listen through all takes: speech recognisers write down what they hear, and the script compares it with what
-was to be said. It also measures each take's pace, its pitch, how clean it sounds (DNSMOS, 1 to 5) and how like voice.flac
-it is (Resemblyzer, 0 to 1), so that one voice speaks throughout. What it hears is kept in TAKES_DIR/heard-<language>.json;
-the picks go to TAKES_DIR/picks-<language>.json, and the lines of which no take is good enough are printed, to be recorded again:
+was to be said. It also measures each take's pace, its pitch, how clean it sounds (DNSMOS, 1 to 5) and how like the guide's
+own clip it is (Resemblyzer, 0 to 1), so that one voice speaks throughout. What it hears is kept in
+TAKES_DIR/<guide>/heard-<language>.json; the picks go to TAKES_DIR/<guide>/picks-<language>.json, and the lines of which no
+take is good enough are printed, to be recorded again:
 
-    python assets/guide/record.py MODEL_DIR TAKES_DIR --lang km --takes 3 4 --only stage-4.2
+    python assets/guide/record.py MODEL_DIR TAKES_DIR --guide vina --lang km --takes 3 4 --only stage-4.2
 
 The recognisers are Qwen3-ASR, for English as it comes and for Khmer as others have trained it further, and a Whisper
 trained on Khmer; each is a folder as Hugging Face gives it.
 """
 import argparse
 import glob
+import itertools
 import json
 import os
 import re
@@ -41,7 +43,7 @@ def letters(text: str, lang: str) -> list[str]:
     if lang == 'en':
         return re.findall(r'[a-z]', re.sub(r'\bu ?h ?t\b', 'uht', say.say_en(text).lower()))
     text = say.say_km(unicodedata.normalize('NFC', text))
-    text = re.sub(r'(យូ ?អេច ?ធី|ភី ?អេច|ដារ៉ា)', 'X', text)
+    text = re.sub(r'(យូ ?អេច ?ធី|ភី ?អេច|ដារ៉ា|វ[ីិ]ណា)', 'X', text)
     text = re.sub(r"[A-Za-z][A-Za-z'’-]*(?:\s+[A-Za-z][A-Za-z'’-]*)*", ANY, text)
     # The French "palette", which everyone spells in a way of their own.
     text = text.replace('ប៉ាឡែត', ANY)
@@ -88,15 +90,15 @@ def spoken_s(sound) -> float:
     return (end - start) / RATE
 
 
-def measurer():
-    """Measures a take: its length, its pitch, how clean it is, and how like voice.flac."""
+def measurer(guide: str):
+    """Measures a take: its length, its pitch, how clean it is, and how like the guide's clip."""
     import librosa
     import numpy as np
     from resemblyzer import VoiceEncoder, preprocess_wav
     from speechmos import dnsmos
 
     voice = VoiceEncoder('cpu', verbose=False)
-    own = voice.embed_utterance(preprocess_wav(load(f'{HERE}/voice.flac'), source_sr=RATE))
+    own = voice.embed_utterance(preprocess_wav(load(f'{HERE}/{guide}.flac'), source_sr=RATE))
 
     def measure(path: str) -> dict:
         sound = load(path)
@@ -151,7 +153,7 @@ def write(path: str, what: dict) -> None:
         json.dump(what, file, ensure_ascii=False, indent=1)
 
 
-def listen(args: argparse.Namespace, lang: str, new: list[str], heard: dict, store: str) -> None:
+def listen(args: argparse.Namespace, guide: str, lang: str, new: list[str], heard: dict, store: str) -> None:
     """Adds to `heard`, and to its file, what the recognisers and the measures say of some takes; a few at a time, so that a run that is stopped has lost little."""
     import torch
 
@@ -159,14 +161,14 @@ def listen(args: argparse.Namespace, lang: str, new: list[str], heard: dict, sto
     recognisers = [qwen(args.km if lang == 'km' else args.en, lang)]
     if lang == 'km' and args.km2:
         recognisers.append(whisper(args.km2))
-    measure = measurer()
+    measure = measurer(guide)
     for n in range(0, len(new), BATCH):
         paths = new[n : n + BATCH]
         texts = [hear(paths) for hear in recognisers]
         for m, path in enumerate(paths):
             heard[os.path.basename(path)] = {'heard': [text[m] for text in texts], **measure(path)}
         write(store, heard)
-        print(f'{lang}: heard {n + len(paths)} of {len(new)}', file=sys.stderr, flush=True)
+        print(f'{guide} {lang}: heard {n + len(paths)} of {len(new)}', file=sys.stderr, flush=True)
 
 
 def off(value: float, usual: float) -> float:
@@ -180,21 +182,22 @@ def main() -> None:
     args.add_argument('--km')
     args.add_argument('--km2')
     args.add_argument('--en')
-    args.add_argument('--lang', nargs='+', default=['km', 'en'])
+    args.add_argument('--guide', nargs='+', choices=say.GUIDES, default=say.GUIDES)
+    args.add_argument('--lang', nargs='+', choices=say.LANGS, default=say.LANGS)
     args.add_argument('--most', type=int, default=10**6, help='listen to no more than so many new takes; the next run goes on')
     args.add_argument('--threads', type=int, default=4)
     args = args.parse_args()
 
     from record import take_name
 
-    lines = say.lines()
-    for lang in args.lang:
-        store = f'{args.takes}/heard-{lang}.json'
+    for guide, lang in itertools.product(args.guide, args.lang):
+        lines = say.lines(guide)
+        store = f'{args.takes}/{guide}/heard-{lang}.json'
         heard = read(store)
-        takes = [sorted(glob.glob(f"{args.takes}/{glob.escape(take_name(line, lang, 0)[: -len('0.wav')])}*.wav")) for line in lines]
+        takes = [sorted(glob.glob(f"{args.takes}/{guide}/{glob.escape(take_name(line, lang, 0)[: -len('0.wav')])}*.wav")) for line in lines]
         new = [path for found in takes for path in found if os.path.basename(path) not in heard]
         if new[: args.most]:
-            listen(args, lang, new[: args.most], heard, store)
+            listen(args, guide, lang, new[: args.most], heard, store)
 
         said = [letters(line['say'][lang], lang) for line in lines]
         rows = [[(os.path.basename(path), heard[os.path.basename(path)]) for path in found if os.path.basename(path) in heard] for found in takes]
@@ -219,10 +222,10 @@ def main() -> None:
             picks[f"{line['talk']}.{line['n'] + 1}"] = name
             if faults:
                 again.append((f"{line['talk']}.{line['n'] + 1}", ' '.join(faults), told, text))
-        write(f'{args.takes}/picks-{lang}.json', picks)
-        print(f'{lang}: {len(picks)} of {len(lines)} lines have a take, {len(picks) - len(again)} a good one; {max(0, len(new) - args.most)} takes left to hear; usual pitch {usual_pitch:.0f} Hz')
+        write(f'{args.takes}/{guide}/picks-{lang}.json', picks)
+        print(f'{guide} {lang}: {len(picks)} of {len(lines)} lines have a take, {len(picks) - len(again)} a good one; {max(0, len(new) - args.most)} takes left to hear; usual pitch {usual_pitch:.0f} Hz')
         if again:
-            print(f"to record again: --lang {lang} --only {' '.join(row[0] for row in again)}")
+            print(f"to record again: --guide {guide} --lang {lang} --only {' '.join(row[0] for row in again)}")
         for row in again:
             print('  ' + ' | '.join(row))
 

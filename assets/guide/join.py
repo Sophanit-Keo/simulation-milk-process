@@ -1,15 +1,16 @@
-"""Makes the guide's sound files of the app from the picked takes (check.py): one for each talk and language.
+"""Makes the guides' sound files of the app from the picked takes (check.py): one for each guide, language and talk.
 
-    python assets/guide/join.py TAKES_DIR
+    python assets/guide/join.py TAKES_DIR --guide vina
 
 It cuts the silence off each line, brings all lines to one loudness, joins a talk's lines with short pauses, and writes it as
-an MP3 to public/audio/guide/<language>/<talk>.mp3. What the app must know of each file goes to src/data/guideVoice.json: its
+an MP3 to public/audio/guide/<guide>/<language>/<talk>.mp3. What the app must know of each file goes to src/data/guideVoice.json: its
 length, where its sentences begin, how far the mouth is open twelve times a second (0 shut to 9 wide open), a hash of the
 file, so that no browser keeps an old one, and a hash of its words, by which the tests see that a changed line has not been
-recorded again. A language is written only once all of its lines have a take.
+recorded again. A guide's language is written only once all of its lines have a take.
 """
 import argparse
 import hashlib
+import itertools
 import json
 import os
 import subprocess
@@ -76,23 +77,35 @@ def encode(sound: np.ndarray, path: str) -> None:
     )
 
 
+def write(path: str, manifest: dict) -> None:
+    """One line for each talk."""
+
+    def block(rows: list[str], indent: str) -> str:
+        return '{\n' + ',\n'.join(f'{indent}  {row}' for row in rows) + f'\n{indent}}}'
+
+    guides = [f'"{guide}": ' + block([f'"{lang}": ' + block([f'{json.dumps(talk)}: {json.dumps(what)}' for talk, what in made.items()], '    ') for lang, made in langs.items()], '  ') for guide, langs in manifest.items()]
+    with open(path, 'w', encoding='utf8') as file:
+        file.write(block(guides, '') + '\n')
+
+
 def main() -> None:
     args = argparse.ArgumentParser()
     args.add_argument('takes')
-    args.add_argument('--lang', nargs='+', default=['en', 'km'])
+    args.add_argument('--guide', nargs='+', choices=say.GUIDES, default=say.GUIDES)
+    args.add_argument('--lang', nargs='+', choices=say.LANGS, default=say.LANGS)
     args = args.parse_args()
 
     manifest_path = f'{say.ROOT}/src/data/guideVoice.json'
-    manifest = {'en': {}, 'km': {}}
+    manifest = {guide: {lang: {} for lang in say.LANGS} for guide in say.GUIDES}
     if os.path.exists(manifest_path):
         with open(manifest_path, encoding='utf8') as file:
             manifest.update(json.load(file))
     with open(f'{say.ROOT}/src/data/guide.json', encoding='utf8') as file:
         talks = json.load(file)['talks']
-    script = say.lines()
     silence = lambda seconds: np.zeros(int(seconds * RATE), dtype='float32')  # noqa: E731
-    for lang in args.lang:
-        with open(f'{args.takes}/picks-{lang}.json', encoding='utf8') as file:
+    for guide, lang in itertools.product(args.guide, args.lang):
+        script = say.lines(guide)
+        with open(f'{args.takes}/{guide}/picks-{lang}.json', encoding='utf8') as file:
             picks = json.load(file)
         # A take of words that have changed since is none.
         missing = []
@@ -101,7 +114,7 @@ def main() -> None:
             if not picks.get(name, '').startswith(os.path.basename(take_name(line, lang, 0))[: -len('0.wav')]):
                 missing.append(name)
         if missing:
-            print(f'{lang}: no take of {" ".join(missing)}')
+            print(f'{guide} {lang}: no take of {" ".join(missing)}')
             continue
         made = {}
         for talk, lines in talks.items():
@@ -110,20 +123,18 @@ def main() -> None:
                 if n > 0:
                     parts.append(silence(PAUSE_TO_MACHINE_S if 'point' in line else PAUSE_S))
                 starts.append(round(sum(map(len, parts)) / RATE, 2))
-                parts.append(line_of(f"{args.takes}/{lang}/{picks[f'{talk}.{n + 1}']}"))
+                parts.append(line_of(f"{args.takes}/{guide}/{lang}/{picks[f'{talk}.{n + 1}']}"))
             sound = np.concatenate([*parts, silence(TAIL_S)])
-            path = f'{say.ROOT}/public/audio/guide/{lang}/{talk}.mp3'
+            path = f'{say.ROOT}/public/audio/guide/{guide}/{lang}/{talk}.mp3'
             encode(sound, path)
             with open(path, 'rb') as file:
                 digest = hashlib.sha256(file.read()).hexdigest()[:8]
             words = hashlib.sha256('\n'.join(line[lang] for line in script if line['talk'] == talk).encode()).hexdigest()[:8]
             made[talk] = {'hash': digest, 'words': words, 'lengthS': round(len(sound) / RATE, 2), 'startsS': starts, 'mouth': mouth_of(sound)}
-        manifest[lang] = made
-        size = sum(os.path.getsize(f'{say.ROOT}/public/audio/guide/{lang}/{talk}.mp3') for talk in talks)
-        print(f"{lang}: {len(made)} talks, {sum(each['lengthS'] for each in made.values()) / 60:.1f} min, {size / 1e6:.2f} MB")
-    rows = ',\n'.join(f'  "{lang}": {{\n' + ',\n'.join(f'    {json.dumps(talk)}: {json.dumps(what)}' for talk, what in made.items()) + '\n  }' for lang, made in manifest.items())
-    with open(manifest_path, 'w', encoding='utf8') as file:
-        file.write('{\n' + rows + '\n}\n')
+        manifest[guide][lang] = made
+        size = sum(os.path.getsize(f'{say.ROOT}/public/audio/guide/{guide}/{lang}/{talk}.mp3') for talk in talks)
+        print(f"{guide} {lang}: {len(made)} talks, {sum(each['lengthS'] for each in made.values()) / 60:.1f} min, {size / 1e6:.2f} MB")
+    write(manifest_path, manifest)
 
 
 if __name__ == '__main__':
