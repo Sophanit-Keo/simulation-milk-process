@@ -5,6 +5,7 @@
 // Angles about x swing forward and up (+) or back and down (−), as in skeleton.ts. A stride is two steps, and its phase
 // runs from 0 to 1 with the left heel's landing at 0 and the right's at a half.
 import * as THREE from 'three';
+import { handTurn, limbTurn, reachTo, solveLimb, type ArmTurns } from './limbs';
 import { ANKLE_M, BALL_AHEAD_M, FOREARM_M, HEEL_BACK_M, JOINT_NAMES, JOINTS, SHIN_M, THIGH_M, UPPER_ARM_M, type JointName } from './skeleton';
 
 const DEG = Math.PI / 180;
@@ -116,46 +117,6 @@ export function footAt(phase: number, lengthM: number, run: number, out: FootAt)
   return out;
 }
 
-const _x = new THREE.Vector3();
-const _y = new THREE.Vector3();
-const _z = new THREE.Vector3();
-const _basis = new THREE.Matrix4();
-
-/** The turn that points a limb (modelled hanging down, −y) along `along`, with its front (−z) toward `front`. */
-function limbTurn(along: THREE.Vector3, front: THREE.Vector3, out: THREE.Quaternion): THREE.Quaternion {
-  _y.copy(along).negate();
-  _z.copy(front).negate().addScaledVector(_y, front.dot(_y)).normalize();
-  _x.crossVectors(_y, _z);
-  return out.setFromRotationMatrix(_basis.makeBasis(_x, _y, _z));
-}
-
-/** The turn that lays a hand (modelled hanging, fingers −y) along `fingers`, its own +x toward `side`. */
-function handTurn(fingers: THREE.Vector3, side: THREE.Vector3, out: THREE.Quaternion): THREE.Quaternion {
-  _y.copy(fingers).negate();
-  _x.copy(side).addScaledVector(_y, -side.dot(_y)).normalize();
-  _z.crossVectors(_x, _y);
-  return out.setFromRotationMatrix(_basis.makeBasis(_x, _y, _z));
-}
-
-const _to = new THREE.Vector3();
-const _bend = new THREE.Vector3();
-const _mid = new THREE.Vector3();
-
-/**
- * A limb of two bones from `root` to `end`, its middle joint bent toward `pole`: writes both bones' directions.
- * Out of reach, it points there stretched out.
- */
-function solveLimb(root: THREE.Vector3, end: THREE.Vector3, pole: THREE.Vector3, firstM: number, secondM: number, first: THREE.Vector3, second: THREE.Vector3): void {
-  _to.subVectors(end, root);
-  const reachM = clamp(_to.length(), Math.abs(firstM - secondM) + 0.01, (firstM + secondM) * 0.9992);
-  _to.normalize();
-  _bend.copy(pole).addScaledVector(_to, -pole.dot(_to)).normalize();
-  const cos = clamp((firstM * firstM + reachM * reachM - secondM * secondM) / (2 * firstM * reachM), -1, 1);
-  first.copy(_to).multiplyScalar(cos).addScaledVector(_bend, Math.sqrt(1 - cos * cos));
-  _mid.copy(first).multiplyScalar(firstM);
-  second.copy(_to).multiplyScalar(reachM).sub(_mid).normalize();
-}
-
 const offset = (child: JointName, parent: JointName): THREE.Vector3 =>
   new THREE.Vector3(...JOINTS[child].atM).sub(new THREE.Vector3(...JOINTS[parent].atM));
 
@@ -187,7 +148,8 @@ export function createPose(): Pose {
   const pole = new THREE.Vector3();
   const upper = new THREE.Vector3();
   const lower = new THREE.Vector3();
-  const spare = new THREE.Vector3();
+  const arms: Record<'L' | 'R', ArmTurns> = { L: { arm: turns.armL, fore: turns.foreL, hand: turns.handL }, R: { arm: turns.armR, fore: turns.foreR, hand: turns.handR } };
+  const reach = (side: 'L' | 'R', share: number, hand: THREE.Quaternion): void => reachTo(arms[side], share, end, pole, hand, UPPER_ARM_M, FOREARM_M);
 
   const turn = (name: JointName, xRad: number, yRad: number, zRad: number): THREE.Quaternion => turns[name].setFromEuler(euler.set(xRad, yRad, zRad, 'YXZ'));
 
@@ -216,26 +178,6 @@ export function createPose(): Pose {
     // The skirt gives way to the thigh on the side it swings to, and hangs on the other.
     turn(`skirtF${side}`, Math.max(0, thighRad), 0, 0);
     turn(`skirtB${side}`, Math.min(0, thighRad) * 0.95 - Math.max(0, thighRad) * 0.06, 0, 0);
-  };
-
-  /** Puts a wrist at `end` (in the chest's axes, from its shoulder) with the hand turned as `hand` says, and blends it in. */
-  const reach = (side: 'L' | 'R', share: number, hand: THREE.Quaternion): void => {
-    if (share <= 0) return;
-    solveLimb(root.set(0, 0, 0), end, pole, UPPER_ARM_M, FOREARM_M, upper, lower);
-    spare.copy(pole).negate();
-    limbTurn(upper, spare, bone);
-    limbTurn(lower, spare, other);
-    // The wrist's turn is shared out along the forearm, as the two bones in it do.
-    inverse.copy(other).invert().multiply(hand);
-    const twist = 2 * Math.atan2(inverse.y, inverse.w);
-    other.multiply(_twist.setFromAxisAngle(_up, (twist - TAU * Math.round(twist / TAU)) / 2));
-    const arm = turns[`arm${side}`];
-    const fore = turns[`fore${side}`];
-    const wrist = turns[`hand${side}`];
-    inverse.copy(bone).invert().multiply(other);
-    arm.slerp(bone, share);
-    fore.slerp(inverse, share);
-    wrist.slerp(inverse.copy(other).invert().multiply(hand), share);
   };
 
   return {
@@ -350,8 +292,6 @@ export function createPose(): Pose {
 /** The sample is held this far round to the right: where the eyes follow it. */
 const SAMPLE_YAW_RAD = 0.6;
 
-const _up = new THREE.Vector3(0, 1, 0);
-const _twist = new THREE.Quaternion();
 const _fingers = new THREE.Vector3();
 const _side = new THREE.Vector3();
 const _hand = new THREE.Quaternion();

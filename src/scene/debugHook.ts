@@ -1,6 +1,7 @@
 // window.__scene, for browser tests and perf checks (shared phase 2 spec). Only with ?debug in the URL.
 import type { StageId, WalkState } from '../contracts';
 import { STAGE_IDS, msToS } from '../contracts';
+import type { GuideDebug } from './guide/guideMode';
 import type { PointM } from './layout';
 
 export interface SceneDebug {
@@ -36,6 +37,8 @@ export interface SceneDebug {
   walk(): WalkDebug | null;
   /** Puts the inspector down at the free place nearest to a point, so a test need not walk the whole plant. */
   placeInspector(xM: number, zM: number, headingRad?: number): void;
+  /** The tour guide (phase 35): where he is and whether the camera is his; null until a guided tour has loaded him. */
+  guide(): GuideDebug | null;
 }
 
 /** What only the 3D view knows of the walk, beside the state it shares with the HUD (contracts/walk.ts). */
@@ -69,6 +72,7 @@ export interface DebugSources {
   pipeState(): { divertLit: boolean; yogurtDivertLit?: boolean; phaseM: Record<string, number>; cleaning: string | null; cleanPhaseM: number };
   walk(): { state: WalkState; detail: WalkDetail } | null;
   placeInspector(xM: number, zM: number, headingRad: number): void;
+  guide(): GuideDebug | null;
 }
 
 export interface DebugHook {
@@ -113,6 +117,7 @@ export function installDebugHook(sources: DebugSources): DebugHook {
       return { ...state, ...walk.detail, machines: machines.map(({ id, xM, zM }) => ({ id, xM, zM })) };
     },
     placeInspector: (xM, zM, headingRad = 0) => sources.placeInspector(xM, zM, headingRad),
+    guide: () => sources.guide(),
   };
   window.__scene = hook;
   return {
