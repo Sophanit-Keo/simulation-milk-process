@@ -5,6 +5,7 @@ import aboutKhmer from './about.md?raw';
 import common from './common.json';
 import factory from './factory.json';
 import flow from './flow.json';
+import guide from './guide.json';
 import notes from './notes.json';
 import panel from './panel.json';
 import scenarios from './scenarios.json';
@@ -28,6 +29,7 @@ export const texts: Texts = {
   ...scenarios,
   ...scene,
   ...walk,
+  ...guide,
   ...factory,
 };
 /** What the model writes in its log, as patterns (simText.ts). */

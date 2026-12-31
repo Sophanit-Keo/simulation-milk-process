@@ -35,6 +35,7 @@ On GitHub this needs no tools: open the file, press the pencil, change the line 
 | `scene.json` | The names and signs in the 3D view |
 | `scenarios.json` | The fault scenarios, and the report to Let Report |
 | `walk.json` | The QA walk: its screen, the 27 checks, the machines' cards |
+| `guide.json` | What Dara, the tour guide, says at each stop ([phase 35](agent-plan/phase-35-tour-guide.md)). A line that changes must be recorded again: [`assets/guide`](../assets/guide/README.md) |
 | `factory.json` | The Factory board |
 | `sim.json` | What the model writes: the event log, the scenario log, the reasons why |
 | `about.md` | About this model |
@@ -43,7 +44,7 @@ On GitHub this needs no tools: open the file, press the pencil, change the line 
 
 - **Numbers** are the same as in English, 1,234.5, so that they can be compared with the machine's own screen. The number stands before its noun: 24 កែវ.
 - **Units** keep their signs: L/h, °C, bar, kg, kWh. Units that are words are in Khmer: min នាទី, h ម៉ោង, s វិនាទី, packs/h ប្រអប់/ម៉ោង, cans/h កំប៉ុង/ម៉ោង, cups/h កែវ/ម៉ោង.
-- **The trade's abbreviations stay:** UHT, CIP, SIP, AIC, QA, HEPA, CCP, OEE, ATP, pH, F0, B\*, SSCC, P8, and so do names: Elmar, Angelus, Let Report.
+- **The trade's abbreviations stay:** UHT, CIP, SIP, AIC, QA, HEPA, CCP, OEE, ATP, pH, F0, B\*, SSCC, P8, and so do AI and names: Elmar, Angelus, Let Report.
 - **A technical word** is written as in the list: with a capital, without the plural's s, and with a space before and after it. What describes it follows it, as in Khmer: Buffer tank P8, Magazine កែវ, Effect ទីពីរ. To do it is ធ្វើ: ធ្វើ Homogenization. Two of them in a row have a comma between them: Checkweigher, Metal detector និងកាមេរ៉ា.
 - **A time** reads ថ្ងៃទី 8 · 06:00. A decimal point, not a comma.
 - **A button's name** inside a sentence stands in «…», as it is on the button.
@@ -187,6 +188,7 @@ On GitHub this needs no tools: open the file, press the pencil, change the line 
 | broken down, under repair | ខូច, កំពុងជួសជុល |
 | on hold | ឃាត់ទុក |
 | released, blocked, destroyed | បានអនុញ្ញាត, ហាមចេញ, កម្ទេច |
+| shipped, shipped (beside a number) | បានដឹកចេញ, ដឹកចេញ |
 | passed, failed | ជាប់, មិនជាប់ |
 | rejected | បដិសេធ |
 | under investigation | កំពុងស៊ើបអង្កេត |
@@ -200,6 +202,8 @@ On GitHub this needs no tools: open the file, press the pencil, change the line 
 | pump, valve, pipe | ស្នប់, វ៉ាល់, បំពង់ |
 | steam, vapour | ចំហាយទឹក, ចំហាយ |
 | heat treatment, cooling | ការកម្ដៅ, ការបញ្ចុះកម្ដៅ |
+| too cool, under temperature | ក្ដៅមិនគ្រប់ |
+| its own (silo, dock) | ដោយឡែក |
 | sterile air, filtered air, air filter | ខ្យល់គ្មានមេរោគ, ខ្យល់ចម្រោះ, តម្រងខ្យល់ |
 | piston, seaming rolls | ពីស្តុង, រ៉ូឡូ |
 | warm room, cold room | បន្ទប់ក្ដៅ, បន្ទប់ត្រជាក់ |
@@ -226,7 +230,7 @@ On GitHub this needs no tools: open the file, press the pencil, change the line 
 | pack, carton material | ប្រអប់, ក្រដាសវេចខ្ចប់ |
 | tray, pallet | ថាស, ប៉ាឡែត |
 | warehouse, rack, stock | ឃ្លាំង, ធ្នើរ, ស្តុក |
-| truck, reefer, dock | រថយន្ត, រថយន្តទូរត្រជាក់, ទ្វារផ្ទុកទំនិញ |
+| truck, reefer, dock | រថយន្ត, រថយន្តទូត្រជាក់, ទ្វារផ្ទុកទំនិញ |
 | shift, best before | វេន, ប្រើមុន |
 | order, schedule | បញ្ជាទិញ, កាលវិភាគ |
 
