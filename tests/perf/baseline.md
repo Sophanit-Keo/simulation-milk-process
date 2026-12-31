@@ -518,6 +518,17 @@ Measured on 31 December 2026 on the same machine and browser, sizes on the built
 - **In Khmer** the texts are 402 kB (100 kB gzipped), 27 kB more than in phase 34: his words, and the texts that were made better.
 - **Not measured:** the frame rate on a real GPU, a phone, and a slow connection.
 
+### Phase 36: Vina and the start screen
+
+Measured on 31 December 2026 as phase 35 was.
+
+- **The overview:** **350** draw calls, as before, also behind the start screen.
+- **Vina in the scene:** one skinned mesh of 15,374 triangles (Dara's has 12,470), one call and its shadow, at Dara's 52 places and with his camera. Only the guide who leads the tour is there.
+- **What the page loads before anybody presses "Start the tour":** 12 kB more of scripts and styles than in phase 35 (4 kB gzipped) for the start screen and the full-screen tour, and three pictures of the guides, 45 kB. Of their words, their bodies and their voices nothing loads until then.
+- **What the first tour loads:** 4 kB more than in phase 35, for what the two guides have each on their own.
+- **Her voice:** 3.0 MB in English and 3.1 MB in Khmer. As with Dara's, a tour loads one talk of about 100 kB at a time, and only of the guide who leads it.
+- **Not measured:** as in phase 35.
+
 ## To do on a real GPU
 
 G1 asks for 60 fps on the grey-box plant on a mid-range laptop. Only the developer can sign that, on real hardware:

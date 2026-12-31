@@ -2,7 +2,7 @@
 
 # UHT milk plant simulation: report
 
-A browser-based 3D simulation of one UHT milk plant, from the raw-milk silo to the truck, built over twelve weeks in six phases ([roadmap](../plan/09-development-roadmap.md)), and since then a yogurt wing beside it, Line P8, built in phases 15–21 ([chapter 2.6](#26-the-yogurt-line-line-p8)), a sweetened condensed milk line, built in phase 32 ([chapter 2.7](#27-the-sweetened-condensed-milk-line)), and a walk through all three as the plant's quality inspector, built in phase 33 ([chapter 2.8](#28-the-qa-walk)). Since phase 34 all of it can be read in Khmer as well as in English ([chapter 2.9](#29-the-app-in-khmer)), and since phase 35 a boy, Dara, leads the tours and explains the plant by voice in both languages ([chapter 2.10](#210-dara-the-tour-guide)). This report gathers what was built, how it works, how it was checked and what it leaves out. Its technical chapter is `process`'s ([phase 6](../plan/agent-plan/phase-6-polish-and-present.md)); `lead` assembled the rest.
+A browser-based 3D simulation of one UHT milk plant, from the raw-milk silo to the truck, built over twelve weeks in six phases ([roadmap](../plan/09-development-roadmap.md)), and since then a yogurt wing beside it, Line P8, built in phases 15–21 ([chapter 2.6](#26-the-yogurt-line-line-p8)), a sweetened condensed milk line, built in phase 32 ([chapter 2.7](#27-the-sweetened-condensed-milk-line)), and a walk through all three as the plant's quality inspector, built in phase 33 ([chapter 2.8](#28-the-qa-walk)). Since phase 34 all of it can be read in Khmer as well as in English ([chapter 2.9](#29-the-app-in-khmer)), and since phases 35 and 36 a guide, Vina or Dara, leads the tours and explains the plant by voice in both languages ([chapter 2.10](#210-vina-and-dara-the-tour-guides)). This report gathers what was built, how it works, how it was checked and what it leaves out. Its technical chapter is `process`'s ([phase 6](../plan/agent-plan/phase-6-polish-and-present.md)); `lead` assembled the rest.
 
 ## 1. Goal and scope
 
@@ -74,9 +74,9 @@ Every expected value is worked by hand first, then tested. `process` writes the 
 | The yogurt line | Its formulas and runs (H122–H133), the 7-day run's cup conservation, its five faults (H134–H138), the yogurt demo replayed, and the UHT line's fingerprint unchanged | `tests/sim/yogurt/*.test.ts`, `tests/sim/yogurtDemoScript.test.ts` |
 | The condensed milk line | Its formulas (H139–H146), its first day event by event (H147), a ten-day run's conservation of milk, sugar and cans, and the other two lines' recorded numbers unchanged | `tests/sim/scm/*.test.ts`, `tests/fixtures/fixtures.test.ts` |
 | The QA walk | The 27 checks against the live model: none fails over a day of a plant that runs as it should, each fault that spoils milk, yogurt or packs fails the checks it should and no other; the limits (H150–H151); a way on foot to each of the 96 machines, among the grey boxes and among the loaded models; the inspector's feet, hands and cameras (H148–H149) | `tests/ui/walk/*.test.ts`, `tests/scene/walk/*.test.ts`, `tests/config/qa*.test.ts` |
-| The tour guide | Dara's 52 places against the 3D machines and a day of traffic: the floor and the way free, him and the machine in the picture; his feet, hands, face and camera; every sentence with its recording in both languages, and the voice when the sound comes late, stops or fails | `tests/scene/guide/*.test.ts`, `tests/ui/guide/*.test.ts` |
+| The tour guide | The guides' 52 places against the 3D machines and a day of traffic: the floor and the way free, guide and machine in the picture; the feet, hands, face and camera of both; every sentence with its recording by each guide in both languages, and the voice when the sound comes late, stops or fails | `tests/scene/guide/*.test.ts`, `tests/ui/guide/*.test.ts` |
 | Assets | Every model's size, nodes, budget, licence, and the committed files byte for byte | `assets/scripts/*.test.mjs` |
-| Browser | The app in Chromium: stages and camera, controls, KPIs, the liquid line and divert, the cleaning steps, the steam and energy, silo to truck, scenarios, the tours with Dara and with captions, About, the QA walk with keys, mouse and touch, the full view, loading and error states, no console errors | `e2e/*.spec.ts` |
+| Browser | The app in Chromium: stages and camera, controls, KPIs, the liquid line and divert, the cleaning steps, the steam and energy, silo to truck, scenarios, the start screen's two questions, the tours with Vina, with Dara and with captions, in the window and on the full screen, About, the QA walk with keys, mouse and touch, the full view, loading and error states, no console errors | `e2e/*.spec.ts` |
 
 At the defaults the 60-day run gives 349.8 pallets a day (hand calculation: about 350), OEE 91.0% (90.91%), 8.5% of production time throttled (about 9%), 2,421–2,626 pallets in quarantine (the review's range), 14.38 trucks a day, every one loaded on arrival, and stock growing by about 30 pallets a day ([phase 4 acceptance](../plan/hand-calculations.md#phase-4-acceptance-runs)).
 
@@ -157,7 +157,7 @@ Phase 34 puts Khmer beside the English ([D42](../plan/DECISIONS.md#d42-khmer-bes
 
 The Khmer was written from the English and has not been checked by anybody who works with milk in Khmer. The [glossary](../plan/khmer-glossary.md) lists its words, the technical ones that stay in English, and those that need a second look first. In phase 35 every text was read again beside its English, and 102 were improved ([D48](../plan/DECISIONS.md#d48-the-khmer-read-again)).
 
-### 2.10 Dara, the tour guide
+### 2.10 Vina and Dara, the tour guides
 
 Phase 35 gives the three tours a guide ([D45](../plan/DECISIONS.md#d45-dara-the-tour-guide)–[D47](../plan/DECISIONS.md#d47-his-words-and-his-voice)). Dara, a boy of about ten in a visitor's white coat, walks into each stage, shows its machines and explains them by voice, in English or in Khmer. Like the inspector he only looks: the model knows nothing of him.
 
@@ -167,7 +167,15 @@ Phase 35 gives the three tours a guide ([D45](../plan/DECISIONS.md#d45-dara-the-
 - **Voice, words, mouth and machine go together,** because all four follow the clock of the recording. Without sound a clock of the same length takes its place, so the tour never stops.
 - **Whoever would rather read** turns to the captions of before, two lines at each stage.
 
-His part of the program and his voice load when a tour begins; until then the page downloads nothing of them. Nobody who speaks Khmer has listened to his lines yet.
+His part of the program and his voice load when a tour begins; until then the page downloads nothing of them.
+
+Phase 36 adds a second guide and a way in ([D49](../plan/DECISIONS.md#d49-vina-and-two-guides-to-choose-from)–[D51](../plan/DECISIONS.md#d51-a-tour-like-a-film)).
+
+- **Vina,** a girl, leads the tours unless the viewer picks Dara. She says the same words at the same places, in a voice of her own that was made and checked as his was.
+- **The app opens with two questions:** the language, and then the tour, that is who leads it and which line it visits. The plant is built and runs behind them. Whoever wants no tour goes to the plant with one press.
+- **The tour fills the screen like a film:** the plant, the guide and the words. One Escape brings back the panels, the clock and the stage list, and the tour goes on beside them.
+
+Nobody who speaks Khmer has listened to their lines yet.
 
 ## 3. Limitations
 

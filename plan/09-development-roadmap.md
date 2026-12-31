@@ -141,6 +141,14 @@ What could follow, in order:
 2. Dara at a machine that the viewer picks, outside a tour;
 3. Dara in a fault: he explains what goes wrong while it happens.
 
+## Vina and the start screen (phase 36)
+
+The app now asks before it shows: first the language, then the tour, with Vina, a girl, or Dara as its guide. The tour then has the whole screen ([D49](DECISIONS.md#d49-vina-and-two-guides-to-choose-from)–[D51](DECISIONS.md#d51-a-tour-like-a-film)). The developer asked for this after the tours with Dara. The simulation itself is unchanged.
+
+- [ ] Whoever opens the app picks a language, a guide and a line, and sees the tour over the whole screen; at its end the app asks for the next one; whoever wants no tour is at the plant with one press. *Built in [phase 36](agent-plan/phase-36-vina-and-the-start-screen.md#status); waits for the developer to try it, for a Khmer speaker to listen to Vina, and for D49–D51 to be approved.*
+
+What could follow is what phase 35 lists, for both guides.
+
 ---
 
 ← [8. User interface](08-user-interface.md) · [10. Risks & simplifications](10-risks-and-simplifications.md) →
