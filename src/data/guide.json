@@ -1,7 +1,7 @@
 {
   "talks": {
     "hello-uht": [
-      { "text": "Hello! I'm Dara, your guide today.", "do": "greet" },
+      { "text": "Hello! I'm {0}, your guide today.", "do": "greet" },
       { "text": "Come with me: we follow the milk from the silo to the truck." },
       { "text": "At the end it keeps for six months, without a fridge!" }
     ],
@@ -69,7 +69,7 @@
       { "text": "Thank you for coming with me. Goodbye!", "do": "greet" }
     ],
     "hello-yogurt": [
-      { "text": "Hello! I'm Dara. Do you like yogurt? I do!", "do": "greet" },
+      { "text": "Hello! I'm {0}. Do you like yogurt? I do!", "do": "greet" },
       { "text": "Come, I'll show you how milk turns into yogurt." }
     ],
     "stage-11": [
@@ -113,7 +113,7 @@
       { "text": "Thank you for coming with me. Goodbye!", "do": "greet" }
     ],
     "hello-scm": [
-      { "text": "Hello! I'm Dara. Do you know the sweet, thick milk in the can?", "do": "greet" },
+      { "text": "Hello! I'm {0}. Do you know the sweet, thick milk in the can?", "do": "greet" },
       { "text": "It's in iced coffee, and on shaved ice. Come and see how it's made!" }
     ],
     "stage-17": [

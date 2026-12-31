@@ -14,12 +14,14 @@ import scm from './scm.json';
 import screen from './screen.json';
 import sim from './sim.json';
 import stages from './stages.json';
+import start from './start.json';
 import walk from './walk.json';
 import yogurt from './yogurt.json';
 
 export const texts: Texts = {
   ...common,
   ...screen,
+  ...start,
   ...panel,
   ...yogurt,
   ...scm,
