@@ -149,6 +149,12 @@ The app now asks before it shows: first the language, then the tour, with Vina, 
 
 What could follow is what phase 35 lists, for both guides.
 
+## A better voice and view (phase 37)
+
+The developer took the tours with Vina and asked for a better voice and a better view. On a guided tour the plant is now seen by day, with the building round it, steel that shines and a polished floor. The picture goes near to the machines while the guide talks, and changes softly ([D52](DECISIONS.md#d52-the-tour-by-day-with-the-building-round-it)–[D54](DECISIONS.md#d54-close-ups-and-soft-cuts)). The lines that sounded least natural are recorded again, and all sound files are louder and clearer ([D55](DECISIONS.md#d55-a-clearer-and-more-natural-voice)). The simulation itself is unchanged.
+
+- [ ] A tour looks like a visit by day and sounds like a person, in both languages and with both guides. *Built in [phase 37](agent-plan/phase-37-better-voice-and-view.md#status); waits for the developer to take the tours again, for a Khmer speaker to listen, for the frame rate on a real graphics card, and for D52–D55 to be approved.*
+
 ---
 
 ← [8. User interface](08-user-interface.md) · [10. Risks & simplifications](10-risks-and-simplifications.md) →

@@ -74,7 +74,7 @@ Every expected value is worked by hand first, then tested. `process` writes the 
 | The yogurt line | Its formulas and runs (H122–H133), the 7-day run's cup conservation, its five faults (H134–H138), the yogurt demo replayed, and the UHT line's fingerprint unchanged | `tests/sim/yogurt/*.test.ts`, `tests/sim/yogurtDemoScript.test.ts` |
 | The condensed milk line | Its formulas (H139–H146), its first day event by event (H147), a ten-day run's conservation of milk, sugar and cans, and the other two lines' recorded numbers unchanged | `tests/sim/scm/*.test.ts`, `tests/fixtures/fixtures.test.ts` |
 | The QA walk | The 27 checks against the live model: none fails over a day of a plant that runs as it should, each fault that spoils milk, yogurt or packs fails the checks it should and no other; the limits (H150–H151); a way on foot to each of the 96 machines, among the grey boxes and among the loaded models; the inspector's feet, hands and cameras (H148–H149) | `tests/ui/walk/*.test.ts`, `tests/scene/walk/*.test.ts`, `tests/config/qa*.test.ts` |
-| The tour guide | The guides' 52 places against the 3D machines and a day of traffic: the floor and the way free, guide and machine in the picture; the feet, hands, face and camera of both; every sentence with its recording by each guide in both languages, and the voice when the sound comes late, stops or fails | `tests/scene/guide/*.test.ts`, `tests/ui/guide/*.test.ts` |
+| The tour guide | The guides' 50 places and 18 close-ups against the 3D machines and a day of traffic: the floor and the way free, guide and machine in the picture; the feet, hands, face and camera of both; every sentence with its recording by each guide in both languages, and the voice when the sound comes late, stops or fails | `tests/scene/guide/*.test.ts`, `tests/ui/guide/*.test.ts` |
 | Assets | Every model's size, nodes, budget, licence, and the committed files byte for byte | `assets/scripts/*.test.mjs` |
 | Browser | The app in Chromium: stages and camera, controls, KPIs, the liquid line and divert, the cleaning steps, the steam and energy, silo to truck, scenarios, the start screen's two questions, the tours with Vina, with Dara and with captions, in the window and on the full screen, About, the QA walk with keys, mouse and touch, the full view, loading and error states, no console errors | `e2e/*.spec.ts` |
 
@@ -163,7 +163,7 @@ Phase 35 gives the three tours a guide ([D45](../plan/DECISIONS.md#d45-dara-the-
 
 - **What he says:** 98 lines in 28 short talks, with the plant's own numbers, for a listener who knows nothing of dairies. Technical words are in English in his Khmer too, so that what he says is what stands on the screen.
 - **His voice** is made by a computer, and the card says so. The speech model VoxCPM2 made a voice from a description and speaks every line in it; no real person was recorded. The lines are sound files that were made once, so they sound the same in every browser. Speech recognisers wrote down each line, and those they misheard were recorded again.
-- **Where he stands:** 52 places, one for each machine he shows. The floor there is free, no truck or pallet ever crosses it, and the camera sees him from head to knee with the machine beside him. To a place nearby he walks and the camera goes with him; to one further off the picture cuts.
+- **Where he stands:** 50 places, each beside a machine he shows. The floor there is free, no truck or pallet ever crosses it, and the camera sees him from head to knee with the machine beside him. To a place nearby he walks and the camera goes with him; to one further off the picture cuts.
 - **Voice, words, mouth and machine go together,** because all four follow the clock of the recording. Without sound a clock of the same length takes its place, so the tour never stops.
 - **Whoever would rather read** turns to the captions of before, two lines at each stage.
 
@@ -174,6 +174,12 @@ Phase 36 adds a second guide and a way in ([D49](../plan/DECISIONS.md#d49-vina-a
 - **Vina,** a girl, leads the tours unless the viewer picks Dara. She says the same words at the same places, in a voice of her own that was made and checked as his was.
 - **The app opens with two questions:** the language, and then the tour, that is who leads it and which line it visits. The plant is built and runs behind them. Whoever wants no tour goes to the plant with one press.
 - **The tour fills the screen like a film:** the plant, the guide and the words. One Escape brings back the panels, the clock and the stage list, and the tour goes on beside them.
+
+Phase 37 makes the tours better to look at and to listen to ([D52](../plan/DECISIONS.md#d52-the-tour-by-day-with-the-building-round-it)–[D55](../plan/DECISIONS.md#d55-a-clearer-and-more-natural-voice)).
+
+- **The plant by day:** on a guided tour the building stands round the machines, steel mirrors the lamps and windows of a hall, and the polished floor shows the machines and the guide again. The page keeps its own theme.
+- **Close-ups:** on 18 lines the picture goes near to what the guide speaks of, such as the homogenizer's pistons or the seam of a can, and comes back to them. Between two pictures the old one fades out.
+- **The voices:** a program that guesses how natural speech sounds to a listener rated every line, and the weakest were recorded again. The sound files are louder and keep the high tones that make a voice clear.
 
 Nobody who speaks Khmer has listened to their lines yet.
 

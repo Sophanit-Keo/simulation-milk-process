@@ -529,6 +529,18 @@ Measured on 31 December 2026 as phase 35 was.
 - **Her voice:** 3.0 MB in English and 3.1 MB in Khmer. As with Dara's, a tour loads one talk of about 100 kB at a time, and only of the guide who leads it.
 - **Not measured:** as in phase 35.
 
+### Phase 37: a better voice and view
+
+Measured on 31 December 2026 as phase 36 was, at 1280 × 720 on software GL. The times of a picture say only what costs more than before: a graphics card does this work in a very different way.
+
+- **The overview:** **350** draw calls, as before. A picture takes about 185 ms in place of 160, for the light that the steel looks up and the soft dark under the machines.
+- **Beside the guide:** 87 to 121 draw calls at stage 1, and at most 286 anywhere on a tour. A picture takes about 200 ms in place of 133. The building is about 20 ms of that, and what the steel looks up about 30.
+- **The floor's mirror:** about 150 ms more, as it draws the hall a second time. It is there only in the hall. Where the pictures come slower than 24 a second for a second or two it goes off and stays off, as it does here after about 2 s.
+- **Shader programs:** a tour needs one more than before.
+- **What the page loads before anybody presses "Start the tour":** 15 kB more of scripts and styles than in phase 36 (6 kB gzipped). The room that the steel mirrors is drawn by the app, so no picture is loaded for it, and there is no new library.
+- **The voices:** Vina 3.9 MB in English and 4.2 MB in Khmer, Dara 3.6 and 4.0 MB. A tour loads one talk of about 140 kB at a time (100 kB before), and only of the guide who leads it.
+- **Not measured:** as in phase 35, and above all the frame rate on a real graphics card.
+
 ## To do on a real GPU
 
 G1 asks for 60 fps on the grey-box plant on a mid-range laptop. Only the developer can sign that, on real hardware:
