@@ -14,14 +14,12 @@ import { createShell, type Shell } from '../hall/shell';
 import { FLOOR_TOP_M } from '../layout';
 import { createGuideFigure, type FigureInput, type GuideFigure } from './guideFigure';
 import { CAP_TOP_M } from './guideSkeleton';
-import { CLOSE_UPS, nearAt, turnAt, wayAt, type CloseUpView } from './closeUps';
-import { distanceFor, frameGuide, framePoint, wrapRad, type CameraPose, type Framing, type Lens } from './framing';
+import { CLOSE_UPS, lookAt, nearAt, turnAt, wayAt, type CloseUpView } from './closeUps';
+import { capFor, distanceFor, fovFor, frameGuide, framePoint, wrapRad, type CameraPose, type Framing, type Lens } from './framing';
 import { SHOTS, walksTo, type Shot, type ShotView } from './shots';
 
 /** The stage's wide view stands this long before the camera comes down to the guide. */
 const WIDE_S = 0.55;
-/** The camera's lens beside the guide, wider than the overview's: the figure fills as much of the picture, with more of the plant. */
-const FOV_DEG = 46;
 /** The camera's way down to the guide, and its way round from one machine to the next, if the guide's takes no longer. */
 const DOWN_S = 1.9;
 const SWING_S = 1.7;
@@ -185,7 +183,7 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onCu
   /** How long the camera has stood by the guide since then, as it comes slowly nearer. */
   let stoodS = 0;
   let descending = false;
-  let startFovDeg = FOV_DEG;
+  let startFovDeg = 0;
   const startM = new THREE.Vector3();
   const startTurn = new THREE.Quaternion();
   const lens: Lens = { tanHalfHeight: 1, aspect: 1, leftFrac: -1, rightFrac: 1, topFrac: 1, bottomFrac: -1 };
@@ -200,7 +198,7 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onCu
     out.distanceM = distanceFor(meeting ? MEET.distanceM : distanceM, roomM, camera.aspect);
     out.heightM = meeting ? MEET.heightM : heightM;
     out.acrossFrac = meeting ? Math.sign(acrossFrac) * MEET.acrossFrac : acrossFrac;
-    out.capFrac = meeting ? MEET.capFrac : capFrac;
+    out.capFrac = capFor(meeting ? MEET.capFrac : capFrac, camera.aspect);
   };
   const readLens = (): void => {
     const widthPx = canvas.clientWidth || 1;
@@ -250,7 +248,8 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onCu
     glideS += dtS;
     const k = still ? 1 : ease(Math.min(1, glideS / (descending ? DOWN_S : glideLongS)));
     if (k >= 1) descending = false;
-    setLens(descending ? lerp(startFovDeg, FOV_DEG, k) : FOV_DEG);
+    const fovDeg = fovFor(camera.aspect);
+    setLens(descending ? lerp(startFovDeg, fovDeg, k) : fovDeg);
     aim(to, wanted);
     const swung = descending ? 1 : k;
     if (k >= 1 && !walksIn) stoodS += dtS;
@@ -280,9 +279,10 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onCu
   const moveCloseUp = (shown: CloseUpView, dtS: number): void => {
     glideS += dtS;
     closeUpS += dtS;
-    setLens(FOV_DEG);
+    setLens(fovFor(camera.aspect));
     const way = reducedMotion.matches ? 0 : wayAt(closeUpS);
-    const { lookM: [xM, overFloorM, zM], bearingDeg, distanceM, roomM, heightM } = shown;
+    const { bearingDeg, distanceM, roomM, heightM } = shown;
+    const [xM, overFloorM, zM] = lookAt(shown, camera.aspect);
     closeUpFraming.bearingRad = THREE.MathUtils.degToRad(bearingDeg + turnAt(way, shown));
     closeUpFraming.distanceM = distanceFor(distanceM, roomM, camera.aspect) * nearAt(way);
     closeUpFraming.heightM = heightM;

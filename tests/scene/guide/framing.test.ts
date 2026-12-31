@@ -2,16 +2,15 @@
 // out where in the picture it was asked for, whatever a card covers and however narrow the window is.
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { distanceFor, frameGuide, OVER_CAP_M, wrapRad, type CameraPose, type Framing, type Lens } from '../../../src/scene/guide/framing';
+import { capFor, distanceFor, fovFor, frameGuide, OVER_CAP_M, wrapRad, type CameraPose, type Framing, type Lens } from '../../../src/scene/guide/framing';
 
-const FOV_DEG = 46;
 const FLOOR_M = 0.04;
-const lensFor = (aspect: number, covered: Partial<Lens> = {}): Lens => ({ tanHalfHeight: Math.tan(THREE.MathUtils.degToRad(FOV_DEG / 2)), aspect, leftFrac: -1, rightFrac: 1, topFrac: 1, bottomFrac: -1, ...covered });
+const lensFor = (aspect: number, covered: Partial<Lens> = {}): Lens => ({ tanHalfHeight: Math.tan(THREE.MathUtils.degToRad(fovFor(aspect) / 2)), aspect, leftFrac: -1, rightFrac: 1, topFrac: 1, bottomFrac: -1, ...covered });
 const view = (over: Partial<Framing> = {}): Framing => ({ bearingRad: 0.7, distanceM: 2.9, heightM: 1.4, acrossFrac: 0.46, capFrac: 0.62, ...over });
 
 /** The point just over the cap as a camera at that pose sees it, from −1 to 1 across and up. */
 function seenAt(pose: CameraPose, xM: number, zM: number, aspect: number): THREE.Vector3 {
-  const camera = new THREE.PerspectiveCamera(FOV_DEG, aspect, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(fovFor(aspect), aspect, 0.1, 100);
   camera.position.set(pose.xM, pose.yM, pose.zM);
   camera.rotation.set(pose.pitchRad, -pose.yawRad, 0, 'YXZ');
   camera.updateMatrixWorld();
@@ -51,5 +50,19 @@ describe('the camera beside the guide', () => {
     expect(distanceFor(2.9, 5.9, 0.5)).toBe(5.8);
     expect(distanceFor(2.9, 3.6, 0.5)).toBe(3.6);
     expect(distanceFor(2.9, 1, 0.5)).toBe(2.9); // never nearer than the place was made for
+  });
+
+  it('takes a wider lens in a narrow window, up to a bound: the machine is in the picture beside the guide', () => {
+    const acrossDeg = (aspect: number): number => THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fovFor(aspect) / 2)) * aspect));
+    expect([1.9, 1.25, 1, 0.75].map(fovFor)).toEqual([46, 46, 46, 46]);
+    expect(acrossDeg(0.56)).toBeCloseTo(32, 6); // 360 × 640
+    expect(acrossDeg(390 / 844)).toBeGreaterThan(31.9);
+    expect(fovFor(0.3)).toBe(64);
+  });
+
+  it('has the guide near the middle of an upright window, not at its top over bare floor', () => {
+    expect(capFor(0.62, 1.78)).toBe(0.62);
+    expect(capFor(0.62, 390 / 844)).toBeLessThan(0.3);
+    expect(capFor(-0.4, 390 / 844)).toBe(-0.4); // beside a tall machine they stand low already
   });
 });

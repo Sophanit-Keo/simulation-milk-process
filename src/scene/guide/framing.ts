@@ -43,12 +43,32 @@ export function wrapRad(rad: number): number {
   return rad - 2 * Math.PI * Math.round(rad / (2 * Math.PI));
 }
 
+/** The lens beside the guide, up and down: wider than the overview's, so the figure fills as much of the picture, with more of the plant. */
+const LENS_DEG = 46;
+/** Across it shows at least this much, up to the widest lens: a phone held upright has the machine in the picture too. */
+const LEAST_ACROSS_DEG = 32;
+const WIDEST_DEG = 64;
+
+/** The camera's field of view up and down, in degrees, in a window of this shape. */
+export function fovFor(aspect: number): number {
+  const acrossDeg = (360 / Math.PI) * Math.atan(Math.tan((LEAST_ACROSS_DEG * Math.PI) / 360) / Math.max(aspect, 0.1));
+  return clamp(acrossDeg, LENS_DEG, WIDEST_DEG);
+}
+
 /** A picture narrower than this has the guide and the machine side by side only from further off. */
 const FULL_ASPECT = 1.25;
 
 /** How far off the camera stands in a picture this wide: `distanceM`, and up to `roomM` in a narrow one. */
 export function distanceFor(distanceM: number, roomM: number, aspect: number): number {
   return Math.min(Math.max(distanceM, roomM), distanceM * clamp(FULL_ASPECT / Math.max(aspect, 0.1), 1, 2));
+}
+
+/** How high in the picture the guide stands: in an upright one no higher than this, or the plant is at its top and the rest is bare floor. */
+const UPRIGHT_ASPECT = 0.8;
+const UPRIGHT_CAP_FRAC = 0.22;
+
+export function capFor(capFrac: number, aspect: number): number {
+  return aspect < UPRIGHT_ASPECT ? Math.min(capFrac, UPRIGHT_CAP_FRAC) : capFrac;
 }
 
 /** Writes the camera's pose for a view of someone who stands at (xM, zM) into `out`. */
