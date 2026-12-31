@@ -2,11 +2,12 @@
 
     python assets/guide/join.py TAKES_DIR --guide vina
 
-It cuts the silence off each line, brings all lines to one loudness, joins a talk's lines with short pauses, and writes it as
-an MP3 to public/audio/guide/<guide>/<language>/<talk>.mp3. What the app must know of each file goes to src/data/guideVoice.json: its
-length, where its sentences begin, how far the mouth is open twelve times a second (0 shut to 9 wide open), a hash of the
-file, so that no browser keeps an old one, and a hash of its words, by which the tests see that a changed line has not been
-recorded again. A guide's language is written only once all of its lines have a take.
+It cuts the silence off each line, brings all lines to one loudness, joins a talk's lines with short pauses, makes the whole
+clearer and louder (FINISH), and writes it as an MP3 to public/audio/guide/<guide>/<language>/<talk>.mp3. What the app must
+know of each file goes to src/data/guideVoice.json: its length, where its sentences begin, how far the mouth is open twelve
+times a second (0 shut to 9 wide open), a hash of the file, so that no browser keeps an old one, and a hash of its words, by
+which the tests see that a changed line has not been recorded again. A guide's language is written only once all of its lines
+have a take.
 """
 import argparse
 import hashlib
@@ -26,8 +27,20 @@ from record import take_name  # noqa: E402
 
 RATE = 48000
 MOUTH_HZ = 12
-# The loudness of the speech itself, without its pauses, in dB below full scale.
+# The loudness of the speech itself, without its pauses, in dB below full scale: all lines come to it before they are finished.
 LEVEL_DB = -20.5
+# What makes the voice clear on small loudspeakers, in this order: what lies under a child's voice goes; the tones that tell one
+# consonant from another come forward, and the breath above them; quiet syllables come nearer to the loud ones, and all of it
+# up; no peak goes over the edge. It comes out at about -17 LUFS, and sounds no less natural than before (check.py's measure).
+FINISH = ','.join([
+    'highpass=f=90',
+    'equalizer=f=4000:t=o:w=1.8:g=2.5',
+    'highshelf=f=9500:g=2',
+    'acompressor=threshold=0.05:ratio=1.6:attack=8:release=160:knee=4:makeup=3',
+    'alimiter=limit=0.8:level=false:attack=4:release=60',
+])
+# Every tone a voice has, at a constant rate, so that a browser finds each sentence at its second.
+FORMAT = ['-ar', str(RATE), '-b:a', '56k']
 LEAD_S, TAIL_S = 0.12, 0.3
 # Between two sentences; and where the next one shows another machine, so that the eye has time to follow.
 PAUSE_S, PAUSE_TO_MACHINE_S = 0.42, 0.75
@@ -71,7 +84,7 @@ def mouth_of(sound: np.ndarray) -> str:
 def encode(sound: np.ndarray, path: str) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     subprocess.run(
-        ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', 'highpass=f=70,alimiter=limit=0.84:level=false', '-ar', '24000', '-b:a', '48k', '-map_metadata', '-1', '-fflags', '+bitexact', path],
+        ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', FINISH, *FORMAT, '-map_metadata', '-1', '-fflags', '+bitexact', path],
         input=sound.astype('<f4').tobytes(),
         check=True,
     )

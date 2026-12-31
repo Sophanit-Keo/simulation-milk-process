@@ -3,12 +3,12 @@
     python assets/guide/check.py TAKES_DIR --guide vina --km ASR_KM --km2 ASR_KM2 --en ASR_EN
 
 Nobody has to listen through all takes: speech recognisers write down what they hear, and the script compares it with what
-was to be said. It also measures each take's pace, its pitch, how clean it sounds (DNSMOS, 1 to 5) and how like the guide's
-own clip it is (Resemblyzer, 0 to 1), so that one voice speaks throughout. What it hears is kept in
-TAKES_DIR/<guide>/heard-<language>.json; the picks go to TAKES_DIR/<guide>/picks-<language>.json, and the lines of which no
-take is good enough are printed, to be recorded again:
+was to be said. It also measures each take's pace, its pitch, how natural it sounds (Distill-MOS, 1 to 5), how clean it is
+(DNSMOS, 1 to 5) and how like the guide's own clip it is (Resemblyzer, 0 to 1), so that one voice speaks throughout. What it
+hears is kept in TAKES_DIR/<guide>/heard-<language>.json; the picks go to TAKES_DIR/<guide>/picks-<language>.json, and the
+lines of which no take is good enough are printed, to be recorded again, with more steps for a more natural voice:
 
-    python assets/guide/record.py MODEL_DIR TAKES_DIR --guide vina --lang km --takes 3 4 --only stage-4.2
+    python assets/guide/record.py MODEL_DIR TAKES_DIR --guide vina --lang km --takes 3 4 --steps 20 --only stage-4.2
 
 The recognisers are Qwen3-ASR, for English as it comes and for Khmer as others have trained it further, and a Whisper
 trained on Khmer; each is a folder as Hugging Face gives it.
@@ -35,7 +35,7 @@ ANY = '*'
 # So many takes are heard at a time.
 BATCH = 12
 # A take is good enough within these. A child's voice wanders in pitch, and a short line tells little of whose it is.
-GOOD = {'misheard': 0.12, 'clean': 2.6, 'like': 0.72, 'pitch': 1.2, 'pace': 1.45}
+GOOD = {'misheard': 0.12, 'natural': 3.6, 'clean': 2.6, 'like': 0.72, 'pitch': 1.2, 'pace': 1.45}
 
 
 def letters(text: str, lang: str) -> list[str]:
@@ -91,22 +91,29 @@ def spoken_s(sound) -> float:
 
 
 def measurer(guide: str):
-    """Measures a take: its length, its pitch, how clean it is, and how like the guide's clip."""
+    """Measures a take: its length, its pitch, how natural and how clean it sounds, and how like the guide's clip."""
+    import distillmos
     import librosa
     import numpy as np
+    import torch
     from resemblyzer import VoiceEncoder, preprocess_wav
     from speechmos import dnsmos
 
+    listener = distillmos.ConvTransformerSQAModel().eval()
     voice = VoiceEncoder('cpu', verbose=False)
     own = voice.embed_utterance(preprocess_wav(load(f'{HERE}/{guide}.flac'), source_sr=RATE))
 
     def measure(path: str) -> dict:
         sound = load(path)
         pitch, voiced, _ = librosa.pyin(sound, fmin=90, fmax=600, sr=RATE, frame_length=1024)
-        clean = dnsmos.run(np.clip(sound / max(1e-6, np.abs(sound).max()) * 0.7, -1, 1), sr=RATE)
+        even = np.clip(sound / max(1e-6, np.abs(sound).max()) * 0.7, -1, 1)
+        clean = dnsmos.run(even, sr=RATE)
+        with torch.no_grad():
+            natural = float(listener(torch.from_numpy(even)[None]))
         return {
             'seconds': round(spoken_s(sound), 2),
             'pitch': round(float(np.median(pitch[voiced & ~np.isnan(pitch)])), 1),
+            'natural': round(natural, 2),
             'clean': round(float(clean['ovrl_mos']), 2),
             'like': round(float(np.dot(own, voice.embed_utterance(preprocess_wav(sound, source_sr=RATE)))), 3),
         }
@@ -211,10 +218,10 @@ def main() -> None:
             for name, row in rows[n]:
                 wrong = min(misheard(said[n], letters(text, lang)) for text in row['heard'])
                 pitch, pace = off(row['pitch'], usual_pitch), off(row['seconds'] / long[n], usual_pace)
-                bad = {'misheard': wrong > GOOD['misheard'], 'clean': row['clean'] < GOOD['clean'], 'like': row['like'] < GOOD['like'], 'pitch': pitch > GOOD['pitch'], 'pace': pace > GOOD['pace']}
+                bad = {'misheard': wrong > GOOD['misheard'], 'natural': row['natural'] < GOOD['natural'], 'clean': row['clean'] < GOOD['clean'], 'like': row['like'] < GOOD['like'], 'pitch': pitch > GOOD['pitch'], 'pace': pace > GOOD['pace']}
                 faults = [what for what, is_bad in bad.items() if is_bad]
-                worth = 10 * len(faults) + 6 * wrong + 2 * (pitch - 1) + (pace - 1) + (3.5 - row['clean']) + 3 * (1 - row['like'])
-                told = f"{wrong:.2f} misheard, {row['pitch']:.0f} Hz, {row['seconds']} s, clean {row['clean']}, like {row['like']}"
+                worth = 10 * len(faults) + 6 * wrong + 2 * (pitch - 1) + (pace - 1) + 3 * (4.5 - row['natural']) + (3.5 - row['clean']) + 3 * (1 - row['like'])
+                told = f"{wrong:.2f} misheard, {row['pitch']:.0f} Hz, {row['seconds']} s, natural {row['natural']}, clean {row['clean']}, like {row['like']}"
                 judged.append((worth, name, faults, told, row['heard'][0]))
             if not judged:
                 continue

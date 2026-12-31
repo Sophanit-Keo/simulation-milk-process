@@ -35,6 +35,7 @@ def main() -> None:
     args.add_argument('--lang', nargs='+', choices=say.LANGS, default=say.LANGS)
     args.add_argument('--takes', nargs='+', type=int, default=[1])
     args.add_argument('--only', nargs='*', help='lines, as talk.number: stage-4.2')
+    args.add_argument('--steps', type=int, default=10, help='how finely the model works a sound out; more takes longer')
     args.add_argument('--threads', type=int, default=4)
     args = args.parse_args()
 
@@ -55,7 +56,7 @@ def main() -> None:
                 continue
             began = time.time()
             torch.manual_seed(1000 * take + index)
-            sound = model.generate(text=line['say'][lang], cfg_value=2.0, inference_timesteps=10, reference_wav_path=f'{HERE}/{guide}.flac')
+            sound = model.generate(text=line['say'][lang], cfg_value=2.0, inference_timesteps=args.steps, reference_wav_path=f'{HERE}/{guide}.flac')
             soundfile.write(f'{path}.part', sound, rate, format='WAV', subtype='PCM_16')
             os.replace(f'{path}.part', path)
             print(f'{guide} {os.path.basename(path)}  {len(sound) / rate:.1f} s in {time.time() - began:.0f} s', flush=True)
