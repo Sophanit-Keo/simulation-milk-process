@@ -1,5 +1,5 @@
-// Dara's card (phase 35, D47): like the words under a film it lies at the bottom of the 3D view, with the sentence he says,
-// how far the tour is, and its buttons. It only shows; guideTour.ts decides.
+// The guide's card (phase 35, D47): like the words under a film it lies at the bottom of the 3D view, with the sentence that
+// is said, how far the tour is, and its buttons. It only shows; guideTour.ts decides.
 import { t, tr } from '../../i18n';
 import { el, onPress, setAttr, setText } from '../dom';
 import { createLangToggle } from '../language';
@@ -10,26 +10,27 @@ export type GuideWish = 'back' | 'pause' | 'next' | 'sound' | 'follow' | 'captio
 
 export interface GuideCard {
   readonly root: HTMLElement;
-  /** The camera is on its way to a stage: its name stands where his words will. */
+  /** The camera is on its way to a stage: its name stands where the guide's words will. */
   announce(stage: number, name: string): void;
   say(stage: number, name: string, text: string): void;
   /** How far the tour is: the stop, and the share of it that is over. */
   progress(stop: number, share: number): void;
   setPaused(paused: boolean): void;
   setSound(on: boolean): void;
-  /** The viewer has taken the camera: a button gives it back to him. */
+  /** The viewer has taken the camera: a button gives it back to the guide. */
   offerFollow(offered: boolean): void;
 }
 
-export function createGuideCard(view: HTMLElement, stops: number, onWish: (wish: GuideWish) => void, signal: AbortSignal): GuideCard {
+/** `guide` is their name, in the viewer's language. */
+export function createGuideCard(view: HTMLElement, guide: string, stops: number, onWish: (wish: GuideWish) => void, signal: AbortSignal): GuideCard {
   const root = el('section', 'overlay overlay-guide');
   root.dataset.testid = 'guide-card';
-  root.setAttribute('aria-label', tr('Dara, your guide'));
+  root.setAttribute('aria-label', t`${guide}, your guide`);
 
   const head = el('p', 'guide-head');
-  const name = el('strong', 'guide-name', tr('Dara'));
+  const name = el('strong', 'guide-name', guide);
   const made = el('span', 'guide-ai', tr('AI voice'));
-  made.title = tr('Dara’s voice is made by a computer (AI). It is no real person’s.');
+  made.title = t`${guide}’s voice is made by a computer (AI). It is no real person’s.`;
   const step = el('span', 'guide-step');
   step.dataset.testid = 'guide-step';
   head.append(name, made, step);
@@ -69,14 +70,14 @@ export function createGuideCard(view: HTMLElement, stops: number, onWish: (wish:
     return node;
   };
   const back = iconButton('back', 'back', tr('Hear this stage again, or go back to the one before'), '←');
-  const pause = iconButton('pause', 'pause', tr('Pause Dara'), 'P');
+  const pause = iconButton('pause', 'pause', t`Pause ${guide}`, 'P');
   const next = iconButton('next', 'next', tr('Go on to the next stage'), '→');
-  const sound = iconButton('sound', 'sound', tr('Dara’s voice'));
-  const follow = wordButton('follow', tr('Back to Dara'), tr('Turn the camera back to Dara'));
+  const sound = iconButton('sound', 'sound', t`${guide}’s voice`);
+  const follow = wordButton('follow', t`Back to ${guide}`, t`Turn the camera back to ${guide}`);
   follow.hidden = true;
   const lang = createLangToggle(signal, 'guide-lang');
   lang.className = 'btn guide-lang';
-  const captions = wordButton('captions', tr('Captions only'), tr('Go on without Dara: two lines of text at each stage'));
+  const captions = wordButton('captions', tr('Captions only'), t`Go on without ${guide}: two lines of text at each stage`);
   const stop = wordButton('stop', tr('Stop tour'), tr('Stop the tour and stay at this stage'));
   const row = el('div', 'guide-buttons');
   row.append(back.node, pause.node, next.node, sound.node, lang, follow, el('span', 'guide-gap'), captions, stop);
@@ -106,7 +107,7 @@ export function createGuideCard(view: HTMLElement, stops: number, onWish: (wish:
       if (fill) fill.style.transform = `scaleX(${Math.min(1, share).toFixed(3)})`;
     },
     setPaused(paused) {
-      const label = paused ? tr('Let Dara go on') : tr('Pause Dara');
+      const label = paused ? t`Let ${guide} go on` : t`Pause ${guide}`;
       setIcon(pause.drawing, paused ? 'play' : 'pause');
       setAttr(pause.node, 'aria-label', label);
       setAttr(pause.node, 'title', `${label} (P)`);
@@ -114,8 +115,8 @@ export function createGuideCard(view: HTMLElement, stops: number, onWish: (wish:
     setSound(on) {
       setIcon(sound.drawing, on ? 'sound' : 'silent');
       setAttr(sound.node, 'aria-pressed', String(on));
-      setAttr(sound.node, 'title', on ? tr('Turn Dara’s voice off') : tr('Turn Dara’s voice on'));
-      setAttr(said, 'aria-live', on ? 'off' : 'polite'); // his voice says it, or else the screen reader
+      setAttr(sound.node, 'title', on ? t`Turn ${guide}’s voice off` : t`Turn ${guide}’s voice on`);
+      setAttr(said, 'aria-live', on ? 'off' : 'polite'); // the voice says it, or else the screen reader
     },
     offerFollow(offered) {
       if (follow.hidden === offered) follow.hidden = !offered;

@@ -1,15 +1,15 @@
 // The tour with captions alone (plan 08: "the camera visits stages 1–10 in order with a two-line caption each, about 3
 // minutes in total"; phase 5), and beside it a tour of each other line, the same code with its own stops, stop length
 // and caption: the yogurt line's stages 11–16 (phase 20) and the condensed milk line's 17–22 (phase 32), about 2 minutes
-// each. Since phase 35 Dara leads the tours (guide/guideTour.ts); this one is for a viewer who would rather read, and for
-// when he cannot load; tours.ts chooses. The tour selects each stage in turn through the view bus, as a rail click
+// each. Since phase 35 a guide leads the tours (guide/guideTour.ts); this one is for a viewer who would rather read, and for
+// when the guide cannot load; tours.ts chooses. The tour selects each stage in turn through the view bus, as a rail click
 // does, so the camera flies there and the panel follows; a caption over the 3D view shows the stage's two
 // lines from src/data/stages.json. It runs on real time, paused sim or not, and stops on any other
 // selection, on Escape (the overview event), when the viewer takes the camera (the scene's tour-off event),
 // or from its own Stop button. At the end it goes back to the whole plant.
 import type { StageId, StageInfo, ViewBus } from '../contracts';
-import { tr } from '../i18n';
-import { el, onPress, setText } from './dom';
+import { t, tr } from '../i18n';
+import { el, onPress, setAttr, setText } from './dom';
 
 /** Real seconds at each stage: 10 stops make the plan's 3 minutes. */
 export const TOUR_STOP_S = 18;
@@ -50,11 +50,15 @@ export interface TourOptions {
   stepText(stage: StageInfo, index: number, stops: number): string;
   /** The tour has begun or is over: its button shows it. */
   onChange(running: boolean): void;
+  /** It has come to its end, or the viewer has stopped it with its button. */
+  onOver(atEnd: boolean): void;
   /** The viewer wants the guide from this stop on (phase 35); without it there is no button for that. */
   onCallGuide?: ((stop: number) => void) | undefined;
+  /** The guide who would come, in the viewer's language. */
+  guideName(): string;
 }
 
-export function createTour({ bus, stages, view, signal, stopS = TOUR_STOP_S, testIdSuffix = '', stepText, onChange, onCallGuide }: TourOptions): Tour {
+export function createTour({ bus, stages, view, signal, stopS = TOUR_STOP_S, testIdSuffix = '', stepText, onChange, onOver, onCallGuide, guideName }: TourOptions): Tour {
   const caption = el('section', 'overlay overlay-tour');
   caption.dataset.testid = `tour-caption${testIdSuffix}`;
   caption.setAttribute('role', 'status');
@@ -73,11 +77,8 @@ export function createTour({ bus, stages, view, signal, stopS = TOUR_STOP_S, tes
     buttons.append(node);
     return node;
   };
-  if (onCallGuide) {
-    const call = button('tour-guide', tr('Call Dara'));
-    call.title = tr('Let Dara go on with the tour, with his voice');
-    onPress(call, () => onCallGuide(shownIndex), signal);
-  }
+  const call = onCallGuide ? button('tour-guide', '') : null;
+  if (call && onCallGuide) onPress(call, () => onCallGuide(shownIndex), signal);
   const stopButton = button('tour-stop', tr('Stop tour'));
   caption.append(step, ...lines, progress, buttons);
   view.append(caption);
@@ -118,6 +119,10 @@ export function createTour({ bus, stages, view, signal, stopS = TOUR_STOP_S, tes
     start(from = 0) {
       if (startedMs !== null || stages.length === 0) return;
       startedMs = performance.now() - from * stopS * 1_000;
+      if (call) {
+        setText(call, t`Call ${guideName()}`);
+        setAttr(call, 'title', t`Let ${guideName()} go on with the tour, by voice`);
+      }
       caption.hidden = false;
       onChange(true);
       emitting = true;
@@ -131,7 +136,10 @@ export function createTour({ bus, stages, view, signal, stopS = TOUR_STOP_S, tes
       if (startedMs === null) return;
       const elapsedS = (nowMs - startedMs) / 1_000;
       const { index, done } = tourStop(elapsedS, stages.length, stopS);
-      if (done) return finish(true);
+      if (done) {
+        finish(true);
+        return onOver(true);
+      }
       if (index !== shownIndex) show(index);
       bar.style.width = `${Math.min(100, (100 * elapsedS) / (stopS * stages.length)).toFixed(1)}%`;
     },
@@ -147,6 +155,10 @@ export function createTour({ bus, stages, view, signal, stopS = TOUR_STOP_S, tes
     if (emitting || startedMs === null) return;
     if (event.type === 'tour' ? !event.on : true) finish(false);
   });
-  onPress(stopButton, () => tour.stop(), signal);
+  const stopped = (): void => {
+    tour.stop();
+    onOver(false);
+  };
+  onPress(stopButton, stopped, signal);
   return tour;
 }

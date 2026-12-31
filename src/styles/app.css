@@ -13,6 +13,7 @@
 @import './fonts.css';
 @import './tokens.css';
 @import './full-view.css';
+@import './start.css';
 
 *,
 *::before,
@@ -1012,7 +1013,7 @@ noscript .overlay-loading {
   box-shadow: var(--glow-accent);
   transition: width 250ms linear;
 }
-/* "Call Dara" (phase 35) and "Stop tour". */
+/* "Call Vina" (phase 35) and "Stop tour". */
 .tour-buttons {
   display: flex;
   flex-wrap: wrap;

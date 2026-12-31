@@ -4,7 +4,7 @@
 import type { Command, Snapshot, StageId, StageInfo, ViewBus, WalkLink } from '../contracts';
 import { msg, tr } from '../i18n';
 import { el, onPress, setAttr, setText } from './dom';
-import { createFullView } from './fullView';
+import type { FullView } from './fullView';
 import type { Round } from './walk/round';
 import type { WalkHud } from './walk/walkHud';
 
@@ -14,6 +14,8 @@ export interface ViewToolsOptions {
   view: HTMLElement;
   viewport: HTMLElement;
   bus: ViewBus;
+  /** The page's full view, which outlives this HUD (fullView.ts). */
+  full: FullView;
   /** What the walk shares with the 3D view; without it there is no walk, only the full view. */
   walk: WalkLink | undefined;
   stages: readonly StageInfo[];
@@ -44,7 +46,7 @@ export interface ViewTools {
 /** Some browsers keep a file that failed to load as failed until the page is loaded anew. */
 const FAILED = msg('The walk could not load. Check the connection and try again, or reload the page.');
 
-export function createViewTools({ app, view, viewport, bus, walk, stages, dispatch, stage, round, signal }: ViewToolsOptions): ViewTools {
+export function createViewTools({ app, view, viewport, bus, full, walk, stages, dispatch, stage, round, signal }: ViewToolsOptions): ViewTools {
   const root = el('div', 'view-tools');
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', tr('3D view'));
@@ -56,7 +58,8 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
     return node;
   };
   const walkButton = button(tr('Walk the plant'), 'walk', tr('Walk through the plant as its quality inspector, and check it'));
-  const fullButton = button(tr('Full view'), 'full-view', tr('The 3D view over the whole window (F)'));
+  walkButton.classList.add('walk-open');
+  const fullButton = button('', 'full-view', '');
   fullButton.setAttribute('aria-keyshortcuts', 'F');
   const note = el('p', 'view-note');
   note.setAttribute('role', 'status');
@@ -87,15 +90,12 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
     else delete app.dataset.walk;
     wait.hidden = phase !== 'coming';
   };
-  const full = createFullView({
-    app,
-    onChange: () => {
-      setText(fullButton, full.on ? tr('Leave full view') : tr('Full view'));
-      setAttr(fullButton, 'title', full.on ? tr('Back to the rail, the log and the KPIs (F or Esc)') : tr('The 3D view over the whole window (F)'));
-    },
-    staysInWindow: walking,
-    signal,
-  });
+  const showFull = (): void => {
+    setText(fullButton, full.on ? tr('Leave full view') : tr('Full view'));
+    setAttr(fullButton, 'title', full.on ? tr('Back to the rail, the log and the KPIs (F or Esc)') : tr('The 3D view over the whole window (F)'));
+  };
+  full.watch({ onChange: showFull, staysInWindow: walking }, signal);
+  showFull();
 
   const over = (failed: boolean): void => {
     setPhase(null);
@@ -175,7 +175,11 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
     },
     dispose() {
       walkHud?.dispose();
-      full.dispose();
+      if (walking()) {
+        // The walk ends with its HUD, and so does the full view if it was the walk's.
+        setPhase(null);
+        if (!wasFull) full.leave();
+      }
       wait.remove();
       root.remove();
     },

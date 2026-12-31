@@ -501,7 +501,7 @@ export function createBoard(root: HTMLElement, options: BoardOptions): Board {
   // Focus lands here after signing in, so it is not left on the hidden form.
   title.tabIndex = -1;
   const back = el('a', 'link fb-back', tr('3D plant'));
-  back.href = pageLink('./');
+  back.href = pageLink('./?plant'); // straight to the plant: the start screen has been seen (phase 36, D50)
   back.dataset.testid = 'plant-link';
   back.title = tr('Back to the 3D simulation of the UHT milk plant');
   titleRow.append(title, back);

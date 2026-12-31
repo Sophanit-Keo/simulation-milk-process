@@ -5,6 +5,7 @@ import {
   lineOfStage,
   SPEEDS,
   type Command,
+  type GuideId,
   type GuideLink,
   type Hud,
   type LineId,
@@ -16,9 +17,10 @@ import {
 } from '../contracts';
 import { createAbout } from './about';
 import { createBatchList } from './batchList';
-import { onPress } from './dom';
+import { dialogOpen, onPress, SPACE_TAKERS } from './dom';
 import { createFillHistogram, FILL_SOURCES } from './fillHistogram';
 import { createEventLog } from './eventLog';
+import type { FullView } from './fullView';
 import { createKpiStrip } from './kpiStrip';
 import { createMachineNotes, notesFor } from './machineNotes';
 import { createPipeLegend } from './pipeLegend';
@@ -40,6 +42,8 @@ import type { Round } from './walk/round';
 import { createYogurtBatchList } from './yogurtBatchList';
 
 export interface HudOptions {
+  /** The page's full view (phase 33, D40): it stays as it is when another HUD takes over. */
+  full: FullView;
   /** The set points the sim starts from (plant.json), for a slider whose stage reports no set point of its own. */
   setpoints?: Partial<Record<SetpointKey, number>>;
   /** A slider's top where plant.json sets it: the filler rate's machine maximum. */
@@ -54,6 +58,10 @@ export interface HudOptions {
   walk?: WalkLink;
   /** What the tour guide shares with it (phase 35, D45), likewise. Without it the tours show captions alone. */
   guide?: GuideLink;
+  /** Opens the start screen on its tours, with this line picked (phase 36, D50). */
+  onAskTour?: (line: LineId) => void;
+  /** A tour is over: at its end, or because the viewer stopped it. */
+  onTourOver?: (line: LineId, atEnd: boolean) => void;
   /** What the viewer had picked in the HUD that this one takes over from (phase 34). */
   from?: HudState;
 }
@@ -68,7 +76,7 @@ export interface HudState {
   banner: BannerMemory;
   /** The QA round so far. What was written down stays in the language it was written in. */
   round?: Round | undefined;
-  /** The tour that Dara leads: he goes on with it in the other language. */
+  /** The tour that a guide leads: they go on with it in the other language. */
   tour?: LedTour | undefined;
 }
 
@@ -80,13 +88,10 @@ export interface MainHud extends Hud {
   sentSetpoints(): Partial<Record<SetpointKey, number>>;
   /** For `from`: read it before dispose(). */
   state(): HudState;
+  /** Has a guide lead a line's tour from its beginning, as the start screen asks (phase 36). */
+  startTour(tour: { line: LineId; guide: GuideId }): void;
 }
 
-/**
- * Focus in one of these keeps Space for itself: it presses a button, types a space, opens a select.
- * Not a rail button the mouse clicked (stageRail.ts): the other buttons hand focus back after a click.
- */
-const SPACE_TAKERS = 'button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false"])';
 /** Focus in one of these keeps digits and Escape for itself; a range slider takes neither. */
 const TEXT_TAKERS = 'input:not([type="range"]), select, textarea, [contenteditable]:not([contenteditable="false"])';
 
@@ -102,18 +107,21 @@ const TEXT_TAKERS = 'input:not([type="range"]), select, textarea, [contenteditab
  * every overview event, which clears the selection.
  *
  * Keys, anywhere on the page: Space pauses and resumes (unless the keyboard put focus on a button
- * or a form control, which use Space themselves; after a mouse click Space stays the clock's);
+ * or a form control, which use Space themselves; after a mouse click Space stays the clock's, also
+ * on a rail button, which keeps the focus: stageRail.ts);
  * 1–5 pick the speeds ×1 to ×10,000; Escape goes back to the whole plant (the overview event,
  * like the rail's "Whole plant"), and with nothing picked it leaves the full view; F fills the window with the 3D view
  * (phase 33, viewTools.ts); arrows move along the rail while it has focus. On the QA walk the walk's own keys come first
- * (walk/walkKeys.ts); Space and the digits stay the clock's there too.
+ * (walk/walkKeys.ts); Space and the digits stay the clock's there too. In the full view a guided tour is like a film
+ * (phase 36, D51): the clock's bar is away and so are its keys, Space pauses the guide (guide/guideTour.ts), and Escape
+ * goes back to the window, where the tour goes on.
  */
 export function createHud(
   root: HTMLElement,
   dispatch: (command: Command) => void,
   bus: ViewBus,
   stages: readonly StageInfo[],
-  options: HudOptions = {},
+  options: HudOptions,
 ): MainHud {
   const lines = options.lines ?? LINE_IDS;
   const shownStages = stages.filter((info) => lines.includes(lineOfStage(info.id)));
@@ -194,6 +202,7 @@ export function createHud(
     view: viewRoot,
     viewport: part('#viewport'),
     bus,
+    full: options.full,
     walk: options.walk,
     stages: shownStages,
     dispatch: send,
@@ -234,26 +243,42 @@ export function createHud(
   if (overview) onPress(overview, () => bus.emit({ type: 'overview' }), signal);
 
   // The tours, one for each line, start from the rail too.
-  const tours = createTours({ app: root, view: viewRoot, tools: viewTools.root, railRoot, rail, bus, guide: options.guide, lines, stagesOf, stage: () => panel.stage, from: options.from?.tour, signal });
+  const tours = createTours({
+    app: root,
+    view: viewRoot,
+    tools: viewTools.root,
+    railRoot,
+    rail,
+    bus,
+    guide: options.guide,
+    lines,
+    stagesOf,
+    stage: () => panel.stage,
+    from: options.from?.tour,
+    onAskTour: options.onAskTour,
+    onOver: options.onTourOver,
+    signal,
+  });
 
   const doc = root.ownerDocument;
   doc.addEventListener(
     'keydown',
     (event) => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-      const target = event.target instanceof Element ? event.target : null;
       // An open dialog (About) keeps every key: Escape closes it, Space and digits do nothing to the sim.
-      if (target?.closest('dialog[open]')) return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || dialogOpen(doc)) return;
+      const target = event.target instanceof Element ? event.target : null;
       if (event.key === 'Escape') {
         if (target?.closest(TEXT_TAKERS)) return;
         if (viewTools.callOff()) return;
-        if (panel.stage !== null || !viewTools.leaveFull()) bus.emit({ type: 'overview' });
+        if ((panel.stage === null || tours.guided) && viewTools.leaveFull()) return;
+        bus.emit({ type: 'overview' });
         return;
       }
       if (event.key.toLowerCase() === 'f' && !target?.closest(TEXT_TAKERS)) {
         if (!event.repeat) viewTools.toggleFull();
         return;
       }
+      if (tours.guided && options.full.on) return; // a film: the clock's bar is away, and Space is the guide's
       if (event.key === ' ') {
         if (target?.closest(SPACE_TAKERS) && !rail.clickFocused(target)) return;
         event.preventDefault(); // no page scroll on narrow screens
@@ -297,6 +322,7 @@ export function createHud(
       tours.frame(performance.now());
     },
     dispatch: send,
+    startTour: ({ line, guide }) => tours.begin(line, guide),
     sentSetpoints: () => ({ ...sentSetpoints }),
     state: () => ({ stage: panel.stage, batch: selectedBatch, setpoints: { ...sentSetpoints }, history, banner: scenarioLog.banner(), round: viewTools.round, tour: tours.state() }),
     dispose() {

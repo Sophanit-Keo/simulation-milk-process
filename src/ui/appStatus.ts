@@ -29,6 +29,8 @@ export function errorText(error: unknown): string {
 export function showStopped(error: unknown): void {
   hideLoading();
   if (document.querySelector('[data-testid="app-stopped"]')) return;
+  // Under an open dialog, the start screen's too, nobody could read it or press its button.
+  for (const dialog of document.querySelectorAll('dialog')) if (dialog.open) dialog.close();
   const box = el('section', 'overlay overlay-stopped');
   box.dataset.testid = 'app-stopped';
   box.setAttribute('role', 'alert');

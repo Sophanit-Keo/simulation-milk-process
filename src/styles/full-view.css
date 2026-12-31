@@ -139,6 +139,14 @@
   padding: 7px 8px;
   gap: 8px 10px;
 }
+/* A guided tour is like a film (phase 36, D51; guide.css): the bar and the panel are away, and so is the way into the walk. */
+.app[data-full][data-guided] {
+  --tools-top: var(--full-top);
+  --notes-top: var(--full-top);
+}
+.app[data-full][data-guided] :is(.bar, .panel, .walk-open) {
+  display: none;
+}
 /* The picked stage's panel, on the right under the buttons; with none picked there is nothing to say. */
 .app[data-full] .panel {
   z-index: 4;
@@ -171,7 +179,7 @@
     transform: none;
   }
 }
-/* "Tour with Dara" stands beside the bar where there is room for it. */
+/* "Guided tour" stands beside the bar where there is room for it. */
 @media (min-width: 1260px) {
   .app[data-full] .bar {
     max-width: calc(100% - 409px);
@@ -190,7 +198,7 @@
 }
 /* No room for the bar beside the buttons: they go under it. */
 @media (max-width: 1040px) {
-  .app[data-full] {
+  .app[data-full]:not([data-guided]) {
     --tools-top: var(--under-bar);
   }
   .app[data-full] .bar {
@@ -199,7 +207,8 @@
 }
 /* A phone: the bar in two rows, the scenario's banner under the buttons, the panel a sheet from below. */
 @media (max-width: 720px) {
-  .app[data-full] {
+  .app[data-full],
+  .app[data-full][data-guided] {
     --notes-top: calc(var(--tools-top) + 44px);
   }
   .app[data-full] .bar > .btn {

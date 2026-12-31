@@ -33,8 +33,9 @@ export function translatePage(root: HTMLElement): void {
   doc.documentElement.dataset.texts = 'ready'; // styles/khmer.css hides the page's words until then
   translateTitle(doc);
   const nodes = doc.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (node) =>
-    // A text that names its language is there in both already (the loading note).
-    node instanceof Element && (node.tagName === 'NOSCRIPT' || node.hasAttribute('lang')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+    // A text that names its language is there in both already (the loading note). What stands in the 3D view, the names of
+    // the halls and machines, is not index.html's: the view itself writes it in the viewer's language.
+    node instanceof Element && (node.tagName === 'NOSCRIPT' || node.id === 'viewport' || node.hasAttribute('lang')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
   );
   for (let node: Node | null = root; node; node = nodes.nextNode()) {
     if (node instanceof Text) {

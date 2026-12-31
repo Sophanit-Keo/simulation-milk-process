@@ -15,20 +15,26 @@ export function setText(node: Node, text: string): void {
 }
 
 /**
- * Runs `action` on a click. After a mouse click the button hands focus back to the page, so
- * Space then pauses (hud.ts) instead of pressing the same button again; a keyboard press
- * (detail 0) keeps focus where the user put it.
+ * Runs `action` on a click. On a mouse click the button hands focus back to the page first, so
+ * Space then pauses (hud.ts) instead of pressing the same button again, also once a dialog that
+ * it opened is closed; a keyboard press (detail 0) keeps focus where the user put it.
  */
 export function onPress(node: HTMLButtonElement, action: () => void, signal: AbortSignal): void {
   node.addEventListener(
     'click',
     (event) => {
-      action();
       if (event.detail > 0) node.blur();
+      action();
     },
     { signal },
   );
 }
+
+/** Focus in one of these keeps Space for itself: it presses a button, types a space, opens a select. */
+export const SPACE_TAKERS = 'button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false"])';
+
+/** A dialog lies over the plant (About, the scenario log, the start screen): until it is closed no key is the plant's, wherever the focus is. */
+export const dialogOpen = (doc: Document): boolean => doc.querySelector('dialog[open]') !== null;
 
 /** Sets an attribute, or removes it for null; only touches the DOM on a change. */
 export function setAttr(node: Element, name: string, value: string | null): void {
