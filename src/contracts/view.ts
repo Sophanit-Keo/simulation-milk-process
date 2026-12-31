@@ -7,7 +7,9 @@ export type ViewEvent =
   /** Back to the whole plant: no stage selected, the camera at the overview (the preview's "Whole plant"). */
   | { type: 'overview' }
   | { type: 'selectBatch'; batchId: number }
-  | { type: 'tour'; on: boolean }
+  /** A tour begins or ends; with `guide` it is Dara's (phase 35, guide.ts): the 3D view brings him in. */
+  | { type: 'tour'; on: true; guide?: boolean }
+  | { type: 'tour'; on: false }
   /**
    * The QA walk (phase 33, D39): the inspector comes into the plant, a few steps from the machine `by`, or leaves it.
    * Without `by` they come in where they were left, and the first time by the milk reception.
