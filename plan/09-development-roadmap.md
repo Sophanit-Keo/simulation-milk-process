@@ -130,6 +130,17 @@ What could follow, in order:
 1. the corrections of a Khmer speaker from a dairy;
 2. the report, the slides and the demo script in Khmer.
 
+## Dara, the tour guide (phase 35)
+
+A boy now leads the three tours: he comes to each stage, shows its machines and explains them by voice, in English or in Khmer ([D45](DECISIONS.md#d45-dara-the-tour-guide)–[D47](DECISIONS.md#d47-his-words-and-his-voice)). The developer asked for him after the app was in Khmer, and for better translations with him: every Khmer text was read again ([D48](DECISIONS.md#d48-the-khmer-read-again)). The simulation itself is unchanged.
+
+- [ ] A tour runs by itself from his hello to his goodbye on each line, in both languages, with voice, words and hands together; without sound it goes on in words. *Built in [phase 35](agent-plan/phase-35-tour-guide.md#status); waits for the developer to take the tours, for a Khmer speaker to listen to them, and for D45–D48 to be approved.*
+
+What could follow, in order:
+1. the corrections of a Khmer speaker, recorded again;
+2. Dara at a machine that the viewer picks, outside a tour;
+3. Dara in a fault: he explains what goes wrong while it happens.
+
 ---
 
 ← [8. User interface](08-user-interface.md) · [10. Risks & simplifications](10-risks-and-simplifications.md) →

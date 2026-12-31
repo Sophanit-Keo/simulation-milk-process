@@ -2,7 +2,7 @@
 
 # Presentation slides
 
-Thirteen slides, about 20 minutes with the live demos (slide 8, and the yogurt demo after slide 8b). One slide per heading; the lines under it are what goes on the slide, and *Say* is the speaker note. Figures come from the [report](report.md).
+Fourteen slides, about 20 minutes with the live demos (slide 8, and the yogurt demo after slide 8b). One slide per heading; the lines under it are what goes on the slide, and *Say* is the speaker note. Figures come from the [report](report.md).
 
 ## 1. UHT milk plant simulation
 
@@ -76,10 +76,19 @@ Thirteen slides, about 20 minutes with the live demos (slide 8, and the yogurt d
 
 *Say:* Press "Walk the plant", start the homogenizer's pressure loss from the Scenarios menu, and press G. Beside the machine, let the audience read the card and say what is wrong with the milk.
 
+## 8d. Dara, the tour guide
+
+- A boy who comes to each stage, shows its machines and explains them by voice
+- In Khmer or in English, like the whole app; technical words stay in English
+- Three tours, 52 places in the plant, 98 spoken lines
+- His voice is made by a computer, and his card says so
+
+*Say:* Turn the sound on and press "Tour with Dara". After his hello, press ខ្មែរ on his card: he goes on with the same sentence in Khmer.
+
 ## 9. How it was checked
 
 - Every expected number worked by hand first, with its source (H1–H151)
-- About 2,500 unit tests: formulas, acceptance runs, a 60-day run, every scenario of the UHT and yogurt lines, ten days of condensed milk, the QA walk's 27 checks, the cleaning and energy, both demos
+- About 2,900 unit tests: formulas, acceptance runs, a 60-day run, every scenario of the UHT and yogurt lines, ten days of condensed milk, the QA walk's 27 checks, the guide's 52 places, the cleaning and energy, both demos
 - Browser tests in Chromium; asset checks on every model
 - The same seed gives the same run, every time
 

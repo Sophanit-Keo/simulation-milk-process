@@ -50,6 +50,10 @@ This log settles the numbers and rules that the plan left open or that the [revi
 | [D42](#d42-khmer-beside-the-english) | The app in Khmer as well as English: what is translated, where the Khmer stands, and what keeps the two together | — | Proposed |
 | [D43](#d43-choosing-the-language) | The language button, the language a page opens in, and what stays as it was when it changes | — | Proposed |
 | [D44](#d44-khmer-letters-on-the-screen) | The Khmer font, and the room its letters need | — | Proposed |
+| [D45](#d45-dara-the-tour-guide) | Dara, a boy who comes to each stage and explains it by voice; the captions stay for whoever would rather read | — | Proposed |
+| [D46](#d46-his-places-and-the-camera) | Where he stands, how he and the camera get there, and what the viewer can do with it | — | Proposed |
+| [D47](#d47-his-words-and-his-voice) | His words in both languages, a recorded voice made by a computer, and the card with its buttons | — | Proposed |
+| [D48](#d48-the-khmer-read-again) | The Khmer read again as whole sentences, with the English beside it | — | Proposed |
 
 ## D1. Batch size
 
@@ -1207,6 +1211,79 @@ The keys `sim` added (schema 4), with the formulas in `src/sim/liquid/stageModel
   - **Nothing cut off, nothing over anything else, nothing off the screen,** from a phone to a wide screen, as in English.
 - **Why:** the letters were measured, not guessed. The font gives itself 0.89 above the line and 0.22 below; the tallest and the deepest of the nearly 33,000 letters in the app's Khmer texts need 1.0 and 0.6. Set as close as the English, two such letters one above the other would touch, and a box would cut the small consonants off.
 - **What it changes:** new `src/styles/khmer.css`; `src/styles/fonts.css`; `@fontsource/noto-sans-khmer` 5.3.0 (SIL OFL 1.1, [licences](../assets/LICENSES.md#fonts-and-libraries-in-the-bundle)).
+
+## D45. Dara, the tour guide
+
+- **Status:** Proposed
+- **Date:** 2026-12-31
+- **Review note:** none (the developer asked: "Nice I want to improve the translations and add a tour guide like boy come and explain as voice in Khmer and English."; [phase 35](agent-plan/phase-35-tour-guide.md))
+- **Decision:** a boy leads the tours. He comes to each stage, shows its machines and explains them by voice, in English or in Khmer.
+  - **Who he is:** Dara (ដារ៉ា, "star"), about ten years old and 1.38 m tall. He is dressed as a visitor must be in a dairy: a hair net under a cap, a white coat, a visitor's badge, closed shoes. The band of the cap has the red and white checks of a krama, the Cambodian scarf; a loose scarf may not go near the machines.
+  - **His manners:** he greets with a sampeah, the palms together and a small bow, at the beginning of a tour and at its end. He looks at the viewer when he speaks, turns to a machine when he names it and shows it with an open hand, not with a finger. His mouth moves with his voice.
+  - **He leads all three tours,** from the same "Tour" buttons as before. "Tour with Dara" over the 3D view starts the tour of the line that is open.
+  - **The captions stay,** two lines of text at each stage as before he came, for whoever would rather read. "Captions only" on his card turns to them, "Call Dara" on theirs back to him, at the same stage. The browser remembers which.
+- **Rules:**
+  - **He only looks,** like the QA inspector ([D39](#d39-the-qa-inspector-and-the-walk-through-the-plant)). Nothing of him reaches the model, so the plant and its recorded runs are as they were.
+  - **He costs nothing until he is called.** His body, his words and his voice are files of their own, which load with the first tour.
+  - **One body, one draw call:** 12,410 triangles in one mesh, moved by its joints. He walks with the inspector's legs at his own size.
+- **Why:** a visit to a dairy begins with somebody who comes up to you and says hello. The camera alone showed the stages but not what to look at there, and its two lines of text stood far from the machine that they were about.
+- **Not settled:** the name, the clothes and the age. They are our reading of "a boy".
+- **What it changes:** new `src/scene/guide/`, `src/ui/guide/`, `src/ui/tours.ts` and `src/contracts/guide.ts`; the inspector's clothes and limbs moved into files that both share. The contracts stay at version 13 and `plant.json` at schema 16.
+
+## D46. His places and the camera
+
+- **Status:** Proposed
+- **Date:** 2026-12-31
+- **Review note:** none ([D45](#d45-dara-the-tour-guide))
+- **Decision:**
+  - **52 places,** one for each machine he shows, one to four at a stage. Each has its own view: he stands to one side of the picture, the machine on the other, both seen from his head to his knees.
+  - **At a new stage** the camera first shows the whole stage from afar, as before. Then it comes down to him, and he walks in.
+  - **From machine to machine** he walks when the next place is near, up to 4.6 m, and the camera goes with him. To one further off the picture cuts, as in a film, and he walks the last steps into it. Nobody waits while a boy crosses a hall.
+  - **The camera is the viewer's** the moment they turn it. He talks on. "Back to Dara" gives it back, and so does the next stage.
+- **Rules:**
+  - **He never stands in the way.** The floor at each place is free, and so is his path to it. No forklift, truck, pallet or belt crosses either at any time of a day.
+  - **The picture leaves room for the card** at its foot and, in the full view, for the bar and the panel: he stands in the part that they leave free.
+  - **The label of the machine he shows stays in the picture,** and never lies over his face. The other labels near him are put away.
+  - **With motion reduced** (the browser's setting) he stands there at once, and the camera cuts and does not drift.
+- **Why:** the places were computed from the plant's own shape, and the tests hold them to it, because a plant with 96 machines and moving pallets is too crowded to place 52 views by eye.
+- **What it changes:** `src/scene/guide/shots.ts` holds the places, `guideMode.ts` the camera; `src/scene/world.ts` lets him have it.
+
+## D47. His words and his voice
+
+- **Status:** Proposed
+- **Date:** 2026-12-31
+- **Review note:** none ([D45](#d45-dara-the-tour-guide))
+- **Decision:**
+  - **28 short talks,** a hello, one for each stage and a goodbye on each line: 98 lines of one or two sentences, for a listener who knows nothing of dairies. The numbers in them are the plant's own.
+  - **Technical words are in English in his Khmer too** ([D42](#d42-khmer-beside-the-english)), so that what he says is what stands on the screen.
+  - **His voice is recorded, not spoken by the browser.** Many browsers have no Khmer voice, and each that has one has another.
+  - **It is made by a computer.** The speech model VoxCPM2 made a voice from a description, a cheerful boy of ten, and speaks every line in it, in both languages. It is no real person's voice, and nobody was recorded. The card says "AI voice", and About says how it was made.
+  - **The card** lies under the picture like the words of a film: the sentence he says, how far the tour is, and buttons to go back, pause, go on, turn the voice off, change the language, go on without him, and stop. The arrows ← and → and the key P do the first three.
+- **Rules:**
+  - **Words, voice and mouth go together:** the sentence on the card, his lips and the machine he shows all follow the recording, wherever it is.
+  - **The tour never stops for want of sound.** With the voice off, in a browser that lets none through, or when a recording does not come, he goes on in words, in the same time.
+  - **In the other language he goes on with the same sentence.** The plant runs on meanwhile.
+  - **The clock's keys stay the clock's:** Space pauses the plant, not him.
+  - **A line that changes must be recorded again,** and the tests say which: each recording keeps a short code of the words it was made from ([how](../assets/guide/README.md)).
+- **Why:**
+  - A child listens to a child. And a voice in the viewer's own language reaches those who do not read quickly.
+  - A recording sounds the same everywhere and can be checked before anyone hears it. Every line was heard by speech recognisers, two of them for the Khmer, and recorded again until the words came back.
+- **Not settled:** how natural the Khmer sounds. A recogniser understands it; only a Khmer speaker can say whether a boy would speak so.
+- **What it changes:** new `src/data/guide.json` (his words), `src/data/guideVoice.json` (when each sentence begins), `public/audio/guide/` (56 sound files) and `assets/guide/` (how they are made).
+
+## D48. The Khmer read again
+
+- **Status:** Proposed
+- **Date:** 2026-12-31
+- **Review note:** none ([D45](#d45-dara-the-tour-guide): "I want to improve the translations")
+- **Decision:** every Khmer text was read again beside its English, as a whole sentence and as a reader meets it on the screen. 102 of the 2,064 texts changed, and eight lines of About.
+  - **Wrong words put right:** the forks of a forklift were table forks (សម) and are now its lifting arms (ដៃលើក). A refrigerated truck was spelled as a "far" one (ទូរ) and is now one with a cold box (ទូ).
+  - **English turned into Khmer:** where a sentence followed the English word by word, it now says it as Khmer does. "Milk from the tankers waits in the silos" had it wait like a person; now it is kept there. A pallet that is "closed" is now a finished one.
+  - **One word for one thing:** milk that is "too cool" is ក្ដៅមិនគ្រប់, "not hot enough", everywhere; a silo or a dock of a line's "own" is ដោយឡែក.
+- **Rules:** those of [D42](#d42-khmer-beside-the-english) hold as before: the technical words stay in English, and each English text has one Khmer.
+- **Why it can be trusted, and how far:** a language model that compares meanings across languages ([LaBSE](https://huggingface.co/sentence-transformers/LaBSE)) was given all 2,185 pairs, Dara's lines among them. The 209 pairs that stood out were read once more. None said something else than its English; three were made more natural.
+- **Not settled:** as in D42, nobody who works with milk in Khmer has read it. A sentence can mean the right thing and still sound foreign.
+- **What it changes:** `src/i18n/km/`; the [glossary](khmer-glossary.md).
 
 ---
 
