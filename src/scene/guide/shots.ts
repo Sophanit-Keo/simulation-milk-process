@@ -1,30 +1,30 @@
-// Where Dara stands at each stage, one place for each machine he shows, and the camera's view of him there (phase 35, D46).
+// Where the guide stands at each stage, one place for each machine shown, and the camera's view of them there (phase 35, D46).
 // They were found with the plant's own shape: the floor is free, no forklift, truck or pallet ever crosses it, and the
-// camera sees him and the machine beside him. To a place near the one before he walks, straight; to one further off the
-// picture cuts, and he walks the last steps into it. tests/scene/guide/shots.test.ts holds them to that.
+// camera sees the guide and the machine beside them. To a place near the one before the guide walks, straight; to one
+// further off the picture cuts, and they walk the last steps into it. tests/scene/guide/shots.test.ts holds them to that.
 import type { StageId } from '../../contracts';
 
 export interface ShotView {
   atM: readonly [xM: number, zM: number];
-  /** Where the camera stands, seen from him: degrees clockwise from north, so 180 is south of him, looking north. */
+  /** Where the camera stands, seen from the guide: degrees clockwise from north, so 180 is south of them, looking north. */
   bearingDeg: number;
   distanceM: number;
   /** How far back it can go in a narrow window, with nothing in between. */
   roomM: number;
   /** Over the floor. */
   heightM: number;
-  /** Where he stands across the picture: −1 its left edge, 1 its right edge. The machine is on the other side. */
+  /** Where the guide stands across the picture: −1 its left edge, 1 its right edge. The machine is on the other side. */
   acrossFrac: number;
-  /** How high the point just over his cap is: −1 the picture's foot, 1 its top edge. Lower for a tall machine. */
+  /** How high the point just over the cap is: −1 the picture's foot, 1 its top edge. Lower for a tall machine. */
   capFrac: number;
-  /** From here he walks into the picture, straight; null: he comes from the place before, and the camera with him. */
+  /** From here the guide walks into the picture, straight; null: they come from the place before, and the camera with them. */
   fromM: readonly [xM: number, zM: number] | null;
 }
 
-/** A stage's views by the machine's id, in the order he shows them; the first is the one he comes into. */
+/** A stage's views by the machine's id, in the order they are shown; the first is the one the guide comes into. */
 export type Shot = Readonly<Record<string, ShotView>>;
 
-/** Whether he walks from one machine's place to another's, there or back: they are neighbours, and no cut parts them. */
+/** Whether the guide walks from one machine's place to another's, there or back: they are neighbours, and no cut parts them. */
 export function walksTo(views: Shot, fromId: string, toId: string): boolean {
   const ids = Object.keys(views);
   const [from, to] = [ids.indexOf(fromId), ids.indexOf(toId)];

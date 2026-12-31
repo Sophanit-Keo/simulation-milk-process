@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { msToS, type GuideLink, type Snapshot, type ViewBus, type WalkLink, type World } from '../contracts';
+import { msToS, type GuideId, type GuideLink, type Snapshot, type StageId, type ViewBus, type WalkLink, type World } from '../contracts';
 import { tr, watchLang } from '../i18n';
 import { createCameraFlight } from './cameraFlight';
 import { debugRequested, installDebugHook, type DebugHook } from './debugHook';
@@ -77,7 +77,7 @@ const WALK_SHADOW_STEP_M = 6;
 /** Beside the guide (phase 35) the camera stands nearer and lower than the orbit lets the viewer take it from afar. */
 const GUIDE_MIN_DISTANCE_M = 1.5;
 const GUIDE_MAX_POLAR_RAD = 1.62;
-/** The hall's lamps come up as the camera comes down to the guide, and go down again as it leaves him. */
+/** The hall's lamps come up as the camera comes down to the guide, and go down again as it leaves. */
 const LAMPS_PER_S = 2.2;
 /** Back from the walk's wider lens to the overview's, during the flight home. */
 const LENS_PER_S = 4;
@@ -185,8 +185,8 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
   let touring = false;
   /** The QA walk has the camera, or will have it once its code has loaded. */
   let walkWanted = false;
-  /** The tour is a guided one (phase 35). */
-  let guideWanted = false;
+  /** Who leads the tour, if it is a guided one (phase 35). */
+  let guideWanted: GuideId | null = null;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   controls.autoRotateSpeed = TOUR_ORBIT_SPEED;
 
@@ -194,8 +194,8 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     if (walkWanted) return; // the inspector's camera is the walk's
     cameraTaken = true;
     flight.cancel();
-    // The viewer took the camera: the tour ends where it is. Beside the guide they may look round while he talks: the
-    // camera is theirs until he goes on to the next stage.
+    // The viewer took the camera: the tour ends where it is. Beside the guide they may look round meanwhile: the
+    // camera is theirs until the tour goes on to the next stage.
     if (guideWanted) guide?.letGo();
     else if (touring) bus.emit({ type: 'tour', on: false });
   };
@@ -220,26 +220,32 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     onTakeCamera: takeCamera,
   });
 
-  // The tour guide (phase 35, D46): Dara, his places and his camera load when a guided tour first starts.
+  // The tour guide (phase 35, D46): Vina and Dara, their places and their camera load when a guided tour first starts.
   let guide: GuideMode | null = null;
-  const startGuide = (link: GuideLink): void => {
-    guideWanted = true;
+  /** The stage that the camera was last sent to; null for the whole plant, and for the walk. */
+  let sentTo: StageId | null = null;
+  /** The guide leaves with the camera still beside them: it goes back to the stage, unless it has been sent somewhere else since. */
+  const onGuideLeft = (stage: StageId): void => {
+    if (sentTo === stage) flight.flyTo(stage);
+  };
+  const startGuide = (link: GuideLink, who: GuideId): void => {
+    guideWanted = who;
     if (guide) {
-      guide.begin();
+      guide.begin(who);
       return;
     }
     import('./guide/guideMode').then(
       ({ createGuideMode }) => {
         if (disposed) return;
-        guide ??= createGuideMode({ scene, camera, controls, equipment: equipmentHost.equipment, link, onLeft: (stage) => flight.flyTo(stage) });
-        if (guideWanted) guide.begin();
+        guide ??= createGuideMode({ scene, camera, controls, equipment: equipmentHost.equipment, link, onLeft: onGuideLeft });
+        if (guideWanted) guide.begin(guideWanted);
       },
-      // The page has lost its server: the tour goes on without him, by its wide views, and the HUD speaks all the same.
+      // The page has lost its server: the tour goes on by its wide views, and the HUD speaks all the same.
       (error: unknown) => console.error('The tour guide could not load:', error),
     );
   };
   const endGuide = (): void => {
-    guideWanted = false;
+    guideWanted = null;
     guide?.end();
   };
   /** Beside the guide the orbit's limits give way; afterwards they come back as far as the camera has gone out again. */
@@ -261,6 +267,7 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
   const beginWalk = (): void => {
     if (!walk || !walkWanted) return;
     flight.release();
+    sentTo = null;
     labels.select(null);
     cameraTaken = true;
     controls.enabled = false;
@@ -340,11 +347,13 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     }
     if (event.type === 'selectStage') {
       cameraTaken = true;
+      sentTo = event.stage;
       labels.select(event.stage);
       flight.flyTo(event.stage);
     } else if (event.type === 'overview') {
       labels.select(null);
       for (const item of equipmentHost.equipment) item.selectBatch?.(null);
+      sentTo = null;
       flight.flyHome(overviewPosition(), overviewTarget);
       // As in the preview, the overview refits the window again until the viewer takes the camera.
       cameraTaken = false;
@@ -352,7 +361,7 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
       for (const item of equipmentHost.equipment) item.selectBatch?.(event.batchId);
     } else if (event.type === 'tour') {
       touring = event.on;
-      if (event.on && event.guide && options.guide) startGuide(options.guide);
+      if (event.on && event.guide && options.guide) startGuide(options.guide, event.guide);
       else endGuide();
     }
   });

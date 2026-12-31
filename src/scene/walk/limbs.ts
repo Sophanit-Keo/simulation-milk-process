@@ -1,5 +1,5 @@
 // Arms and legs of two bones, worked out from where they begin and where they must end (phase 33, D39): for the QA inspector
-// (pose.ts) and the tour guide (../guide/boyPose.ts, phase 35). Limbs are modelled hanging down (−y), their front to −z.
+// (pose.ts) and the tour guides (../guide/guidePose.ts, phase 35). Limbs are modelled hanging down (−y), their front to −z.
 import * as THREE from 'three';
 
 const TAU = 2 * Math.PI;

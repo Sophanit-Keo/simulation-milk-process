@@ -16,7 +16,7 @@ export interface EquipmentLabels {
   refresh(snapshot: Snapshot): void;
   /**
    * Every frame: which labels are close enough to show in full. During the QA walk (phase 33) only the machines near by
-   * have one at all, and beside the guide (phase 35) the one he shows; the machine meant takes the accent outline.
+   * have one at all, and beside the guide (phase 35) the one that is shown; the machine meant takes the accent outline.
    */
   updateDetail(cameraPosition: THREE.Vector3, near?: LabelsNear | null): void;
   /** The selected stage's labels show in full at any distance and take the accent outline. */

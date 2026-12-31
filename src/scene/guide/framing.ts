@@ -1,19 +1,19 @@
-// Where the camera stands and looks so that Dara fills his place in the picture (phase 35, D46): from how far off, from
-// which side and how high, it finds the turn that puts a point just over his cap at one place in the picture. No three.js here.
+// Where the camera stands and looks so that the guide fills their place in the picture (phase 35, D46): from how far off,
+// from which side and how high, it finds the turn that puts a point just over the cap at one place in it. No three.js here.
 
-/** The point by which a view places him in the picture: a hand's breadth over his cap (boySkeleton.ts: CAP_TOP_M). */
+/** The point by which a view places the guide in the picture: a hand's breadth over the cap (guideSkeleton.ts: CAP_TOP_M). */
 export const OVER_CAP_M = 1.53;
 
-/** A view of him: every number of it can glide to another view's. */
+/** A view of the guide: every number of it can glide to another view's. */
 export interface Framing {
-  /** From him to the camera, clockwise from north (−z) as every heading in the plant; π is a camera south of him. */
+  /** From the guide to the camera, clockwise from north (−z) as every heading in the plant; π is a camera south of them. */
   bearingRad: number;
   distanceM: number;
   /** The camera's height over the floor. */
   heightM: number;
-  /** Where he stands across the free part of the picture: −1 its left edge, 1 its right edge. */
+  /** Where the guide stands across the free part of the picture: −1 its left edge, 1 its right edge. */
   acrossFrac: number;
-  /** How high the point just over his cap is in it: −1 its foot, 1 its top edge. */
+  /** How high the point just over the cap is in it: −1 its foot, 1 its top edge. */
   capFrac: number;
 }
 
@@ -42,7 +42,7 @@ export function wrapRad(rad: number): number {
   return rad - 2 * Math.PI * Math.round(rad / (2 * Math.PI));
 }
 
-/** A picture narrower than this has him and the machine side by side only from further off. */
+/** A picture narrower than this has the guide and the machine side by side only from further off. */
 const FULL_ASPECT = 1.25;
 
 /** How far off the camera stands in a picture this wide: `distanceM`, and up to `roomM` in a narrow one. */
@@ -51,7 +51,7 @@ export function distanceFor(distanceM: number, roomM: number, aspect: number): n
 }
 
 /** Writes the camera's pose for a view of someone who stands at (xM, zM) into `out`. */
-export function frameHim(out: CameraPose, xM: number, zM: number, floorM: number, view: Framing, lens: Lens): CameraPose {
+export function frameGuide(out: CameraPose, xM: number, zM: number, floorM: number, view: Framing, lens: Lens): CameraPose {
   out.xM = xM + Math.sin(view.bearingRad) * view.distanceM;
   out.yM = floorM + view.heightM;
   out.zM = zM - Math.cos(view.bearingRad) * view.distanceM;

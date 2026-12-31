@@ -1,66 +1,37 @@
-// Dara's body (phase 35, D45): the inspector's white coat, trousers and shoes at boy's size (../walk/clothes.ts), and hands,
-// a face and a cap of his own, as one skinned mesh coloured by vertex: one material, one draw call. He is dressed as a
-// visitor must be in a dairy: a hair net under a peaked cap, whose band has the red and white checks of a krama, the
-// Cambodian scarf (a loose scarf may not go near the machines), a coat, a visitor's badge and closed shoes.
+// The tour guides' bodies (phase 35, D45; phase 36, D49): the inspector's white coat and shoes at a child's size
+// (../walk/clothes.ts), and hands, a face, hair and a cap of their own, each guide as one skinned mesh coloured by vertex:
+// one material, one draw call. What tells Vina and Dara apart is in guideLooks.ts.
 import type * as THREE from 'three';
+import type { GuideId } from '../../contracts';
 import type { PointM } from '../layout';
 import { BodyBuilder, clamp01, lerp, level, mix, only, smooth, type Ring as RingOf, type Skin as SkinOf } from '../walk/bodyBuilder';
-import { coat, joint, leg, shoe, sleeve, type ClothesColor, type Side } from '../walk/clothes';
-import { BOY_JOINT_NAMES, BOY_JOINTS, BOY_SCALE, CHIN_M, HEAD_SCALE, LID_M, MOUTH_OPEN_M, type BoyJoint } from './boySkeleton';
+import { coat, joint, leg, shoe, skirt, sleeve, stocking, type Side } from '../walk/clothes';
+import { GUIDE_LOOKS, type GuideColor, type GuideLook } from './guideLooks';
+import { CHIN_M, GUIDE_JOINT_NAMES, GUIDE_JOINTS, GUIDE_SCALE, HEAD_SCALE, LID_M, MOUTH_OPEN_M, type GuideJoint } from './guideSkeleton';
 
-const COLORS = {
-  coat: 0xf5f7f9,
-  coatShade: 0xc6d0da,
-  coatInside: 0xaeb9c4,
-  shirt: 0x2f86c9,
-  trousers: 0x2c3f63,
-  dark: 0x232b33,
-  shoe: 0xf2f4f5,
-  sole: 0x3f8fc6,
-  badge: 0xfbfcfd,
-  badgeBar: 0xd23b3b,
-  badgeText: 0x5f7f99,
-  skin: 0xdca67d,
-  skinShade: 0xcc936a,
-  blush: 0xe09c7d,
-  lip: 0xa8564a,
-  mouth: 0x5d1f22,
-  tongue: 0xc9605f,
-  teeth: 0xfbf8f2,
-  eyeWhite: 0xfbfaf7,
-  iris: 0x4a2b18,
-  pupil: 0x120c0a,
-  shine: 0xffffff,
-  brow: 0x1f1815,
-  lash: 0x1a1412,
-  hair: 0x20222a,
-  net: 0x9ecbee,
-  cap: 0xf7f9fb,
-  capShade: 0xd7e0e8,
-  kramaRed: 0xc4343a,
-  kramaWhite: 0xfaf4ee,
-  kramaPink: 0xe08a8a,
-} as const satisfies Record<ClothesColor, number> & Record<string, number>;
-type ColorName = keyof typeof COLORS;
-
-type Skin = SkinOf<BoyJoint>;
-type Ring = RingOf<ColorName, BoyJoint>;
-type Body = BodyBuilder<ColorName, BoyJoint>;
+type Skin = SkinOf<GuideJoint>;
+type Ring = RingOf<GuideColor, GuideJoint>;
+type Body = BodyBuilder<GuideColor, GuideJoint>;
 type Point = { p: PointM; skin: Skin };
 
-const IN_HEAD = only<BoyJoint>('head');
-/** A shorter coat than the inspector's, at a grown-up's size: over the knees it would hide how small he is. */
+const IN_HEAD = only<GuideJoint>('head');
+/** A shorter coat than the inspector's, at a grown-up's size: over the knees it would hide how small they are. */
 const COAT_HEM_M = 0.72;
+/** Vina's skirt ends at her knees. */
+const SKIRT_HEM_M = 0.5;
 /** The chin's height as the head is modelled, before it is drawn at HEAD_SCALE. */
 const CHIN = CHIN_M / HEAD_SCALE;
 
-export function buildBoy(): THREE.BufferGeometry {
-  const body: Body = new BodyBuilder(COLORS, BOY_JOINT_NAMES);
-  body.scale = BOY_SCALE;
+export function buildGuide(who: GuideId): THREE.BufferGeometry {
+  const look = GUIDE_LOOKS[who];
+  const body: Body = new BodyBuilder(look.colors, GUIDE_JOINT_NAMES);
+  body.scale = GUIDE_SCALE;
   coat(body, COAT_HEM_M);
+  if (look.legs === 'skirt') skirt(body, COAT_HEM_M, SKIRT_HEM_M);
   for (const side of [-1, 1] as const) {
     sleeve(body, side);
-    leg(body, side);
+    if (look.legs === 'skirt') stocking(body, side);
+    else leg(body, side);
     shoe(body, side);
   }
   body.scale = 1;
@@ -68,13 +39,14 @@ export function buildBoy(): THREE.BufferGeometry {
   body.scale = HEAD_SCALE;
   for (const side of [-1, 1] as const) {
     ear(body, side);
-    eye(body, side);
+    eye(body, side, look);
   }
   neck(body);
-  face(body);
-  mouth(body);
-  hair(body);
-  cap(body);
+  face(body, look);
+  mouth(body, look);
+  hair(body, look);
+  if (look.cap === 'peaked') peakedCap(body);
+  else gatheredCap(body);
   return body.build();
 }
 
@@ -83,17 +55,17 @@ function hand(body: Body, side: Side): void {
   const wrist = joint('hand', side);
   const fore = joint('fore', side);
   const grip = joint('grip', side);
-  const [xM, yM, zM] = BOY_JOINTS[wrist].atM;
+  const [xM, yM, zM] = GUIDE_JOINTS[wrist].atM;
   const at = (dyM: number, rxM: number, rzM: number, skin: Skin, dzM = 0): Ring => level(yM + dyM, rxM, rzM, 'skin', skin, { xM, zM: zM + dzM, square: 2.5 });
   body.loft(
     [
       at(0.045, 0.0195, 0.0225, only(fore)),
-      at(0.016, 0.0185, 0.0215, mix<BoyJoint>(fore, wrist, 0.3)),
-      at(-0.008, 0.0165, 0.0235, mix<BoyJoint>(fore, wrist, 0.8)),
+      at(0.016, 0.0185, 0.0215, mix<GuideJoint>(fore, wrist, 0.3)),
+      at(-0.008, 0.0165, 0.0235, mix<GuideJoint>(fore, wrist, 0.8)),
       at(-0.026, 0.0155, 0.0295, only(wrist), -0.001),
       at(-0.048, 0.0145, 0.0335, only(wrist), -0.001),
       at(-0.066, 0.0125, 0.0335, only(wrist)),
-      at(-0.076, 0.009, 0.031, mix<BoyJoint>(wrist, grip, 0.5)),
+      at(-0.076, 0.009, 0.031, mix<GuideJoint>(wrist, grip, 0.5)),
     ],
     { segments: 14, capEnd: true },
   );
@@ -103,13 +75,13 @@ function hand(body: Body, side: Side): void {
     const root: PointM = [xM, yM - 0.068, zM + dzM];
     const middle: PointM = [xM - side * 0.0035, yM - 0.07 - lengthM * 0.5, zM + dzM + fan];
     const tip: PointM = [xM - side * 0.012, yM - 0.07 - lengthM * 0.96, zM + dzM + fan * 1.8];
-    body.bar([root, middle, tip], [radiusM, radiusM * 0.95, radiusM * 0.72], 'skin', only<BoyJoint>(grip), 7);
+    body.bar([root, middle, tip], [radiusM, radiusM * 0.95, radiusM * 0.72], 'skin', only<GuideJoint>(grip), 7);
   }
   body.bar(
     [[xM - side * 0.002, yM - 0.014, zM - 0.018], [xM - side * 0.008, yM - 0.036, zM - 0.041], [xM - side * 0.012, yM - 0.061, zM - 0.052], [xM - side * 0.014, yM - 0.075, zM - 0.055]],
     [0.0115, 0.0102, 0.0084, 0.0058],
     'skin',
-    only<BoyJoint>(wrist),
+    only<GuideJoint>(wrist),
     7,
   );
 }
@@ -117,9 +89,9 @@ function hand(body: Body, side: Side): void {
 function neck(body: Body): void {
   body.loft(
     [
-      level(CHIN - 0.062, 0.043, 0.045, 'skinShade', only<BoyJoint>('neck'), { zM: 0.012 }),
-      level(CHIN - 0.02, 0.0405, 0.043, 'skinShade', only<BoyJoint>('neck'), { zM: 0.012 }),
-      level(CHIN + 0.02, 0.041, 0.045, 'skinShade', mix<BoyJoint>('neck', 'head', 0.6), { zM: 0.012 }),
+      level(CHIN - 0.062, 0.043, 0.045, 'skinShade', only<GuideJoint>('neck'), { zM: 0.012 }),
+      level(CHIN - 0.02, 0.0405, 0.043, 'skinShade', only<GuideJoint>('neck'), { zM: 0.012 }),
+      level(CHIN + 0.02, 0.041, 0.045, 'skinShade', mix<GuideJoint>('neck', 'head', 0.6), { zM: 0.012 }),
     ],
     { segments: 16 },
   );
@@ -162,28 +134,14 @@ function headAt(upM: number): readonly [rxM: number, frontM: number, backM: numb
   return [curve(1), curve(2), curve(3)];
 }
 
-/** The nose, cheeks, chin and lips stand out of the head, and the eyes lie in it: middle, how far, and how wide each way. */
-const FEATURES: readonly (readonly [xM: number, upM: number, outM: number, acrossM: number, tallM: number])[] = [
-  [0, 0.079, 0.0105, 0.0095, 0.008],
-  [0.0085, 0.0755, 0.0036, 0.0062, 0.0052],
-  [-0.0085, 0.0755, 0.0036, 0.0062, 0.0052],
-  [0, 0.096, 0.0048, 0.0078, 0.016],
-  [0.047, 0.066, 0.0052, 0.021, 0.02],
-  [-0.047, 0.066, 0.0052, 0.021, 0.02],
-  [0, 0.046, 0.0035, 0.024, 0.014],
-  [0, 0.017, 0.0042, 0.018, 0.012],
-  [0.0385, 0.118, -0.0055, 0.019, 0.016],
-  [-0.0385, 0.118, -0.0055, 0.019, 0.016],
-];
+/** How far the face stands out at a point of it, over the plain head: the nose, the cheeks, the chin, the lips. */
+const standsOutM = ({ features }: GuideLook, xM: number, upM: number): number =>
+  features.reduce((sum, [atM, atUpM, outM, acrossM, tallM]) => sum + outM * Math.exp(-(((xM - atM) / acrossM) ** 2 + ((upM - atUpM) / tallM) ** 2) / 2), 0);
 
-/** How far the face stands out at a point of it, over the plain head. */
-const standsOutM = (xM: number, upM: number): number =>
-  FEATURES.reduce((sum, [atM, atUpM, outM, acrossM, tallM]) => sum + outM * Math.exp(-(((xM - atM) / acrossM) ** 2 + ((upM - atUpM) / tallM) ** 2) / 2), 0);
-
-/** The z of the face's front at a point of it; `plain` leaves the features out. */
-function faceZ(xM: number, upM: number, plain = false): number {
+/** The z of the face's front at a point of it; without a look, of the plain head. */
+function faceZ(look: GuideLook | null, xM: number, upM: number): number {
   const [rxM, frontM] = headAt(upM);
-  return HEAD_BACK_M - frontM * Math.sqrt(Math.max(0, 1 - (xM / rxM) ** 2)) - (plain ? 0 : standsOutM(xM, upM));
+  return HEAD_BACK_M - frontM * Math.sqrt(Math.max(0, 1 - (xM / rxM) ** 2)) - (look ? standsOutM(look, xM, upM) : 0);
 }
 
 const MOUTH = { upM: 0.0465, halfM: 0.0235, smileM: 0.0068 } as const;
@@ -192,7 +150,7 @@ const jawAt = (across: number): number => 1 - Math.abs(across) ** 3.4;
 /** The upper lip's line, corners up. */
 const smileUpM = (across: number): number => MOUTH.upM + MOUTH.smileM * across * across;
 
-function face(body: Body): void {
+function face(body: Body, look: GuideLook): void {
   const [columns, rows] = [48, 40];
   const point = (s: number, t: number): { xM: number; upM: number; zM: number; ahead: number } => {
     // Close together in front, where the features are, and far apart under the cap and the net.
@@ -203,7 +161,7 @@ function face(body: Body): void {
     const cos = Math.cos(rad);
     const xM = rxM * Math.sin(rad);
     const plainM = HEAD_BACK_M - (cos > 0 ? frontM : backM) * cos;
-    return { xM, upM, zM: plainM - (cos > 0 ? standsOutM(xM, upM) * smooth(0, 0.35, cos) : 0), ahead: cos };
+    return { xM, upM, zM: plainM - (cos > 0 ? standsOutM(look, xM, upM) * smooth(0, 0.35, cos) : 0), ahead: cos };
   };
   body.sheet(
     columns,
@@ -212,26 +170,28 @@ function face(body: Body): void {
       const { xM, upM, ahead } = point(s, t);
       if (upM < 0.004) return 'skinShade';
       const cheek = Math.hypot((Math.abs(xM) - 0.05) / 0.016, (upM - 0.068) / 0.0125);
-      return ahead > 0 && cheek < 1 ? 'blush' : 'skin';
+      if (ahead <= 0 || cheek >= 1.25) return 'skin';
+      return cheek < 0.8 ? 'blush' : 'blushEdge';
     },
     (s, t) => {
       const { xM, upM, zM, ahead } = point(s, t);
       // The chin goes with the jaw, less and less toward the cheeks and the lips' corners.
       const chin = 0.72 * smooth(MOUTH.upM + 0.004, MOUTH.upM - 0.014, upM) * smooth(0.15, 0.7, ahead);
-      return { p: [xM, CHIN + upM, zM], skin: mix<BoyJoint>('head', 'jaw', chin) };
+      return { p: [xM, CHIN + upM, zM], skin: mix<GuideJoint>('head', 'jaw', chin) };
     },
   );
 }
 
-/** Eyes shut, as he is modelled: the white, the iris and its shine under a lid that slides up, lashes at its edge, and a brow. */
-function eye(body: Body, side: Side): void {
-  const [midM, upM, halfM, highM] = [side * 0.0385, 0.1185, 0.0205, 0.0188];
+/** Eyes shut, as the face is modelled: the white, the iris and its shine under a lid that slides up, lashes at its edge, and a brow. */
+function eye(body: Body, side: Side, look: GuideLook): void {
+  const { eyeHighM: highM, longLashes, browM: thickM, browArchM } = look;
+  const [midM, upM, halfM] = [side * 0.0385, 0.1185, 0.0205];
   /** The eyeball's front: a point of the eye, −1 to 1 each way, `offM` off it. */
   const ball = (a: number, b: number, offM: number): PointM => {
     const xM = midM + a * halfM;
-    return [xM, CHIN + upM + b * highM, faceZ(xM, upM, true) + 0.0025 - 0.0042 * Math.max(0, 1 - a * a - b * b) - offM];
+    return [xM, CHIN + upM + b * highM, faceZ(null, xM, upM) + 0.0025 - 0.0042 * Math.max(0, 1 - a * a - b * b) - offM];
   };
-  const disc = (color: ColorName, skin: Skin, radii: readonly number[], [a0, b0]: readonly [number, number], tall: number, offM: number): void => {
+  const disc = (color: GuideColor, skin: Skin, radii: readonly number[], [a0, b0]: readonly [number, number], tall: number, offM: number): void => {
     const segments = 20;
     // Rings from the rim to the middle.
     body.sheet(
@@ -249,7 +209,7 @@ function eye(body: Body, side: Side): void {
   // A little wider than high, and its upper edge flatter than a circle's: the lid's skin covers what is over.
   disc('eyeWhite', IN_HEAD, [1, 0.8, 0.55, 0.28, 0], [0, 0], 1, 0);
   const inward = side * -0.06;
-  const looks = only<BoyJoint>('eyes');
+  const looks = only<GuideJoint>('eyes');
   disc('iris', looks, [0.82, 0.55, 0.28, 0], [inward, -0.05], halfM / highM, 0.0013);
   disc('pupil', looks, [0.46, 0.22, 0], [inward, -0.05], halfM / highM, 0.0024);
   // The light comes from up on their left for both eyes.
@@ -262,37 +222,45 @@ function eye(body: Body, side: Side): void {
     const top = 1.12 * half + 0.1;
     const down = t * (top + half * 0.98);
     const [xM, yM, zM] = ball(a * 1.04, top - down, offM);
-    return { p: [xM, yM, zM], skin: mix<BoyJoint>('head', 'lids', clamp01((down * highM) / LID_M)) };
+    return { p: [xM, yM, zM], skin: mix<GuideJoint>('head', 'lids', clamp01((down * highM) / LID_M)) };
   };
   body.sheet(12, 6, 'skin', (s, t) => lid(s, 1 - t, 0.0046));
   body.sheet(12, 1, 'lash', (s, t) => lid(s, lerp(1.04, 0.89, t), 0.0055));
+  // Three lashes that sweep out at the corner away from the nose, on the edge of the lid.
+  if (longLashes) {
+    for (const [out, awayM, riseM] of [[0.62, 0.0036, 0.0074], [0.8, 0.0062, 0.0066], [0.95, 0.0078, 0.0044]] as const) {
+      const { p, skin } = lid(side > 0 ? (1 - out) / 2 : (1 + out) / 2, 0.99, 0.0052);
+      const tip = (share: number): PointM => [p[0] + side * awayM * share, p[1] + riseM * share * (0.6 + 0.4 * share), p[2] - 0.0012 * share + 0.0022 * share * share];
+      body.bar([p, tip(0.5), tip(1)], [0.0012, 0.0009, 0.0003], 'lash', skin, 5);
+    }
+  }
   // The brow: thick in the middle of it, thin at its ends.
   const browM = [0.2, 0.55, 0.85, 1, 0.8, 0.3];
   body.bar(
     browM.map((_, i): PointM => {
       const f = i / (browM.length - 1);
       const xM = side * lerp(0.0175, 0.0615, f);
-      const highUpM = 0.1535 + 0.0062 * Math.sin(Math.PI * Math.min(1, f * 0.88 + 0.1)) - 0.004 * f;
-      return [xM, CHIN + highUpM, faceZ(xM, highUpM) - 0.0008];
+      const highUpM = 0.1535 + browArchM * Math.sin(Math.PI * Math.min(1, f * 0.88 + 0.1)) - 0.004 * f;
+      return [xM, CHIN + highUpM, faceZ(look, xM, highUpM) - 0.0008];
     }),
-    browM.map((share) => 0.0034 * share),
+    browM.map((share) => thickM * share),
     'brow',
-    only<BoyJoint>('brows'),
+    only<GuideJoint>('brows'),
     6,
   );
 }
 
-/** The mouth wide open, as he is modelled: its dark inside with teeth and tongue, and the lips round it. */
-function mouth(body: Body): void {
+/** The mouth wide open, as the face is modelled: its dark inside with teeth and tongue, and the lips round it. */
+function mouth(body: Body, look: GuideLook): void {
   /** Across the mouth from −1 to 1, and down from the upper lip's line to the lower one's. */
   const at = (across: number, down: number, offM: number): Point => {
     const xM = across * MOUTH.halfM;
     const opens = jawAt(across);
     const upM = smileUpM(across);
-    return { p: [xM, CHIN + upM - down * opens * MOUTH_OPEN_M, faceZ(xM, upM) + 0.004 * down * opens - offM], skin: mix<BoyJoint>('head', 'jaw', down * opens) };
+    return { p: [xM, CHIN + upM - down * opens * MOUTH_OPEN_M, faceZ(look, xM, upM) + 0.004 * down * opens - offM], skin: mix<GuideJoint>('head', 'jaw', down * opens) };
   };
   // Seen from in front, +x lies to the left.
-  const patch = (color: ColorName, halfWide: number, from: number, to: number, offM: number, columns = 12): void =>
+  const patch = (color: GuideColor, halfWide: number, from: number, to: number, offM: number, columns = 12): void =>
     body.sheet(columns, 3, color, (s, t) => at(lerp(halfWide, -halfWide, s), lerp(to, from, t), offM));
   patch('mouth', 1, 0, 1, 0.0008);
   patch('teeth', 0.78, 0.03, 0.27, 0.0013);
@@ -310,28 +278,27 @@ function mouth(body: Body): void {
       });
     }
   };
-  lip(0, 0.0021);
-  lip(1, 0.0028);
+  lip(0, look.lipM[0]);
+  lip(1, look.lipM[1]);
 }
 
 function ear(body: Body, side: Side): void {
   const upM = 0.099;
-  const ring = (outM: number, tallM: number, deepM: number, color: ColorName): Ring => ({ c: [side * (0.0835 + outM), CHIN + upM + outM * 0.12, 0.012 + outM * 0.5], u: [0, tallM, 0], v: [0, 0, deepM], color, skin: IN_HEAD });
+  const ring = (outM: number, tallM: number, deepM: number, color: GuideColor): Ring => ({ c: [side * (0.0835 + outM), CHIN + upM + outM * 0.12, 0.012 + outM * 0.5], u: [0, tallM, 0], v: [0, 0, deepM], color, skin: IN_HEAD });
   body.loft([ring(-0.006, 0.018, 0.01, 'skin'), ring(0.002, 0.0225, 0.013, 'skin'), ring(0.0085, 0.025, 0.0155, 'skin'), ring(0.0125, 0.0235, 0.0145, 'skin'), ring(0.0118, 0.0165, 0.0095, 'skinShade'), ring(0.0085, 0.008, 0.005, 'skinShade')], { segments: 14, capEnd: true });
 }
 
-/** His black hair, all of it under a net, whose pale elastic shows from ear to ear round the back of the head. */
-function hair(body: Body): void {
-  const rows: readonly (readonly [upM: number, offM: number, color: ColorName])[] = [[0.052, 0, 'net'], [0.0535, 0.0048, 'net'], [0.0605, 0.0056, 'net'], [0.0607, 0.0046, 'hair'], [0.085, 0.0062, 'hair'], [0.115, 0.007, 'hair'], [0.155, 0.0066, 'hair']];
+/** Black hair, all of it under a net, whose pale elastic shows from ear to ear round the back of the head. */
+function hair(body: Body, { hairFromRad, buns }: GuideLook): void {
+  const rows: readonly (readonly [upM: number, offM: number, color: GuideColor])[] = [[0.052, 0, 'net'], [0.0535, 0.0048, 'net'], [0.0605, 0.0056, 'net'], [0.0607, 0.0046, 'hair'], [0.085, 0.0062, 'hair'], [0.112, 0.0066, 'hair'], [0.128, 0.0036, 'hair'], [0.155, 0.002, 'hair']];
   // From in front of one ear round the back to the other; both ends lie on the skin.
-  const FROM_RAD = 1.28;
   body.sheet(
     30,
     rows.length - 1,
     (_, t) => rows[Math.round(t * (rows.length - 1))][2],
     (s, t) => {
       const [upM, offM] = rows[Math.round(t * (rows.length - 1))];
-      const round = lerp(FROM_RAD, 2 * Math.PI - FROM_RAD, 1 - s);
+      const round = lerp(hairFromRad, 2 * Math.PI - hairFromRad, 1 - s);
       const cos = Math.cos(round);
       const back = smooth(0.25, -0.85, cos);
       // Lower down the nape than before the ears.
@@ -341,28 +308,72 @@ function hair(body: Body): void {
       return { p: [(rxM + off) * Math.sin(round), CHIN + atUpM, HEAD_BACK_M - ((cos > 0 ? frontM : backM) + off) * cos], skin: IN_HEAD };
     },
   );
+  if (buns) for (const side of [-1, 1] as const) bun(body, side);
 }
 
-function cap(body: Body): void {
-  const ring = (upM: number, rxM: number, rzM: number, tilt: number, color: ColorName): Ring => level(CHIN + upM, rxM, rzM, color, IN_HEAD, { zM: HEAD_BACK_M + 0.004, tilt });
-  // The band: a dark edge inside, then two rows of checks on it.
-  const [lowM, highM, checks] = [0.147, 0.183, 34];
-  const bandAt = (rad: number, up: number, offM: number): PointM => {
-    const rxM = lerp(0.0945, 0.0965, up) + offM;
-    const rzM = lerp(0.1055, 0.1075, up) + offM;
-    const tilt = lerp(0.019, 0.015, up);
-    return [rxM * Math.sin(rad), CHIN + lerp(lowM, highM, up) + tilt * Math.cos(rad), HEAD_BACK_M + 0.004 - rzM * Math.cos(rad)];
-  };
-  body.loft([ring(lowM + 0.006, 0.087, 0.098, 0.019, 'capShade'), ring(lowM, 0.0935, 0.1045, 0.019, 'capShade'), ring(lowM + 0.002, 0.0945, 0.1055, 0.019, 'kramaWhite')], { segments: 34 });
+/** One of two buns behind the ears, under a net of its own, with a tie in the colour of the cap's band round its foot. */
+function bun(body: Body, side: Side): void {
+  // It stands off the head to the side and back; rings from its foot out.
+  const [xM, upM, zM] = [0.074, 0.07, 0.066];
+  const out: PointM = [side * 0.8, -0.04, 0.6];
+  const length = Math.hypot(...out);
+  const [ax, ay, az] = out.map((each) => each / length);
+  const across: PointM = [-az, 0, ax];
+  const flat = Math.hypot(ax, az);
+  const u: PointM = [across[0] / flat, 0, across[2] / flat];
+  const v: PointM = [ay * u[2], az * u[0] - ax * u[2], -ay * u[0]];
+  const ring = (alongM: number, radiusM: number, color: GuideColor, pleats?: Ring['pleats']): Ring => ({
+    c: [side * xM + ax * alongM, CHIN + upM + ay * alongM, zM + az * alongM],
+    u: [u[0] * radiusM, u[1] * radiusM, u[2] * radiusM],
+    v: [v[0] * radiusM, v[1] * radiusM, v[2] * radiusM],
+    color,
+    skin: IN_HEAD,
+    pleats,
+  });
+  const radiusM = 0.0335;
+  body.loft([ring(-0.004, 0.017, 'checkDark'), ring(0.002, 0.0225, 'checkDark'), ring(0.0095, 0.022, 'checkDark'), ring(0.0145, 0.0195, 'checkDark')], { segments: 18 });
+  body.loft(
+    [0.05, 0.2, 0.38, 0.56, 0.72, 0.86, 0.96].map((share) => {
+      const rad = Math.PI * share;
+      return ring(0.006 + radiusM * 0.92 * (1 - Math.cos(rad)), radiusM * Math.sin(rad), 'hair', [6, 0.018]);
+    }),
+    { segments: 36, capEnd: true },
+  );
+}
+
+const BAND = { lowM: 0.147, highM: 0.183 } as const;
+
+const capRing = (upM: number, rxM: number, rzM: number, tilt: number, color: GuideColor, pleats?: Ring['pleats']): Ring =>
+  level(CHIN + upM, rxM, rzM, color, IN_HEAD, { zM: HEAD_BACK_M + 0.004, tilt, pleats });
+
+/** A point on the cap's band: round from the front, and up from its lower edge to its upper one. */
+function bandAt(rad: number, up: number, offM: number): PointM {
+  const rxM = lerp(0.0945, 0.0965, up) + offM;
+  const rzM = lerp(0.1055, 0.1075, up) + offM;
+  const tilt = lerp(0.019, 0.015, up);
+  return [rxM * Math.sin(rad), CHIN + lerp(BAND.lowM, BAND.highM, up) + tilt * Math.cos(rad), HEAD_BACK_M + 0.004 - rzM * Math.cos(rad)];
+}
+
+/** The band: its edge turned in, then three rows of checks, as a krama has them. */
+function band(body: Body): void {
+  const { lowM } = BAND;
+  const checks = 34;
+  body.loft([capRing(lowM + 0.006, 0.087, 0.098, 0.019, 'capShade'), capRing(lowM, 0.0935, 0.1045, 0.019, 'capShade'), capRing(lowM + 0.002, 0.0945, 0.1055, 0.019, 'checkLight')], { segments: 34 });
   for (let row = 0; row < 3; row++) {
     for (let i = 0; i < checks; i++) {
-      const color: ColorName = row % 2 === i % 2 ? (row === 1 ? 'kramaRed' : 'kramaRed') : row === 1 ? 'kramaPink' : 'kramaWhite';
+      const color: GuideColor = row % 2 === i % 2 ? 'checkDark' : row === 1 ? 'checkMid' : 'checkLight';
       body.sheet(1, 1, color, (s, t) => ({ p: bandAt(2 * Math.PI * ((i + 1 - s) / checks), lerp(row / 3, (row + 1) / 3, t), 0), skin: IN_HEAD }));
     }
   }
+}
+
+/** Dara's: round, with a button on top and a peak. */
+function peakedCap(body: Body): void {
+  band(body);
+  const ring = capRing;
   body.loft(
     [
-      ring(highM - 0.001, 0.0968, 0.1078, 0.015, 'cap'),
+      ring(BAND.highM - 0.001, 0.0968, 0.1078, 0.015, 'cap'),
       ring(0.202, 0.0982, 0.1092, 0.011, 'cap'),
       ring(0.224, 0.0945, 0.105, 0.007, 'cap'),
       ring(0.245, 0.0835, 0.093, 0.004, 'cap'),
@@ -383,4 +394,24 @@ function cap(body: Body): void {
   body.sheet(16, 4, 'cap', (s, t) => ({ p: peak(lerp(1, -1, s), 1 - t, 0), skin: IN_HEAD }));
   body.sheet(16, 4, 'capShade', (s, t) => ({ p: peak(lerp(-1, 1, s), 1 - t, 0.0028), skin: IN_HEAD }));
   body.sheet(16, 1, 'capShade', (s, t) => ({ p: peak(lerp(1, -1, s), 1, lerp(0.0028, 0, t)), skin: IN_HEAD }));
+}
+
+/** Vina's: a soft one, gathered into the band all round and falling a little over it. */
+function gatheredCap(body: Body): void {
+  band(body);
+  const ring = (upM: number, rxM: number, rzM: number, tilt: number, deepFrac: number): Ring => capRing(upM, rxM, rzM, tilt, 'cap', [17, deepFrac]);
+  body.loft(
+    [
+      ring(BAND.highM - 0.002, 0.0966, 0.1076, 0.015, 0),
+      ring(BAND.highM + 0.004, 0.1035, 0.1145, 0.014, 0.02),
+      ring(0.2, 0.1105, 0.1215, 0.011, 0.026),
+      ring(0.217, 0.1115, 0.1225, 0.008, 0.024),
+      ring(0.235, 0.1055, 0.1165, 0.005, 0.022),
+      ring(0.251, 0.0905, 0.1005, 0.003, 0.022),
+      ring(0.263, 0.0675, 0.075, 0.001, 0.026),
+      ring(0.2695, 0.04, 0.0445, 0, 0.03),
+      ring(0.2715, 0.014, 0.0155, 0, 0),
+    ],
+    { segments: 68, capEnd: true },
+  );
 }
