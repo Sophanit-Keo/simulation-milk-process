@@ -46,7 +46,7 @@ const TECHNICAL = whole(longestFirst.map(literal).join('|'), 'g');
 /** The other Latin words that Khmer keeps: the trade's abbreviations, names, units and keys. */
 const KEPT = new Set(
   [
-    'UHT CIP SIP AIC QA CCP HEPA OEE SSCC ATP RLU SNF SCM RPE UV-C pH NaOH HNO WebGL',
+    'UHT CIP SIP AIC QA CCP HEPA OEE SSCC ATP RLU SNF SCM RPE UV-C pH NaOH HNO WebGL AI',
     'Elmar Angelus Let Report Streptococcus thermophilus Lactobacillus bulgaricus lactoglobulin',
     'bar Pa kg mg mm cm m ml mL kW kWh kJ rpm mS dH',
     'Esc Escape Space Shift Enter',
@@ -96,6 +96,7 @@ const EVERYDAY = new RegExp(
     '\\bcooler(?=,? (?:than|mix|more|the)\\b)',
     '\\bthe set yogurt gently\\b',
     '\\b(?:sterilizing|viscosity) effects?\\b',
+    '\\ba lot of\\b',
   ].join('|'),
   'gi',
 );

@@ -1,0 +1,427 @@
+// The guided tour's 3D side on the whole plant (phase 35, D46): the camera comes down to Dara, he walks in and faces the
+// viewer before he may speak, goes from machine to machine, gives the camera away and takes it back, and is gone once the
+// tour is over. The screen's side, which says what he does, is played by the tests; the drawing itself is the browser tests'.
+import * as THREE from 'three';
+import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createGuideLink, type GuideLink, type StageId } from '../../../src/contracts';
+import { createGuideMode, type GuideMode } from '../../../src/scene/guide/guideMode';
+import { SHOTS } from '../../../src/scene/guide/shots';
+import { wrapRad } from '../../../src/scene/guide/framing';
+import { stubMatchMedia, stubTheme } from '../browserStubs';
+import { buildTestPlant, type TestPlant } from '../walk/plantHelper';
+
+const DT_S = 1 / 30;
+const WIDE_M = new THREE.Vector3(0, 40, 60);
+
+let plant: TestPlant;
+let link: GuideLink;
+let camera: THREE.PerspectiveCamera;
+let controls: OrbitControls;
+let mode: GuideMode;
+let left: StageId[];
+
+beforeAll(() => {
+  stubTheme();
+  plant = buildTestPlant();
+});
+afterAll(() => vi.unstubAllGlobals());
+
+function open(lessMotion = false): void {
+  stubMatchMedia((query) => lessMotion && query.includes('reduced-motion'));
+  link = createGuideLink();
+  camera = new THREE.PerspectiveCamera(40, 686 / 531, 0.05, 400);
+  camera.position.copy(WIDE_M);
+  camera.lookAt(0, 0, 0);
+  controls = { domElement: { clientWidth: 686, clientHeight: 531 }, target: new THREE.Vector3() } as unknown as OrbitControls;
+  left = [];
+  mode = createGuideMode({ scene: plant.scene, camera, controls, equipment: plant.equipment, link, onLeft: (stage) => left.push(stage) });
+}
+beforeEach(() => {
+  open();
+  return () => {
+    mode.dispose();
+    expect(plant.scene.getObjectByName('guide')).toBeUndefined();
+  };
+});
+
+const boy = (): THREE.Object3D => plant.scene.getObjectByName('guide') as THREE.Object3D;
+const step = (seconds: number, each?: () => void): void => {
+  for (let i = 0; i < Math.round(seconds / DT_S); i++) {
+    mode.update(DT_S, false);
+    each?.();
+  }
+};
+/** Steps until `done`, `limitS` at most; how long it took. */
+const until = (done: () => boolean, limitS = 12): number => {
+  let s = 0;
+  while (!done() && s < limitS) {
+    mode.update(DT_S, false);
+    s += DT_S;
+  }
+  expect(done(), `within ${limitS} s`).toBe(true);
+  return s;
+};
+/** The screen sends him to a stage, as guideTour.ts does. */
+const send = (stage: StageId, machineId: string | null = Object.keys(SHOTS[stage])[0], greets = false): void => {
+  Object.assign(link.cue, { stop: link.cue.stop + 1, stage, machineId, doing: greets ? 'greet' : 'rest' });
+};
+const isThere = (): boolean => link.state.thereAt === link.cue.stop;
+/** Sends him, and has him talk once he is there. */
+const bring = (stage: StageId, machineId?: string): void => {
+  mode.begin();
+  send(stage, machineId);
+  until(isThere);
+  link.cue.doing = 'talk';
+};
+const him = (): THREE.Vector3 => boy().position;
+const awayM = (): number => Math.hypot(camera.position.x - him().x, camera.position.z - him().z);
+/** How far he is from facing the camera. */
+const turnedDeg = (): number => {
+  const wanted = Math.atan2(camera.position.x - him().x, -(camera.position.z - him().z));
+  return THREE.MathUtils.radToDeg(Math.abs(wrapRad(wanted + boy().rotation.y)));
+};
+
+describe('he comes', () => {
+  it('not before a tour sends him, nor while the camera still flies to the stage', () => {
+    step(1);
+    expect(boy().visible).toBe(false);
+    mode.begin();
+    send(3);
+    for (let i = 0; i < 60; i++) expect(mode.update(DT_S, true)).toBe(false);
+    expect(boy().visible).toBe(false);
+    expect(camera.position.distanceTo(WIDE_M)).toBe(0);
+  });
+
+  it('once the wide view has stood for a moment: he walks in, the camera comes down, and he may speak when he faces the viewer', () => {
+    mode.begin();
+    send(3);
+    step(0.4);
+    expect(boy().visible).toBe(false);
+    until(() => boy().visible, 0.5);
+    const { atM, fromM } = SHOTS[3]['homogenizer'];
+    expect(Math.hypot(him().x - (fromM?.[0] ?? 0), him().z - (fromM?.[1] ?? 0))).toBeLessThan(0.2);
+    expect(link.state.thereAt).toBe(0);
+    const tookS = until(isThere, 6);
+    expect(tookS).toBeGreaterThan(1.5);
+    expect([him().x, him().z]).toEqual(atM.map((m) => expect.closeTo(m, 3)));
+    expect(turnedDeg()).toBeLessThan(35);
+    step(1.5);
+    expect(turnedDeg()).toBeLessThan(12);
+    expect(awayM()).toBeCloseTo(SHOTS[3]['homogenizer'].distanceM, 0);
+    expect(camera.position.y).toBeLessThan(2.5);
+    expect(camera.fov).toBe(46);
+    expect(mode.debugState()).toMatchObject({ phase: 'there', stage: 3, camera: true, machineId: 'homogenizer' });
+  });
+
+  it('nearer and more in the middle to say hello', () => {
+    mode.begin();
+    send(1, null, true);
+    until(isThere);
+    step(2.5);
+    const nearM = awayM();
+    link.cue.doing = 'talk';
+    link.cue.machineId = 'silo-a';
+    step(3);
+    expect(nearM).toBeLessThan(awayM());
+    expect(nearM).toBeCloseTo(2.75, 1);
+  });
+
+  it('is in the part of the picture that the card leaves free', () => {
+    link.cue.coveredPx.bottom = 150;
+    bring(3);
+    step(3);
+    const cap = him().clone().setY(him().y + 1.42).project(camera);
+    const knee = him().clone().setY(him().y + 0.75).project(camera);
+    expect(cap.y).toBeLessThan(1);
+    expect(knee.y).toBeGreaterThan(-1 + (2 * 150) / 531);
+    expect(Math.sign(cap.x)).toBe(Math.sign(SHOTS[3]['homogenizer'].acrossFrac));
+  });
+});
+
+describe('he shows the machines', () => {
+  it('walks to a neighbour’s, and the camera goes with him', () => {
+    bring(1, 'separator');
+    step(3); // he has shown it
+    const from = him().clone();
+    link.cue.machineId = 'standardization-skid';
+    step(3);
+    // Those two share a place, and the camera swings round him.
+    expect(him().distanceTo(from)).toBe(0);
+    expect(mode.debugState().machineId).toBe('standardization-skid');
+    bring(5);
+    step(3);
+    link.cue.machineId = 'tubular-cooler';
+    let farthestM = 0;
+    let moved = 0;
+    const last = him().clone();
+    step(5, () => {
+      farthestM = Math.max(farthestM, awayM());
+      moved = Math.max(moved, him().distanceTo(last) / DT_S);
+      last.copy(him());
+    });
+    expect([him().x, him().z]).toEqual(SHOTS[5]['tubular-cooler'].atM.map((m) => expect.closeTo(m, 3)));
+    expect(moved).toBeLessThan(1.6); // a walk, no jump
+    expect(farthestM).toBeLessThan(5);
+  });
+
+  it('has the picture cut to one further off, and walks into it', () => {
+    bring(1);
+    step(3);
+    const before = camera.position.clone();
+    link.cue.machineId = 'separator';
+    step(DT_S * 2);
+    expect(camera.position.distanceTo(before)).toBeGreaterThan(4); // from the silos to the separator in one frame
+    const { fromM, atM } = SHOTS[1]['separator'];
+    expect(Math.hypot(him().x - (fromM?.[0] ?? 0), him().z - (fromM?.[1] ?? 0))).toBeLessThan(0.3);
+    const still = camera.position.clone();
+    step(1.5);
+    expect(camera.position.distanceTo(still)).toBeLessThan(0.2); // the picture waits for him
+    until(() => him().x === atM[0] && him().z === atM[1], 4);
+  });
+
+  it('moves his mouth with the voice, and is still while the viewer has him paused', () => {
+    bring(3);
+    const jaw = boy().getObjectByName('jaw') as THREE.Object3D;
+    step(1);
+    const shutM = jaw.position.y;
+    link.cue.mouth = 1;
+    step(0.3);
+    expect(shutM - jaw.position.y).toBeGreaterThan(0.02);
+    link.cue.mouth = 0;
+    link.cue.doing = 'rest';
+    step(0.3);
+    expect(jaw.position.y).toBeCloseTo(shutM, 3);
+  });
+
+  it('names the one machine that he shows', () => {
+    bring(4);
+    step(2);
+    expect(mode.near).toMatchObject({ xM: him().x, zM: him().z, machineId: 'steam-injector', withinM: 0 });
+    expect(mode.near?.labelM).not.toBeNull();
+  });
+});
+
+/** All his places: a stage and one of its machines. */
+const PLACES = Object.entries(SHOTS).flatMap(([stage, views]) => Object.keys(views).map((machineId) => ({ stage: Number(stage) as StageId, machineId })));
+/** What a label takes, in pixels from the picture's top left: the longest is 257 px long, and all are 22 px high at most. */
+const LONGEST_PX = 257;
+const labelBox = (longPx: number) => {
+  const { clientWidth, clientHeight } = controls.domElement as HTMLElement;
+  const at = mode.near?.labelM?.clone().project(camera) ?? new THREE.Vector3(NaN, NaN, NaN);
+  const { x, y } = mode.near?.labelCentre ?? { x: NaN, y: NaN };
+  const left = ((at.x + 1) / 2) * clientWidth - x * longPx;
+  const top = ((1 - at.y) / 2) * clientHeight - y * 22;
+  return { left, right: left + longPx, top, bottom: top + 22 };
+};
+type Box = ReturnType<typeof labelBox>;
+const overlap = (a: Box, b: Box): boolean => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const faceBox = (): Box => {
+  const { clientWidth, clientHeight } = controls.domElement as HTMLElement;
+  const px = (upM: number): [number, number] => {
+    const at = him().clone().setY(him().y + upM).project(camera);
+    return [((at.x + 1) / 2) * clientWidth, ((1 - at.y) / 2) * clientHeight];
+  };
+  const [middle, top] = px(1.38);
+  const [, bottom] = px(1.14);
+  const half = (bottom - top) / 2;
+  return { left: middle - half, right: middle + half, top, bottom };
+};
+const setWindow = (width: number, height: number): void => {
+  Object.assign(controls.domElement as HTMLElement, { clientWidth: width, clientHeight: height });
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+};
+
+describe('the name of the machine he shows', () => {
+  it.each([
+    { window: 'a laptop’s', width: 686, height: 531, covered: { top: 0, right: 0, bottom: 150 }, note: [0, 0], buttons: [215, 46] },
+    { window: 'a laptop’s, with a scenario’s note', width: 686, height: 531, covered: { top: 0, right: 0, bottom: 150 }, note: [340, 120], buttons: [215, 46] },
+    { window: 'a desk’s in the full view, with the stage’s panel', width: 1440, height: 900, covered: { top: 62, right: 340, bottom: 172 }, note: [0, 0], buttons: [270, 46] },
+    { window: 'a phone’s', width: 358, height: 490, covered: { top: 0, right: 0, bottom: 191 }, note: [0, 0], buttons: [188, 44] },
+  ])('stands where it can be read at all his places, in $window window: in the picture, off the buttons and off his face', ({ width, height, covered, note, buttons }) => {
+    mode.dispose();
+    open(true); // for less motion, so that he stands at each place at once
+    setWindow(width, height);
+    Object.assign(link.cue.coveredPx, covered);
+    Object.assign(link.cue.cornersPx.left, { width: note[0], height: note[1] });
+    Object.assign(link.cue.cornersPx.right, { width: buttons[0], height: buttons[1] });
+    mode.begin();
+    const wrong: string[] = [];
+    for (const { stage, machineId } of PLACES) {
+      send(stage, machineId);
+      link.cue.doing = 'talk';
+      step(0.2);
+      expect(mode.debugState()).toMatchObject({ phase: 'there', stage, machineId });
+      for (const longPx of [80, LONGEST_PX]) {
+        const label = labelBox(longPx);
+        const flaws = {
+          'out of the picture': !(label.left >= 0 && label.right <= width - covered.right && label.top >= covered.top && label.bottom <= height - covered.bottom),
+          'under the note': overlap(label, { left: 0, top: 0, right: note[0], bottom: note[1] }),
+          'under the buttons': overlap(label, { left: width - buttons[0], top: 0, right: width, bottom: buttons[1] }),
+          'on his face': overlap(label, faceBox()),
+        };
+        for (const [flaw, has] of Object.entries(flaws)) if (has) wrong.push(`${stage} ${machineId} (${longPx} px): ${flaw}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('gives way to the buttons and to his head little by little', () => {
+    mode.dispose();
+    open(true);
+    setWindow(686, 531);
+    mode.begin();
+    /** Changes the picture a pixel at a time: how far the label goes up or down over it all, and in one step at most. */
+    const slide = (toPx: number, set: (px: number) => void): { wayPx: number; stepPx: number } => {
+      const tops: number[] = [];
+      for (let px = 0; px <= toPx; px++) {
+        set(px);
+        step(DT_S);
+        tops.push(labelBox(LONGEST_PX).top);
+      }
+      set(0);
+      return { wayPx: Math.max(...tops) - Math.min(...tops), stepPx: Math.max(...tops.slice(1).map((top, n) => Math.abs(top - (tops[n] ?? top)))) };
+    };
+    const slides = { buttons: [] as ReturnType<typeof slide>[], head: [] as ReturnType<typeof slide>[] };
+    for (const { stage, machineId } of PLACES) {
+      send(stage, machineId);
+      link.cue.doing = 'talk';
+      step(0.2);
+      // The buttons grow over the label from the right; a card grows from the left and pushes him, but not as fast as the label.
+      slides.buttons.push(slide(500, (width) => Object.assign(link.cue.cornersPx.right, { width, height: 46 })));
+      slides.head.push(slide(400, (left) => Object.assign(link.cue.coveredPx, { left })));
+    }
+    for (const all of Object.values(slides)) {
+      expect(Math.max(...all.map(({ wayPx }) => wayPx))).toBeGreaterThan(30);
+      expect(Math.max(...all.map(({ stepPx }) => stepPx))).toBeLessThan(4);
+    }
+  });
+
+  it('never jumps while the camera sways beside him', () => {
+    Object.assign(link.cue.cornersPx.right, { width: 215, height: 46 });
+    link.cue.coveredPx.bottom = 150;
+    mode.begin();
+    let farthestPx = 0;
+    for (const { stage, machineId } of PLACES) {
+      send(stage, machineId);
+      until(isThere);
+      link.cue.doing = 'talk';
+      step(2);
+      let last = labelBox(LONGEST_PX);
+      step(20, () => {
+        const now = labelBox(LONGEST_PX);
+        farthestPx = Math.max(farthestPx, Math.hypot(now.left - last.left, now.top - last.top));
+        last = now;
+      });
+    }
+    expect(farthestPx).toBeLessThan(2);
+  });
+});
+
+describe('the camera', () => {
+  it('is the viewer’s from the moment they take it, until they give it back', () => {
+    bring(3);
+    step(2);
+    mode.letGo();
+    expect(link.state.viewerHas).toBe(true);
+    camera.position.set(-14, 6, -4);
+    const theirs = camera.position.clone();
+    for (let i = 0; i < 30; i++) expect(mode.update(DT_S, false)).toBe(false);
+    expect(camera.position.distanceTo(theirs)).toBe(0);
+    expect(mode.debugState().phase).toBe('there'); // he goes on meanwhile
+    link.cue.follow += 1;
+    expect(mode.update(DT_S, false)).toBe(true);
+    expect(link.state.viewerHas).toBe(false);
+    step(2.5);
+    expect(awayM()).toBeLessThan(3.2);
+  });
+
+  it('is his again at the next stage', () => {
+    bring(3);
+    mode.letGo();
+    step(0.5);
+    send(4);
+    until(isThere);
+    expect(link.state.viewerHas).toBe(false);
+    expect(mode.debugState().camera).toBe(true);
+  });
+
+  it('stands still beside him for a viewer who asks for less motion, and he stands there at once', () => {
+    mode.dispose();
+    open(true);
+    mode.begin();
+    send(3);
+    step(DT_S * 2);
+    expect([him().x, him().z]).toEqual(SHOTS[3]['homogenizer'].atM.map((m) => expect.closeTo(m, 3)));
+    expect(isThere()).toBe(true);
+    link.cue.doing = 'talk';
+    step(0.2);
+    const at = camera.position.clone();
+    step(2);
+    expect(camera.position.distanceTo(at)).toBeLessThan(1e-6);
+    expect(awayM()).toBeCloseTo(2.9, 1);
+    // To the next machine, a few steps away, there is no walk and no glide either.
+    send(5, 'flash-vessel');
+    step(DT_S * 2);
+    link.cue.machineId = 'tubular-cooler';
+    step(DT_S * 2);
+    const next = camera.position.clone();
+    expect([him().x, him().z]).toEqual(SHOTS[5]['tubular-cooler'].atM.map((m) => expect.closeTo(m, 3)));
+    step(2);
+    expect(camera.position.distanceTo(next)).toBeLessThan(1e-6);
+  });
+});
+
+describe('he goes', () => {
+  it('walks off as the tour moves on, and comes in again at the next stage', () => {
+    bring(3);
+    step(1);
+    const from = him().clone();
+    send(4);
+    for (let i = 0; i < 30; i++) mode.update(DT_S, true); // the flight to stage 4's wide view
+    expect(link.state.thereAt).toBe(0);
+    expect(boy().visible).toBe(true);
+    expect(him().distanceTo(from)).toBeGreaterThan(0.8);
+    for (let i = 0; i < 60; i++) mode.update(DT_S, true);
+    expect(boy().visible).toBe(false);
+    until(isThere);
+    expect([him().x, him().z]).toEqual(SHOTS[4]['steam-injector'].atM.map((m) => expect.closeTo(m, 3)));
+  });
+
+  it('is gone soon after the tour is over, and asks for the stage’s wide view if the camera was his', () => {
+    bring(3);
+    mode.end();
+    expect(mode.update(DT_S, false)).toBe(false);
+    expect(left).toEqual([3]);
+    step(2.5);
+    expect(boy().visible).toBe(false);
+    expect(link.state.thereAt).toBe(0);
+    expect(mode.near).toBeNull();
+    expect(left).toEqual([3]);
+  });
+
+  it('leaves the camera alone if the viewer had it, or something else moves it already', () => {
+    bring(3);
+    mode.letGo();
+    mode.end();
+    step(1);
+    expect(left).toEqual([]);
+    bring(3);
+    mode.end();
+    mode.update(DT_S, true); // another flight has begun, to the whole plant
+    expect(left).toEqual([]);
+  });
+
+  it('goes on as if nothing had been when the tour begins again at once, in the other language', () => {
+    bring(3);
+    step(1);
+    const from = him().clone();
+    mode.end();
+    mode.begin();
+    step(0.5);
+    expect(mode.debugState()).toMatchObject({ phase: 'there', camera: true });
+    expect(him().distanceTo(from)).toBe(0);
+    expect(left).toEqual([]);
+  });
+});

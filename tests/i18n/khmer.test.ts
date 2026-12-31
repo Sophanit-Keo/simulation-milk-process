@@ -23,7 +23,7 @@ const readText = (path: string): string => readFileSync(new URL(`../../${path}`,
 describe('the Khmer texts', () => {
   it('reads every place that the English stands in', () => {
     const from = (start: string): number => shown.filter(({ at }) => at.startsWith(start)).length;
-    for (const place of ['src/ui/', 'src/scene/', 'src/factory/', 'src/data/stages.json', 'src/data/machineNotes.json', 'src/data/walkMachines.json', 'src/data/yogurtFlow.json', 'src/data/scmFlow.json', 'src/data/scenarios.json', 'src/contracts', 'index.html', 'factory.html']) {
+    for (const place of ['src/ui/', 'src/scene/', 'src/factory/', 'src/data/stages.json', 'src/data/machineNotes.json', 'src/data/walkMachines.json', 'src/data/guide.json', 'src/data/yogurtFlow.json', 'src/data/scmFlow.json', 'src/data/scenarios.json', 'src/contracts', 'index.html', 'factory.html']) {
       expect(from(place), place).toBeGreaterThan(0);
     }
     expect(new Set(shown.map(({ text }) => text)).size).toBeGreaterThan(1_500);

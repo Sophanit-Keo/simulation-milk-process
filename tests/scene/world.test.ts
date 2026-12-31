@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createViewBus, msToS, type Snapshot, type World } from '../../src/contracts';
+import { createGuideLink, createViewBus, msToS, type Snapshot, type World } from '../../src/contracts';
 import { MAX_MOTION_RATE } from '../../src/scene/motion';
 import { createWorld } from '../../src/scene/world';
 import { createSim } from '../../src/sim';
@@ -119,7 +119,8 @@ describe('the 3D view’s update', () => {
   it('with slow frames, steps the camera by at most maxFrameS but refreshes the labels on real time', () => {
     // About 3 frames a second, as software GL on a busy machine gives: every frame is over a refresh interval.
     runFrames(9, 300);
-    expect(mocks.flight.update.mock.calls).toEqual(Array(9).fill([MAX_FRAME_S]));
+    // The second argument (phase 35): the tour guide is not here, so the stage keeps its ring.
+    expect(mocks.flight.update.mock.calls).toEqual(Array(9).fill([MAX_FRAME_S, false]));
     expect(mocks.controlsUpdate.mock.calls).toEqual(Array(9).fill([MAX_FRAME_S]));
     expect(mocks.labels.refresh, 'one label refresh per frame, as the HUD updates').toHaveBeenCalledTimes(9);
   });
@@ -140,5 +141,17 @@ describe('the 3D view’s update', () => {
     // The yogurt line's divert (phase 17) lights its own route, whatever the UHT plant does.
     const yogurtDivert = { yogurt: { ...snapshot.yogurt, heat: { ...snapshot.yogurt.heat, mode: 'divert' as const } } };
     expect(at({ speed: 1, ...yogurtDivert }).slice(2)).toEqual([false, null, true]);
+  });
+});
+
+describe('in a browser without 3D', () => {
+  it('lets the tour guide speak at every stage at once: nobody has to come', () => {
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => null, style: {}, dataset: {}, setAttribute() {}, append() {}, remove() {} }) });
+    const guide = createGuideLink();
+    const flat = createWorld({ append() {}, replaceChildren() {}, dataset: {} } as unknown as HTMLElement, createViewBus(), { guide });
+    guide.cue.stop = 3;
+    flat.update(snapshot, 0.02);
+    expect(guide.state.thereAt).toBe(3);
+    flat.dispose();
   });
 });

@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import ts from 'typescript';
 import { LINE_NAMES, ZONE_NAMES } from '../../src/contracts';
+import guide from '../../src/data/guide.json';
 import machineNotes from '../../src/data/machineNotes.json';
 import plant from '../../src/data/plant.json';
 import scenarios from '../../src/data/scenarios.json';
@@ -118,6 +119,7 @@ export function textsInData(): SourceText[] {
     ...fromFile('src/data/scenarios.json', scenarios.scenarios.flatMap(({ name, description }) => [name, description])),
     ...fromFile('src/data/machineNotes.json', machineNotes.notes.flatMap(({ title, summary, sections }) => [title, summary, ...sections.flatMap(({ heading, text }) => [heading, text])])),
     ...fromFile('src/data/walkMachines.json', walkMachines.machines.map((machine) => ('text' in machine ? machine.text : undefined))),
+    ...fromFile('src/data/guide.json', Object.values(guide.talks).flatMap((lines) => lines.map(({ text }) => text))),
   ];
 }
 

@@ -9,22 +9,11 @@ import type { Page } from '@playwright/test';
 import { LANG_KEY } from '../src/ui/language';
 import { englishIn, hasKhmer, numbersIn, touches } from '../tests/i18n/khmer';
 import { expect, test } from './fixtures';
-import { afterHudUpdates, ALL_STAGES, clockTimeS, railButton, waitForClock, waitForScene } from './helpers';
+import { afterHudUpdates, ALL_STAGES, clockTimeS, railButton, waitForClock, waitForScene, without3d } from './helpers';
 import { drawOf, EMAIL, lineRow, signIn, test as factoryTest, UHT_CARDS, uhtCards } from './letReportFake';
 
 const html = (page: Page) => page.locator('html');
 const toggle = (page: Page) => page.getByTestId('lang-toggle');
-
-/** The page as a browser without WebGL 2 shows it: everything but the 3D view. */
-async function without3d(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const proto = HTMLCanvasElement.prototype as unknown as { getContext(type: string, ...rest: unknown[]): unknown };
-    const { getContext } = proto;
-    proto.getContext = function (this: HTMLCanvasElement, type, ...rest) {
-      return type === 'webgl2' ? null : getContext.call(this, type, ...rest);
-    };
-  });
-}
 
 /**
  * Every text under `root` that a viewer reads or a screen reader says, in the page's order, shown or not. Left out: what
@@ -127,10 +116,14 @@ async function everyPart(page: Page, look: (part: string) => Promise<void>): Pro
   await press(page, 'about');
   await look('About');
   await press(page, 'about-close');
-  for (const tour of ['tour', 'tour-yogurt', 'tour-scm']) {
-    await press(page, tour);
-    await look(tour);
-    await press(page, tour);
+  for (const line of ['', '-yogurt', '-scm']) {
+    await press(page, `tour${line}`);
+    await expect(page.getByTestId('guide-said')).not.toHaveClass(/guide-title/); // he speaks
+    await look(`tour${line} with Dara`);
+    await press(page, 'guide-captions');
+    await look(`tour${line} with captions`);
+    await press(page, `tour-guide${line}`);
+    await press(page, 'guide-stop');
   }
   await press(page, 'scenario-menu');
   await look('the scenarios');
