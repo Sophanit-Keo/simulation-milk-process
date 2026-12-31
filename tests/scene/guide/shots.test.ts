@@ -4,10 +4,10 @@
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { STAGE_IDS, type StageId } from '../../../src/contracts';
-import { frameGuide, type CameraPose, type Framing, type Lens } from '../../../src/scene/guide/framing';
+import { distanceFor, frameGuide, type CameraPose, type Framing, type Lens } from '../../../src/scene/guide/framing';
 import { CAP_TOP_M } from '../../../src/scene/guide/guideSkeleton';
 import { SHOTS, walksTo, type ShotView } from '../../../src/scene/guide/shots';
-import { BUILDING_BOUNDS, createShell } from '../../../src/scene/hall/shell';
+import { BUILDING_BOUNDS, createShell, ROOF_M, type Shell } from '../../../src/scene/hall/shell';
 import { FLOOR_TOP_M } from '../../../src/scene/layout';
 import { createPlantCells, type PlantCells } from '../../../src/scene/walk/plantCells';
 import { createWalkGrid, type WalkGrid } from '../../../src/scene/walk/walkGrid';
@@ -22,6 +22,14 @@ const ROOM_M = 0.3;
 const LONGEST_WALK_M = 4.6;
 /** The 3D view of a window of 1280 × 720 with the card at its foot, as the places were chosen. */
 const LENS: Lens = { tanHalfHeight: Math.tan(THREE.MathUtils.degToRad(23)), aspect: 686 / 531, leftFrac: -1, rightFrac: 1, topFrac: 1, bottomFrac: -1 + (2 * 130) / 531 };
+/** Windows from a wide one to a phone's held upright: the narrower, the further back the camera stands. */
+const ASPECTS = [16 / 9, 1.1, 0.95, 0.8, 0.7, 390 / 844];
+/** To either side of the guide's middle: the head with its cap. */
+const HEAD_HALF_M = 0.14;
+/** The camera sways this far to either side while the guide talks (guideMode.ts: SWAY_RAD). */
+const SWAY_DEG = 1.3;
+/** A column that looks narrower than this beside the guide is so far off that it is a thin pale line. */
+const THIN_M = 0.04;
 
 interface Place {
   name: string;
@@ -41,6 +49,19 @@ let plant: TestPlant;
 let grid: WalkGrid;
 let open: WalkGrid;
 let cells: PlantCells;
+/** The sides of the building's columns, by their middle: nothing else of it reaches from the floor to the roof. */
+let columns: { xM: number; zM: number; halfM: number }[];
+const columnsOf = (shell: Shell): typeof columns => {
+  const corners = (shell.object.getObjectByName('building-shell') as THREE.Mesh).geometry.getAttribute('position');
+  const [box, corner] = [new THREE.Box3(), new THREE.Vector3()];
+  const sides: typeof columns = [];
+  for (let first = 0; first < corners.count; first += 4) {
+    box.makeEmpty();
+    for (let i = first; i < first + 4; i++) box.expandByPoint(corner.fromBufferAttribute(corners, i));
+    if (box.max.y - box.min.y > ROOF_M - 0.01) sides.push({ xM: (box.min.x + box.max.x) / 2, zM: (box.min.z + box.max.z) / 2, halfM: Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2 });
+  }
+  return sides;
+};
 /** Whether a point is in the hall, or in the row built on to its south. */
 const inHall = (xM: number, zM: number): boolean => (zM < 19.9 ? xM > -64.9 && xM < 41.3 && zM > -56.2 : xM > -12.9 && xM < 32.3 && zM < 38.5);
 
@@ -52,7 +73,9 @@ beforeAll(async () => {
   const bounds = { ...BUILDING_BOUNDS, zMinM: -86 };
   grid = createWalkGrid(bounds);
   open = createWalkGrid({ ...bounds, zMaxM: BUILDING_BOUNDS.zMaxM + 3 }); // a camera may look in from the south
-  cells = createPlantCells(grid, plant.equipment, [...plant.fixtures, createShell().solid]);
+  const shell = createShell();
+  columns = columnsOf(shell);
+  cells = createPlantCells(grid, plant.equipment, [...plant.fixtures, shell.solid]);
   for (const each of [cells, createPlantCells(open, plant.equipment, plant.fixtures)]) {
     each.readStill();
     each.readMoving();
@@ -101,6 +124,28 @@ describe('the guides’ places', () => {
         expect(seen.clearSight(camera.xM, camera.yM, camera.zM, xM, FLOOR_TOP_M + heightM, zM), `${distanceM} m off, ${heightM} m high`).toBeGreaterThan(0.9);
       }
     }
+  });
+
+  it.each(places)('$name: no column of the building seems to grow out of the guide’s head, in any window', ({ view }) => {
+    expect(columns.length).toBeGreaterThan(200);
+    const behind = new Set<string>();
+    for (const aspect of ASPECTS) {
+      const distanceM = distanceFor(view.distanceM, view.roomM, aspect);
+      for (const swayDeg of [-SWAY_DEG, 0, SWAY_DEG]) {
+        const camera = cameraAt({ ...view, distanceM, bearingDeg: view.bearingDeg + swayDeg });
+        const ahead = [(view.atM[0] - camera.xM) / distanceM, (view.atM[1] - camera.zM) / distanceM];
+        for (const { xM, zM, halfM } of columns) {
+          const way = [xM - camera.xM, zM - camera.zM];
+          const deepM = way[0] * ahead[0] + way[1] * ahead[1];
+          if (deepM < distanceM) continue;
+          // How wide it looks beside the guide, and how far from the head's middle it stands there.
+          const lookM = (halfM * distanceM) / deepM;
+          const asideM = (Math.abs(way[0] * ahead[1] - way[1] * ahead[0]) * distanceM) / deepM;
+          if (2 * lookM > THIN_M && asideM < HEAD_HALF_M + lookM) behind.add(`the column at ${xM.toFixed(1)}, ${zM.toFixed(1)}`);
+        }
+      }
+    }
+    expect([...behind]).toEqual([]);
   });
 
   it.each(places)('$name: the machine is in the picture, beside the guide', ({ id, view }) => {
