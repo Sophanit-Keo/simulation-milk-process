@@ -123,10 +123,10 @@ describe('the guide’s recordings (assets/guide/join.py)', () => {
     expect(TOUR_MINUTES).toEqual({ uht: '4–5', yogurt: '3', scm: '3' });
   });
 
-  it.each(EACH)('stay light: a talk of %s in %s under 250 kB, all of them under 4 MB', (guide, lang) => {
+  it.each(EACH)('stay light: a talk of %s in %s under 250 kB, all of them under 4.5 MB', (guide, lang) => {
     const sizes = Object.keys(madeBy(guide, lang)).map((id) => statSync(new URL(`audio/guide/${guide}/${lang}/${id}.mp3`, PUBLIC)).size);
     expect(Math.max(...sizes)).toBeLessThan(250_000);
-    expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(4_000_000);
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(4_500_000);
   });
 });
 

@@ -29,11 +29,17 @@ os.environ['TRANSFORMERS_VERBOSITY'] = 'error'
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import say  # noqa: E402
+from join import finish, line_of  # noqa: E402
 
 RATE = 16000
 ANY = '*'
 # So many takes are heard at a time.
 BATCH = 12
+# A breath takes about as long as so many letters.
+BREATH = 6
+# How natural a take sounds is measured in steps of 20 ms, and where the first one falls moves the mark of a take by up to
+# half a point. So it is taken from these places within a step, and their mean counts.
+SHIFTS_MS = (0, 5, 10, 15)
 # A take is good enough within these. A child's voice wanders in pitch, and a short line tells little of whose it is.
 GOOD = {'misheard': 0.12, 'natural': 3.6, 'clean': 2.6, 'like': 0.72, 'pitch': 1.2, 'pace': 1.45}
 
@@ -54,8 +60,9 @@ def letters(text: str, lang: str) -> list[str]:
 
 
 def length(text: str) -> int:
-    """How much there is to say: every letter, of both scripts, for the pace."""
-    return sum(letter.isalpha() or '\u17b4' <= letter <= '\u17d3' for letter in text)
+    """How much there is to say, for the pace: every letter, of both scripts, and a breath at the start and at each stop."""
+    stops = len(re.findall(r'[.!?,;:។៖]+(?=\s*[^\s.!?,;:។៖])', text))
+    return sum(letter.isalpha() or '\u17b4' <= letter <= '\u17d3' for letter in text) + BREATH * (1 + stops)
 
 
 def misheard(said: list[str], heard: list[str]) -> float:
@@ -82,6 +89,13 @@ def load(path: str):
     return librosa.resample(sound if sound.ndim == 1 else sound.mean(1), orig_sr=rate, target_sr=RATE)
 
 
+def finished(path: str):
+    """The take as the app will play it (join.py), for how it sounds matters there."""
+    import numpy as np
+
+    return np.frombuffer(finish(line_of(path), '-f', 'f32le', '-ar', str(RATE), '-'), dtype='<f4')
+
+
 def spoken_s(sound) -> float:
     """How long the voice lasts, without the silence at both ends."""
     import librosa
@@ -90,16 +104,30 @@ def spoken_s(sound) -> float:
     return (end - start) / RATE
 
 
-def measurer(guide: str):
-    """Measures a take: its length, its pitch, how natural and how clean it sounds, and how like the guide's clip."""
+def naturalness():
+    """Marks how natural a sound at RATE is, from 1 to 5, as listeners would (Distill-MOS)."""
     import distillmos
-    import librosa
     import numpy as np
     import torch
+
+    listener = distillmos.ConvTransformerSQAModel().eval()
+    shifts = [ms * RATE // 1000 for ms in SHIFTS_MS]
+
+    def mark(sound) -> float:
+        with torch.no_grad():
+            return float(listener(torch.from_numpy(np.stack([np.pad(sound, (shift, max(shifts) - shift)) for shift in shifts]))).mean())
+
+    return mark
+
+
+def measurer(guide: str):
+    """Measures a take: its length, its pitch, how natural and how clean it sounds, and how like the guide's clip."""
+    import librosa
+    import numpy as np
     from resemblyzer import VoiceEncoder, preprocess_wav
     from speechmos import dnsmos
 
-    listener = distillmos.ConvTransformerSQAModel().eval()
+    natural = naturalness()
     voice = VoiceEncoder('cpu', verbose=False)
     own = voice.embed_utterance(preprocess_wav(load(f'{HERE}/{guide}.flac'), source_sr=RATE))
 
@@ -108,12 +136,10 @@ def measurer(guide: str):
         pitch, voiced, _ = librosa.pyin(sound, fmin=90, fmax=600, sr=RATE, frame_length=1024)
         even = np.clip(sound / max(1e-6, np.abs(sound).max()) * 0.7, -1, 1)
         clean = dnsmos.run(even, sr=RATE)
-        with torch.no_grad():
-            natural = float(listener(torch.from_numpy(even)[None]))
         return {
             'seconds': round(spoken_s(sound), 2),
             'pitch': round(float(np.median(pitch[voiced & ~np.isnan(pitch)])), 1),
-            'natural': round(natural, 2),
+            'natural': round(natural(finished(path)), 2),
             'clean': round(float(clean['ovrl_mos']), 2),
             'like': round(float(np.dot(own, voice.embed_utterance(preprocess_wav(sound, source_sr=RATE)))), 3),
         }

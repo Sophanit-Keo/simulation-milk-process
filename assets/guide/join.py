@@ -30,17 +30,18 @@ MOUTH_HZ = 12
 # The loudness of the speech itself, without its pauses, in dB below full scale: all lines come to it before they are finished.
 LEVEL_DB = -20.5
 # What makes the voice clear on small loudspeakers, in this order: what lies under a child's voice goes; the tones that tell one
-# consonant from another come forward, and the breath above them; quiet syllables come nearer to the loud ones, and all of it
-# up; no peak goes over the edge. It comes out at about -17 LUFS, and sounds no less natural than before (check.py's measure).
+# consonant from another come forward, and the breath above them; all of it comes up by 5 dB, and the loudest syllables give way
+# slowly, so that no peak goes over the edge. It comes out at about -17 LUFS and sounds as natural as before (check.py's
+# measure). A compressor, which brings the quiet syllables nearer to the loud ones, makes some lines sound worse.
 FINISH = ','.join([
     'highpass=f=90',
     'equalizer=f=4000:t=o:w=1.8:g=2.5',
     'highshelf=f=9500:g=2',
-    'acompressor=threshold=0.05:ratio=1.6:attack=8:release=160:knee=4:makeup=3',
-    'alimiter=limit=0.8:level=false:attack=4:release=60',
+    'volume=1.8',
+    'alimiter=limit=0.8:level=false:attack=10:release=250:latency=1',
 ])
 # Every tone a voice has, at a constant rate, so that a browser finds each sentence at its second.
-FORMAT = ['-ar', str(RATE), '-b:a', '56k']
+FORMAT = ['-ar', str(RATE), '-b:a', '64k']
 LEAD_S, TAIL_S = 0.12, 0.3
 # Between two sentences; and where the next one shows another machine, so that the eye has time to follow.
 PAUSE_S, PAUSE_TO_MACHINE_S = 0.42, 0.75
@@ -81,13 +82,15 @@ def mouth_of(sound: np.ndarray) -> str:
     return ''.join(str(round(9 * each)) for each in opened)
 
 
+def finish(sound: np.ndarray, *out: str) -> bytes:
+    """The sound as the app plays it, as ffmpeg writes it for `out`."""
+    command = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', FINISH, *out]
+    return subprocess.run(command, input=sound.astype('<f4').tobytes(), stdout=subprocess.PIPE, check=True).stdout
+
+
 def encode(sound: np.ndarray, path: str) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    subprocess.run(
-        ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', FINISH, *FORMAT, '-map_metadata', '-1', '-fflags', '+bitexact', path],
-        input=sound.astype('<f4').tobytes(),
-        check=True,
-    )
+    finish(sound, *FORMAT, '-map_metadata', '-1', '-fflags', '+bitexact', path)
 
 
 def write(path: str, manifest: dict) -> None:
