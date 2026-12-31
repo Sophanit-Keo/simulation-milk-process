@@ -14,18 +14,20 @@
   gap: 8px;
   max-width: calc(100% - 20px);
 }
-.view-tool {
+/* Two classes each, so that .btn (app.css, which comes after this file) does not take the ground away again: on a guided
+   tour the plant is by day, and the dark theme's light letters would not show on it. */
+.view .view-tool {
   background: color-mix(in srgb, var(--surface) 93%, transparent);
   -webkit-backdrop-filter: blur(10px) saturate(1.3);
   backdrop-filter: blur(10px) saturate(1.3);
 }
 /* The tint lies over the glass: alone it would let the plant through behind the label. */
-.view-tool:hover:not(:disabled),
-.view-tool[aria-pressed='true'] {
+.view .view-tool:hover:not(:disabled),
+.view .view-tool[aria-pressed='true'] {
   background: linear-gradient(var(--accent-soft), var(--accent-soft)) color-mix(in srgb, var(--surface) 93%, transparent);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .view-tool {
+  .view .view-tool {
     background: var(--surface);
   }
 }

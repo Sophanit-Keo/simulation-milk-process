@@ -86,6 +86,18 @@ test('once she has shown a machine the picture goes near to it while she talks o
   expect(await guideIn3d(page)).toMatchObject({ stage: 3, camera: true, machineId: 'homogenizer', closeUp: null });
   await expect(page.locator('html'), 'the page keeps its theme').toHaveAttribute('data-theme', 'dark');
   expect(await viewLuminance(page), 'the hall by day').toBeGreaterThan(0.25);
+  // The page's light letters would not show on the bright hall, so the buttons over it have a ground of their own.
+  const grounds = await page.locator('.view-tools button:visible').evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const context = document.createElement('canvas').getContext('2d');
+      if (!context) throw new Error('no 2D context');
+      context.fillStyle = getComputedStyle(button).backgroundColor;
+      context.fillRect(0, 0, 1, 1);
+      return context.getImageData(0, 0, 1, 1).data[3] / 255;
+    }),
+  );
+  expect(grounds.length).toBeGreaterThan(0);
+  expect(Math.min(...grounds), 'how solid they are').toBeGreaterThan(0.9);
 
   const near = (TALKS['stage-3'] ?? []).findIndex(({ close }) => close !== undefined);
   expect(near).toBeGreaterThan(0);
