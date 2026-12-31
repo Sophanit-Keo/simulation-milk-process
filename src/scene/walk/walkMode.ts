@@ -11,7 +11,7 @@ import { createInspector } from './inspector';
 import { createPlantCells, drives, STREAM_IDS } from './plantCells';
 import { isReached, reachableCells, REACH_M, standingSpots } from './reach';
 import { findRoute, routeLengthM, type RouteEnd } from './route';
-import { BUILDING_BOUNDS, createShell } from './shell';
+import { BUILDING_BOUNDS, createShell } from '../hall/shell';
 import { createWalker, headingOf, RUN_MPS, WALK_MPS, wrapRad } from './walker';
 import { createWalkGrid, type PointXZ } from './walkGrid';
 

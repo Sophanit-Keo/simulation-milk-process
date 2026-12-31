@@ -22,6 +22,11 @@ export interface GuideCue {
   doing: GuideDoing;
   /** The machine the talk is about: the guide goes to it and shows it, and the camera too. Null keeps the one before. */
   machineId: string | null;
+  /**
+   * The machine that the camera shows near to while the guide talks on out of the picture (phase 37, D54), once they have shown
+   * the one the talk is about; null while the picture is the guide's.
+   */
+  closeUp: string | null;
   /** How far the mouth is open: 0 shut, 1 wide open. */
   mouth: number;
   /** What of the 3D view the screen's cards cover, in CSS pixels from each edge: the guide is shown in what they leave free. */
@@ -52,6 +57,7 @@ export function createGuideLink(): GuideLink {
       stage: null,
       doing: 'rest',
       machineId: null,
+      closeUp: null,
       mouth: 0,
       coveredPx: { top: 0, right: 0, bottom: 0, left: 0 },
       cornersPx: { left: { width: 0, height: 0 }, right: { width: 0, height: 0 } },

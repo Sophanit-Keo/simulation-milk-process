@@ -10,7 +10,7 @@ import { GUIDE_NAME_KEY } from '../src/ui/guideChoice';
 import { LANG_KEY } from '../src/ui/language';
 import { expect, test } from './fixtures';
 import { card, DRAW_CALL_CEILING, drawCalls, expectHeard, guideIn3d, inLang, lineOf, listenIn, press, said, step, voice } from './guideHelpers';
-import { ALL_STAGES, covered, expectOverview, layoutFaults, NO_STAGE_TITLE, railButton, showOnRail, waitForClock, waitForScene, without3d } from './helpers';
+import { ALL_STAGES, covered, expectOverview, layoutFaults, NO_STAGE_TITLE, railButton, showOnRail, viewCanvas, waitForClock, waitForScene, without3d } from './helpers';
 
 const app = (page: Page) => page.locator('#app');
 const start = (page: Page) => page.getByTestId('start');
@@ -445,12 +445,13 @@ test('in the 3D view: “Guided tour” over the plant, and Vina walks into the 
   expect(await guideIn3d(page), 'nobody is there yet').toBeNull();
   await page.getByTestId('start-go').click();
   await expectFilm(page, 'vina');
-  await expect.poll(async () => (await guideIn3d(page))?.phase, { message: 'she walks in', timeout: 60_000 }).toBe('there');
+  // She says hello as soon as she stands there; where the pictures come slowly, as here, she does while she still walks in.
+  await expect(said(page)).toHaveText(lineOf('hello-uht'), { timeout: 60_000 });
   expect(await guideIn3d(page)).toMatchObject({ who: 'vina', stage: 1, camera: true });
-  await expect(said(page)).toHaveText(lineOf('hello-uht'));
+  await expect.poll(async () => (await guideIn3d(page))?.phase, { message: 'she walks in', timeout: 60_000 }).toBe('there');
   expect(await drawCalls(page), 'draw calls beside her').toBeLessThanOrEqual(DRAW_CALL_CEILING);
   // The view fills the page, and the camera keeps her clear of the words.
-  expect(await page.locator('#viewport canvas').evaluate((canvas) => [canvas.clientWidth - innerWidth, canvas.clientHeight - innerHeight])).toEqual([0, 0]);
+  expect(await viewCanvas(page).evaluate((canvas) => [canvas.clientWidth - innerWidth, canvas.clientHeight - innerHeight])).toEqual([0, 0]);
   await press(page, 'stop');
   await expectWindow(page);
   await expect.poll(async () => (await guideIn3d(page))?.phase, { message: 'she walks off', timeout: 30_000 }).toBe('away');

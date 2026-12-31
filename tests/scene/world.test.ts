@@ -16,6 +16,14 @@ const mocks = vi.hoisted(() => ({
   controlsUpdate: vi.fn(),
   labels: { refresh: vi.fn(), updateDetail: vi.fn(), select: vi.fn(), dispose: vi.fn() },
   pipesUpdate: vi.fn(),
+  /** The hall round whoever stands in it (phase 37): its light, the floor's mirror, the machines' shade, the fade between pictures. */
+  light: { applyTheme: vi.fn(), dim: vi.fn(), follow: vi.fn(), dispose: vi.fn() },
+  floorMirror: { texture: null, matrix: null, draw: vi.fn(() => true), time: vi.fn(), dispose: vi.fn() },
+  groundShade: { texture: null, rect: { xMinM: 0, xMaxM: 1, zMinM: 0, zMaxM: 1 }, draw: vi.fn(), dispose: vi.fn() },
+  fadeFrom: vi.fn(),
+  setDaylight: vi.fn(),
+  equipment: { equipment: [], materials: { steel: {} }, modelsLoaded: 0, update() {}, applyTheme: vi.fn(), dispose() {} },
+  guide: { near: null as null | { xM: number; zM: number }, begin: vi.fn(), end: vi.fn(), letGo: vi.fn(), update: vi.fn(() => false), applyTheme: vi.fn(), debugState: () => ({}), dispose: vi.fn() },
   /** What the 3D view does when a tour is over and the camera had been with the guide. */
   onGuideLeft: null as ((stage: StageId) => void) | null,
 }));
@@ -54,24 +62,27 @@ vi.mock('three/addons/renderers/CSS2DRenderer.js', () => ({
 }));
 vi.mock('../../src/scene/cameraFlight', () => ({ createCameraFlight: () => mocks.flight }));
 vi.mock('../../src/scene/equipmentLabels', () => ({ createEquipmentLabels: () => mocks.labels }));
-vi.mock('../../src/scene/equipmentHost', () => ({
-  createEquipmentHost: () => ({ equipment: [], materials: { steel: {} }, update() {}, applyTheme() {}, dispose() {} }),
-}));
+vi.mock('../../src/scene/equipmentHost', () => ({ createEquipmentHost: () => mocks.equipment }));
+vi.mock('../../src/scene/light', () => ({ createPlantLight: () => mocks.light }));
+vi.mock('../../src/scene/hall/floorMirror', () => ({ createFloorMirror: () => mocks.floorMirror }));
+vi.mock('../../src/scene/hall/groundShade', () => ({ createGroundShade: () => mocks.groundShade }));
+vi.mock('../../src/scene/fade', () => ({ createPictureFade: () => ({ from: mocks.fadeFrom, dispose() {} }) }));
 vi.mock('../../src/scene/pipes', () => ({
   createPipes: () => ({ pickTargets: [], update: mocks.pipesUpdate, state: () => ({}), applyTheme() {}, dispose() {} }),
 }));
-vi.mock('../../src/scene/zones', () => ({ createZones: () => ({ updateLabels() {}, applyTheme() {}, dispose() {} }) }));
+vi.mock('../../src/scene/zones', () => ({ createZones: () => ({ objects: [], updateLabels() {}, applyTheme() {}, dispose() {} }) }));
 vi.mock('../../src/scene/picking', () => ({ createPicker: () => ({ update() {}, dispose() {}, stageScreenPoint: () => null, batchScreenPoint: () => null }) }));
 vi.mock('../../src/scene/theme', () => ({
   readSceneColor: () => '#ffffff',
   readSceneRgba: () => 1,
   sceneIsDark: () => false,
+  setDaylight: mocks.setDaylight,
   watchTheme: () => () => {},
 }));
 vi.mock('../../src/scene/guide/guideMode', () => ({
   createGuideMode: ({ onLeft }: { onLeft(stage: StageId): void }) => {
     mocks.onGuideLeft = onLeft;
-    return { near: null, begin() {}, end() {}, letGo() {}, update: () => false, debugState: () => ({}), dispose() {} };
+    return mocks.guide;
   },
 }));
 vi.mock('../../src/scene/debugHook', () => ({ debugRequested: () => false, installDebugHook: vi.fn() }));
@@ -85,6 +96,9 @@ let world: World;
 beforeEach(() => {
   nowMs = 1_000;
   vi.clearAllMocks();
+  mocks.equipment.modelsLoaded = 0;
+  mocks.guide.near = null;
+  mocks.onGuideLeft = null;
   stubMatchMedia();
   vi.stubGlobal('window', { devicePixelRatio: 1 });
   vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({}), style: {}, remove() {} }) });
@@ -149,6 +163,76 @@ describe('the 3D view’s update', () => {
     // The yogurt line's divert (phase 17) lights its own route, whatever the UHT plant does.
     const yogurtDivert = { yogurt: { ...snapshot.yogurt, heat: { ...snapshot.yogurt.heat, mode: 'divert' as const } } };
     expect(at({ speed: 1, ...yogurtDivert }).slice(2)).toEqual([false, null, true]);
+  });
+});
+
+describe('the hall round whoever stands in it', () => {
+  /** A tour that a guide leads, at stage 3, once the guide's code has loaded. */
+  const guidedTour = async (): Promise<{ bus: ViewBus; guided: World }> => {
+    const bus = createViewBus();
+    const guided = createWorld({ append() {}, dataset: {} } as unknown as HTMLElement, bus, { guide: createGuideLink() });
+    vi.clearAllMocks();
+    bus.emit({ type: 'tour', on: true, guide: 'vina' });
+    await vi.waitFor(() => expect(mocks.guide.begin).toHaveBeenCalledWith('vina'));
+    return { bus, guided };
+  };
+
+  it('is by day on a tour with a guide, in both themes: the old picture fades, and the theme comes back with the end', async () => {
+    const { bus, guided } = await guidedTour();
+    expect(mocks.setDaylight.mock.calls).toEqual([[true]]);
+    expect(mocks.fadeFrom).toHaveBeenCalledTimes(1);
+    expect(mocks.light.applyTheme).toHaveBeenCalledTimes(1);
+    expect(mocks.equipment.applyTheme).toHaveBeenCalledTimes(1);
+    // The fade copies the picture that stands: before a colour changes.
+    expect(mocks.fadeFrom.mock.invocationCallOrder[0]).toBeLessThan(mocks.setDaylight.mock.invocationCallOrder[0] ?? 0);
+    bus.emit({ type: 'tour', on: true, guide: 'dara' }); // the other guide goes on
+    expect(mocks.setDaylight).toHaveBeenCalledTimes(1);
+    bus.emit({ type: 'tour', on: false });
+    expect(mocks.setDaylight.mock.calls).toEqual([[true], [false]]);
+    expect(mocks.light.applyTheme).toHaveBeenCalledTimes(2);
+    expect(mocks.guide.end).toHaveBeenCalledTimes(1);
+    guided.dispose();
+  });
+
+  it('keeps the theme on a tour without a guide, and never leaves the day on for the next view', () => {
+    const bus = createViewBus();
+    const plain = createWorld({ append() {}, dataset: {} } as unknown as HTMLElement, bus, { guide: createGuideLink() });
+    mocks.setDaylight.mockClear();
+    bus.emit({ type: 'tour', on: true });
+    expect(mocks.setDaylight).not.toHaveBeenCalled();
+    plain.dispose();
+    expect(mocks.setDaylight.mock.calls).toEqual([[false]]);
+  });
+
+  it('has its lamps up and its floor polished only while someone stands in it', async () => {
+    const { guided } = await guidedTour();
+    guided.update(snapshot, 0.02);
+    guided.render();
+    expect(mocks.light.dim).toHaveBeenLastCalledWith(false, 0.02);
+    expect(mocks.light.follow).toHaveBeenLastCalledWith(null);
+    expect(mocks.floorMirror.draw).not.toHaveBeenCalled();
+    mocks.guide.near = { xM: 3, zM: -4 };
+    guided.update(snapshot, 0.02);
+    guided.render();
+    expect(mocks.light.dim).toHaveBeenLastCalledWith(true, 0.02);
+    expect(mocks.light.follow).toHaveBeenLastCalledWith(mocks.guide.near);
+    expect(mocks.floorMirror.time.mock.calls).toEqual([[0.02]]);
+    expect(mocks.floorMirror.draw).toHaveBeenCalledTimes(1);
+    guided.dispose();
+  });
+
+  it('has the shade under the machines drawn once their models are in, and anew for one that comes later', () => {
+    runFrames(10, 20);
+    mocks.equipment.modelsLoaded = 12; // still loading
+    runFrames(20, 20);
+    mocks.equipment.modelsLoaded = 30;
+    runFrames(20, 20);
+    expect(mocks.groundShade.draw).not.toHaveBeenCalled();
+    runFrames(200, 20);
+    expect(mocks.groundShade.draw).toHaveBeenCalledTimes(1);
+    mocks.equipment.modelsLoaded = 31;
+    runFrames(200, 20);
+    expect(mocks.groundShade.draw).toHaveBeenCalledTimes(2);
   });
 });
 

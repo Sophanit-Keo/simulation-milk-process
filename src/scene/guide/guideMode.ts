@@ -2,17 +2,20 @@
 // flies to the stage's wide view, as on every tour (cameraFlight.ts); then it comes down to the guide, who walks in and
 // turns to the viewer. From then on the screen's side speaks (src/ui/guide); here the guide moves mouth and hands, walks
 // from machine to machine while talking and shows each, and the camera goes along; where the next machine is too far, the
-// picture cuts to it, as in a film. As the tour goes on the guide walks off, and comes in again at the next stage. This
-// module loads when a guided tour first starts.
+// picture cuts to it, as in a film. It cuts to close-ups too (phase 37, D54): the guide talks on, and the camera moves
+// slowly past the machine. As the tour goes on the guide walks off, and comes in again at the next stage. This module
+// loads when a guided tour first starts.
 import * as THREE from 'three';
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { GuideId, GuideLink, StageId } from '../../contracts';
 import type { Equipment } from '../equipment';
 import type { LabelsNear } from '../equipmentLabels';
-import { FLOOR_TOP_M } from '../walk/inspector';
+import { createShell, type Shell } from '../hall/shell';
+import { FLOOR_TOP_M } from '../layout';
 import { createGuideFigure, type FigureInput, type GuideFigure } from './guideFigure';
 import { CAP_TOP_M } from './guideSkeleton';
-import { distanceFor, frameGuide, wrapRad, type CameraPose, type Framing, type Lens } from './framing';
+import { CLOSE_UPS, nearAt, turnAt, wayAt, type CloseUpView } from './closeUps';
+import { distanceFor, frameGuide, framePoint, wrapRad, type CameraPose, type Framing, type Lens } from './framing';
 import { SHOTS, walksTo, type Shot, type ShotView } from './shots';
 
 /** The stage's wide view stands this long before the camera comes down to the guide. */
@@ -37,13 +40,21 @@ const SHOW_TURN_RAD = 0.42;
 const TALK_TURN_RAD = 0.16;
 /** To say hello and goodbye the guide stands nearer, and more in the middle. */
 const MEET = { distanceM: 2.75, heightM: 1.42, acrossFrac: 0.16, capFrac: 0.5 } as const;
-/** The camera is never quite still: it drifts this far to either side. */
+/** The camera is never quite still: it drifts this far to either side, and comes this much nearer while the guide talks at a machine. */
 const SWAY_RAD = 0.022;
 const SWAY_PER_S = 0.33;
+const NEARER = 0.09;
+const NEARER_S = 9;
+/** A close-up's machine is this high in what the cards leave free: 0 is the middle. */
+const CLOSE_UP_FRAC = 0.04;
 /** Where the orbit controls look: what they turn round once the viewer takes the camera. */
 const AHEAD_M = 3.4;
-/** The label of the machine that is shown is at most this large, and keeps this far from the picture's edges and what covers it. */
-const LABEL_PX = { width: 260, height: 22, gap: 8 } as const;
+/**
+ * The label of the machine that is shown is at most this large, larger in a large view (labels.css), and keeps this far from
+ * the picture's edges and what covers it.
+ */
+const LABEL_PX = { small: { width: 260, height: 22 }, large: { width: 330, height: 29 }, gap: 8 } as const;
+const LARGE_VIEW_PX = 700;
 /** It gives way to a corner that is taken, and to the guide's head, over this many pixels on the way to them: it never jumps. */
 const GIVE_WAY_PX = 40;
 /** Half the head's width, and how far over the cap the label's foot is, in parts of the picture's height. */
@@ -60,6 +71,8 @@ export interface GuideModeOptions {
   controls: OrbitControls;
   equipment: readonly Equipment[];
   link: GuideLink;
+  /** The picture is about to cut to another one: the camera, and who is in the picture, still are as they were. */
+  onCut(): void;
   /** The tour is over, and the camera had been with the guide and is not flying. (Motion reduced, it never flies: it may be somewhere else already.) */
   onLeft(stage: StageId): void;
 }
@@ -73,6 +86,8 @@ export interface GuideDebug {
   /** Whether the camera is the guide's now, and not the viewer's or on its way. */
   camera: boolean;
   machineId: string | null;
+  /** The machine that is shown near to, without the guide. */
+  closeUp: string | null;
 }
 
 export interface GuideMode {
@@ -84,8 +99,10 @@ export interface GuideMode {
   letGo(): void;
   /** Every frame, after the flight's; `flying` while the camera is on its way to a wide view. True while the camera is the guide's. */
   update(dtS: number, flying: boolean): boolean;
-  /** Where the guide stands while the camera is near, for the shadows and the labels; else null. */
+  /** Where the guide stands while the camera is near, or the machine in a close-up, for the shadows and the labels; else null. */
   readonly near: LabelsNear | null;
+  /** The building round the plant follows the theme. */
+  applyTheme(): void;
   debugState(): GuideDebug;
   dispose(): void;
 }
@@ -93,10 +110,12 @@ export interface GuideMode {
 const ease = (k: number): number => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 
-export function createGuideMode({ scene, camera, controls, equipment, link, onLeft }: GuideModeOptions): GuideMode {
+export function createGuideMode({ scene, camera, controls, equipment, link, onCut, onLeft }: GuideModeOptions): GuideMode {
   const { cue, state } = link;
   const canvas = controls.domElement as HTMLElement;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  /** The building round the plant, there as long as a tour lasts (phase 37, D52). */
+  let building: Shell | null = null;
   const figures = new Map<GuideId, GuideFigure>();
   /** Who leads the tour now, or led the last one. */
   let who: GuideId | null = null;
@@ -130,6 +149,20 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
   let meeting = false;
   /** Since when the machine has been shown, from when the guide stood there. */
   let shownS = 0;
+  /** The close-up that is the picture now, and since when. */
+  let closeUp: CloseUpView | null = null;
+  let closeUpS = 0;
+  /** The machine of the last close-up, until the picture is the guide's again: the viewer may have taken the camera there. */
+  let beside: { id: string; xM: number; zM: number; withinM: number } | null = null;
+  /** Where the guide's own camera is, or was before a close-up: there they look, and there the picture comes back to. */
+  const viewerM = new THREE.Vector3();
+  /** Whether the picture has been kept for the fade in this frame. */
+  let kept = false;
+  const beforeCut = (): void => {
+    if (!hasCamera || kept) return;
+    kept = true;
+    onCut();
+  };
   const input: FigureInput = { xM: 0, zM: 0, headingRad: 0, speedMps: 0, gesture: 'rest', showM: null, lookM: null, mouth: 0 };
   const near = { xM: 0, zM: 0, machineId: null as string | null, withinM: 0, labelM: null as THREE.Vector3 | null, labelCentre: new THREE.Vector2(0.5, 1) };
   const labelAnchorsM = new Map(equipment.map(({ id, labelAnchorM }) => [id, new THREE.Vector3(...labelAnchorM)]));
@@ -146,8 +179,11 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
   const view: Framing = { bearingRad: 0, distanceM: 1, heightM: 1, acrossFrac: 0, capFrac: 0 };
   const from: Framing = { ...view };
   const to: Framing = { ...view };
+  const closeUpFraming: Framing = { ...view, capFrac: CLOSE_UP_FRAC };
   let glideS = 0;
   let glideLongS = SWING_S;
+  /** How long the camera has stood by the guide since then, as it comes slowly nearer. */
+  let stoodS = 0;
   let descending = false;
   let startFovDeg = FOV_DEG;
   const startM = new THREE.Vector3();
@@ -186,6 +222,7 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
     } else Object.assign(from, view);
     glideS = 0;
     glideLongS = Math.max(SWING_S, longS);
+    stoodS = 0;
   };
   /** Cuts to another view at once. */
   const cut = (wanted: ShotView): void => {
@@ -193,6 +230,19 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
     aim(from, wanted);
     glideS = SWING_S;
     glideLongS = SWING_S;
+    stoodS = 0;
+  };
+  const setLens = (fovDeg: number): void => {
+    if (camera.fov !== fovDeg) {
+      camera.fov = fovDeg;
+      camera.updateProjectionMatrix();
+    }
+    readLens();
+  };
+  /** The camera is where it should be: what the orbit controls turn round lies straight ahead of it. */
+  const settle = (aheadM: number): void => {
+    camera.updateMatrixWorld();
+    controls.target.copy(camera.position).addScaledVector(ahead.set(0, 0, -1).applyQuaternion(camera.quaternion), aheadM);
   };
   /** Frames the guide where they are; as they walk into a picture, where they will stand. */
   const moveCamera = (wanted: ShotView, dtS: number): void => {
@@ -200,16 +250,12 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
     glideS += dtS;
     const k = still ? 1 : ease(Math.min(1, glideS / (descending ? DOWN_S : glideLongS)));
     if (k >= 1) descending = false;
-    const fovDeg = descending ? lerp(startFovDeg, FOV_DEG, k) : FOV_DEG;
-    if (camera.fov !== fovDeg) {
-      camera.fov = fovDeg;
-      camera.updateProjectionMatrix();
-    }
-    readLens();
+    setLens(descending ? lerp(startFovDeg, FOV_DEG, k) : FOV_DEG);
     aim(to, wanted);
     const swung = descending ? 1 : k;
+    if (k >= 1 && !walksIn) stoodS += dtS;
     view.bearingRad = from.bearingRad + wrapRad(to.bearingRad - from.bearingRad) * swung;
-    view.distanceM = lerp(from.distanceM, to.distanceM, swung);
+    view.distanceM = lerp(from.distanceM, to.distanceM, swung) * (still ? 1 : 1 - NEARER * Math.tanh(stoodS / NEARER_S));
     view.heightM = lerp(from.heightM, to.heightM, swung);
     view.acrossFrac = lerp(from.acrossFrac, to.acrossFrac, swung);
     view.capFrac = lerp(from.capFrac, to.capFrac, swung);
@@ -227,8 +273,39 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
       camera.position.copy(poseM);
       camera.quaternion.copy(poseTurn);
     }
-    camera.updateMatrixWorld();
-    controls.target.copy(camera.position).addScaledVector(ahead.set(0, 0, -1).applyQuaternion(camera.quaternion), AHEAD_M);
+    settle(AHEAD_M);
+    viewerM.copy(camera.position);
+  };
+  /** The close-up: the camera moves slowly past the machine. */
+  const moveCloseUp = (shown: CloseUpView, dtS: number): void => {
+    glideS += dtS;
+    closeUpS += dtS;
+    setLens(FOV_DEG);
+    const way = reducedMotion.matches ? 0 : wayAt(closeUpS);
+    const { lookM: [xM, overFloorM, zM], bearingDeg, distanceM, roomM, heightM } = shown;
+    closeUpFraming.bearingRad = THREE.MathUtils.degToRad(bearingDeg + turnAt(way, shown));
+    closeUpFraming.distanceM = distanceFor(distanceM, roomM, camera.aspect) * nearAt(way);
+    closeUpFraming.heightM = heightM;
+    framePoint(pose, xM, overFloorM, zM, FLOOR_TOP_M, closeUpFraming, lens);
+    camera.position.set(pose.xM, pose.yM, pose.zM);
+    camera.quaternion.setFromEuler(euler.set(pose.pitchRad, -pose.yawRad, 0, 'YXZ'));
+    settle(closeUpFraming.distanceM);
+  };
+  /** Cuts to a close-up, or from it back to the guide (null). If the viewer has taken the camera, it stays with the machine. */
+  const showCloseUp = (shown: CloseUpView | null): void => {
+    if (shown === closeUp) return;
+    beforeCut();
+    closeUp = shown;
+    closeUpS = 0;
+    if (shown && cue.closeUp !== null) beside = { id: cue.closeUp, xM: shown.lookM[0], zM: shown.lookM[2], withinM: Math.max(NEAR_GUIDE_M, 1.4 * shown.roomM) };
+    else if (hasCamera) beside = null;
+    show(shown === null);
+  };
+  /** The close-up that the talk asks for: once the guide has shown the machine they talk about, and with the camera theirs. */
+  const wantedCloseUp = (): CloseUpView | null => {
+    if (cue.closeUp === null || stage === null || phase !== 'there' || !hasCamera || descending) return null;
+    if (cue.machineId !== null && (cue.machineId !== machineId || shownS < SHOW_S)) return null;
+    return CLOSE_UPS[stage]?.[cue.closeUp] ?? null;
   };
 
   /**
@@ -243,7 +320,8 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
     const widthPx = canvas.clientWidth || 1;
     const heightPx = canvas.clientHeight || 1;
     const { coveredPx, cornersPx } = cue;
-    const { width, height, gap } = LABEL_PX;
+    const { gap } = LABEL_PX;
+    const { width, height } = LABEL_PX[widthPx >= LARGE_VIEW_PX ? 'large' : 'small'];
     const leftPx = coveredPx.left + gap;
     const rightPx = widthPx - coveredPx.right - gap;
     const xPx = clamp(((labelM.x + 1) / 2) * widthPx, leftPx, rightPx);
@@ -331,6 +409,9 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
     state.thereAt = 0;
     hasCamera = false;
     if (phase !== 'coming' && phase !== 'there') return;
+    closeUp = null;
+    beside = null;
+    show(true);
     input.gesture = 'rest';
     input.showM = null;
     input.lookM = null;
@@ -353,6 +434,7 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
           if (wayM > 0) offM = place.atM;
           glide(wayM / WALK_MPS);
         } else {
+          beforeCut();
           setOut(next);
           cut(next);
         }
@@ -362,8 +444,10 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
         glide(0);
       }
     }
+    // In a close-up the guide goes on facing the camera that they will be seen by again.
+    const eyeM = closeUp ? viewerM : camera.position;
     input.mouth = cue.mouth;
-    input.lookM = camera.position;
+    input.lookM = eyeM;
     input.showM = null;
     if (place && !reducedMotion.matches && !walkTo(place.atM, dtS)) {
       input.gesture = 'rest';
@@ -377,7 +461,7 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
     input.gesture = showing ? 'show' : cue.doing;
     input.showM = machineM;
     if (showing && shownS < GLANCE_S) input.lookM = machineM;
-    const viewerRad = bearingTo(camera.position);
+    const viewerRad = bearingTo(eyeM);
     const asideRad = machineM ? Math.sign(wrapRad(bearingTo(machineM) - viewerRad)) * (showing ? SHOW_TURN_RAD : TALK_TURN_RAD) : 0;
     if (turnTo(viewerRad + asideRad, dtS) < FACING_RAD) state.thereAt = stop;
   };
@@ -385,6 +469,9 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
   return {
     begin(next) {
       on = true;
+      building ??= createShell();
+      building.applyTheme();
+      scene.add(building.object);
       if (next === who) return;
       // Another one: the one before is gone at once, and the one who comes walks in like at a new stop.
       show(false);
@@ -402,6 +489,7 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
     },
     end() {
       on = false;
+      building?.object.removeFromParent();
     },
     letGo() {
       state.viewerHas = true;
@@ -410,6 +498,7 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
     update(dtS, flying) {
       clockS += dtS;
       phaseS += dtS;
+      kept = false;
       if (!on) {
         if (hasCamera && !flying && stage !== null) onLeft(stage);
         leave();
@@ -440,25 +529,32 @@ export function createGuideMode({ scene, camera, controls, equipment, link, onLe
         }
       }
       if (phase === 'there' && shot) stand(shot, dtS);
+      showCloseUp(wantedCloseUp());
       if (phase === 'leaving' && (reducedMotion.matches || phaseS > LEAVE_S || walkTo(offM, dtS))) {
         show(false);
         enter('away');
       }
-      if (hasCamera && place) moveCamera(place, dtS);
+      if (hasCamera && closeUp) moveCloseUp(closeUp, dtS);
+      else if (hasCamera && place) moveCamera(place, dtS);
+      building?.seenFrom(camera.position.y);
       if (figure?.object.visible) figure.update(dtS, input);
       return hasCamera;
     },
     get near() {
-      if ((phase !== 'coming' && phase !== 'there') || Math.hypot(camera.position.x - input.xM, camera.position.z - input.zM) > NEAR_GUIDE_M) return null;
-      near.xM = input.xM;
-      near.zM = input.zM;
-      near.machineId = cue.machineId;
-      near.labelM = cue.machineId === null ? null : placeLabel(labelAnchorsM.get(cue.machineId));
+      if (phase !== 'coming' && phase !== 'there') return null;
+      const { xM, zM } = beside ?? input;
+      if (Math.hypot(camera.position.x - xM, camera.position.z - zM) > (beside?.withinM ?? NEAR_GUIDE_M)) return null;
+      near.xM = xM;
+      near.zM = zM;
+      near.machineId = beside?.id ?? cue.machineId;
+      near.labelM = near.machineId === null ? null : placeLabel(labelAnchorsM.get(near.machineId));
       return near;
     },
-    debugState: () => ({ who, phase, stage, xM: input.xM, zM: input.zM, camera: hasCamera, machineId }),
+    applyTheme: () => building?.applyTheme(),
+    debugState: () => ({ who, phase, stage, xM: input.xM, zM: input.zM, camera: hasCamera, machineId, closeUp: closeUp && beside ? beside.id : null }),
     dispose() {
       for (const each of figures.values()) each.dispose();
+      building?.dispose();
     },
   };
 }

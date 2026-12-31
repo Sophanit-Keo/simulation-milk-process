@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Snapshot } from '../contracts';
 import { EQUIPMENT_FACTORIES, type Equipment, type EquipmentContext, type EquipmentFactory, type MaterialName } from './equipment';
+import { plainSteel, shineWhereGrey, SHINING } from './steel';
 import { readSceneColor, type SceneColorVar } from './theme';
 
 const MATERIAL_SETTINGS: Record<MaterialName, THREE.MeshStandardMaterialParameters> = {
@@ -38,6 +39,8 @@ export interface EquipmentHost {
    * frees. The Factory board's 3D floor (phase 10) builds its machines on it, with no module of its own here.
    */
   readonly context: EquipmentContext;
+  /** How many models have loaded: the machines have other shapes from then on. */
+  readonly modelsLoaded: number;
   /** Re-reads the theme colours into the shared materials and every machine's own (Equipment.applyTheme). */
   applyTheme(): void;
   update(snapshot: Snapshot, realDtS: number): void;
@@ -47,6 +50,8 @@ export interface EquipmentHost {
 export interface EquipmentHostOptions {
   /** Load the hero models in place of the grey boxes (EquipmentContext.heroModels). */
   heroModels?: boolean;
+  /** The scene has a room for the steel to mirror (steel.ts): the steel shines. */
+  mirrors?: boolean;
 }
 
 export function createEquipmentHost(
@@ -57,6 +62,7 @@ export function createEquipmentHost(
   const materials = Object.fromEntries(
     Object.entries(MATERIAL_SETTINGS).map(([name, settings]) => [name, new THREE.MeshStandardMaterial(settings)]),
   ) as Record<MaterialName, THREE.MeshStandardMaterial>;
+  if (options.mirrors) for (const [name, finish] of Object.entries(SHINING) as [keyof typeof SHINING, THREE.MeshStandardMaterialParameters][]) materials[name].setValues(finish);
 
   const applyMaterials = (): void => {
     for (const [name, colorVar] of Object.entries(THEMED_MATERIALS) as [MaterialName, SceneColorVar][]) {
@@ -83,6 +89,7 @@ export function createEquipmentHost(
       load = loader.loadAsync(`${import.meta.env.BASE_URL}models/${path}`).then((gltf) => {
         if (disposed) disposeModel(gltf.scene);
         else loadedModels.add(gltf.scene);
+        if (options.mirrors) steelOf(path, gltf.scene);
         return gltf.scene;
       });
       loads.set(path, load);
@@ -133,6 +140,9 @@ export function createEquipmentHost(
     equipment,
     materials,
     context: ctx,
+    get modelsLoaded() {
+      return loadedModels.size;
+    },
     applyTheme() {
       applyMaterials();
       // The machines' own materials, their lamps above all (lamps.ts). A machine that throws keeps its colours.
@@ -168,6 +178,24 @@ export function createEquipmentHost(
       loadedTextures.clear();
     },
   };
+}
+
+/** The machines and the conveyors are of steel, for a scene that has something for it to mirror; the trucks and forklifts are painted, the white ones too. */
+function steelOf(path: string, model: THREE.Object3D): void {
+  for (const material of materialsOf(model)) {
+    if (path.startsWith('kenney/conveyor')) plainSteel(material);
+    else if (path.startsWith('hero/') && material.name.endsWith('_paint')) shineWhereGrey(material);
+  }
+}
+
+/** A loaded model's own materials, each once. */
+function materialsOf(model: THREE.Object3D): Set<THREE.MeshStandardMaterial> {
+  const found = new Set<THREE.MeshStandardMaterial>();
+  model.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    for (const material of [child.material].flat()) if (material instanceof THREE.MeshStandardMaterial) found.add(material);
+  });
+  return found;
 }
 
 /** Frees a loaded model's geometries, its materials and the textures they use. */

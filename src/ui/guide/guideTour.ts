@@ -132,11 +132,12 @@ export function createGuideTour({ link, app, view, guide, line, stages, begin, o
     const saidS = lengthsS(talksHere().slice(0, at.talk)) + (at.there ? voice.positionS : 0);
     card.progress(at.stop, saidS / lengthsS(talksHere()));
   };
-  /** The sentence that comes next: its words, and its machine if it names one. */
+  /** The sentence that comes next: its words, its machine if it names one, and the one shown near to meanwhile. */
   const comeTo = (said: number): void => {
     at.said = said;
-    const { point, text } = talk().said[said];
+    const { point, close, text } = talk().said[said];
     if (point !== null) cue.machineId = point;
+    cue.closeUp = close;
     const stage = stages[at.stop];
     card.say(stage.id, tr(stage.name), fill(parsePieces(tr(text)), [name]));
   };
@@ -162,6 +163,7 @@ export function createGuideTour({ link, app, view, guide, line, stages, begin, o
     cue.stop += 1;
     cue.stage = stops[stop].stage;
     cue.machineId = first.point;
+    cue.closeUp = null;
     cue.doing = first.greets ? 'greet' : 'rest';
     cue.mouth = 0;
     setPaused(false);
@@ -315,6 +317,7 @@ export function createGuideTour({ link, app, view, guide, line, stages, begin, o
       voice.dispose();
       card.root.remove();
       sheet.remove();
+      cue.closeUp = null;
       cue.doing = 'rest';
       cue.mouth = 0;
     },

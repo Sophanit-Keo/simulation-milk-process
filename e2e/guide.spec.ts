@@ -9,7 +9,7 @@ import type { Page } from '@playwright/test';
 import type { Lang } from '../src/i18n';
 import { expect, test } from './fixtures';
 import { card, DRAW_CALL_CEILING, drawCalls, expectHeard, guideIn3d, inLang, lineOf, listenIn, press, RECORDINGS, said, step, TALKS, voice, withGuide } from './guideHelpers';
-import { ALL_STAGES, clockTimeS, covered, expectOverview, railButton, showOnRail, viewport, waitForClock, waitForScene, without3d } from './helpers';
+import { ALL_STAGES, clockTimeS, covered, expectOverview, railButton, showOnRail, viewLuminance, viewport, waitForClock, waitForScene, without3d } from './helpers';
 
 const nameOf = (stage: number): string => ALL_STAGES.find(({ id }) => id === stage)?.name ?? '';
 
@@ -69,6 +69,36 @@ test('Vina comes to a stage, says hello, and shows its machines one by one, with
   await expect(page.getByTestId('tour')).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(async () => (await guideIn3d(page))?.phase, { message: 'she walks off', timeout: 30_000 }).toBe('away');
   await expect(viewport(page), 'the stage stays in view').toHaveAttribute('data-focus-stage', '2', { timeout: 40_000 });
+});
+
+test('once she has shown a machine the picture goes near to it while she talks on, and comes back to her; all by day, though the page is dark', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto('/?debug');
+  await waitForScene(page);
+  await waitForClock(page);
+  await page.addStyleTag({ content: '.lil-gui { display: none !important }' });
+  const goingPicture = page.locator('.scene-fade');
+  await expect(goingPicture).toHaveCount(0);
+  expect(await viewLuminance(page), 'the plant in the dark theme').toBeLessThan(0.1);
+  await page.getByTestId('tour').click();
+  await railButton(page, 3).click();
+  await expect(said(page)).toHaveText(lineOf('stage-3'), { timeout: 60_000 });
+  expect(await guideIn3d(page)).toMatchObject({ stage: 3, camera: true, machineId: 'homogenizer', closeUp: null });
+  await expect(page.locator('html'), 'the page keeps its theme').toHaveAttribute('data-theme', 'dark');
+  expect(await viewLuminance(page), 'the hall by day').toBeGreaterThan(0.25);
+
+  const near = (TALKS['stage-3'] ?? []).findIndex(({ close }) => close !== undefined);
+  expect(near).toBeGreaterThan(0);
+  await expect.poll(async () => (await guideIn3d(page))?.closeUp, { message: 'near to the homogenizer', timeout: 30_000 }).toBe('homogenizer');
+  await expect(said(page)).toHaveText(lineOf('stage-3', near));
+  await expect(goingPicture, 'the picture before it has faded').toBeHidden();
+  await expect(page.locator('.equipment-label.is-meant'), 'its name is there').toContainText('Homogenizer');
+  expect(await drawCalls(page), 'draw calls near to it').toBeLessThanOrEqual(DRAW_CALL_CEILING);
+  await expect.poll(async () => (await guideIn3d(page))?.closeUp, { message: 'and back to her', timeout: 30_000 }).toBeNull();
+  expect(await guideIn3d(page)).toMatchObject({ phase: 'there', stage: 3, camera: true });
+
+  await press(page, 'stop');
+  await expect.poll(() => viewLuminance(page), { message: 'the dark theme is back', timeout: 30_000 }).toBeLessThan(0.1);
 });
 
 test('whoever turns the view takes the camera from the guide, here Dara; “Back to Dara” gives it back', async ({ page }) => {

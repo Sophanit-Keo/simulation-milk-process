@@ -52,6 +52,12 @@ describe('the guide’s script (src/data/guide.json)', () => {
     }
   });
 
+  it('has a machine shown near to while the guide talks on (tests/scene/guide/closeUps.test.ts holds the pictures)', () => {
+    const said = talks.find(({ id }) => id === 'stage-3')?.said ?? [];
+    expect(said.map(({ close }) => close)).toContain('homogenizer');
+    expect(said[0]?.close, 'the guide comes first').toBeNull();
+  });
+
   it('shows only machines for which the 3D view has a place, all of them, and the first one first', () => {
     for (const id of STAGE_IDS) {
       const said = talks.find((talk) => talk.id === `stage-${id}`)?.said ?? [];
@@ -140,7 +146,7 @@ describe('the way in a recording', () => {
   });
 
   it('gives a talk without a recording the time that its words take to read', () => {
-    const { startsS, lengthS, url } = recordingOf({ id: 'none', said: [{ text: 'x'.repeat(14), point: null, greets: false }, { text: 'x'.repeat(28), point: null, greets: false }] }, 'vina', 'en');
+    const { startsS, lengthS, url } = recordingOf({ id: 'none', said: [{ text: 'x'.repeat(14), point: null, close: null, greets: false }, { text: 'x'.repeat(28), point: null, close: null, greets: false }] }, 'vina', 'en');
     expect(url).toBe('');
     expect(startsS).toEqual([0, 2.2]);
     expect(lengthS).toBeCloseTo(5.4);

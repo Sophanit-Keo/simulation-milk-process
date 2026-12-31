@@ -13,7 +13,7 @@ interface Recording {
   startsS: number[];
 }
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
-export const { talks: TALKS } = readJson<{ talks: Record<string, { text: string; point?: string }[]> }>('../src/data/guide.json');
+export const { talks: TALKS } = readJson<{ talks: Record<string, { text: string; point?: string; close?: string }[]> }>('../src/data/guide.json');
 export const RECORDINGS = readJson<Record<GuideId, Record<Lang, Record<string, Recording>>>>('../src/data/guideVoice.json');
 const KHMER = Object.assign({}, ...['screen', 'stages', 'start', 'guide'].map((name) => readJson(`../src/i18n/km/${name}.json`))) as Readonly<Record<string, string>>;
 /** A text of the screen in one of the languages. */
@@ -54,7 +54,7 @@ export async function expectHeard(page: Page, talk: string, lang: Lang, guide: G
 }
 
 interface GuideHook {
-  guide(): { who: GuideId | null; phase: string; stage: number | null; camera: boolean; machineId: string | null } | null;
+  guide(): { who: GuideId | null; phase: string; stage: number | null; camera: boolean; machineId: string | null; closeUp: string | null } | null;
   drawCalls(): number;
 }
 /** The guide in the 3D view of a page with ?debug: who, where, and whether the camera is with them. */

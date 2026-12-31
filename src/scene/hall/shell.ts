@@ -1,11 +1,12 @@
 // The building round the plant (phase 33, D39): walls, columns, roof beams and lamps, there only while the inspector
-// walks. The whole-plant view looks down into the halls, which a roof would close; at eye level the halls without walls
-// end in the page's background. The walls face inward only, so the camera flying in from outside looks through them, and
-// nothing of the building casts a shadow: the plant's one sun goes on lighting it. Two draw calls.
+// walks or a guide leads a tour (phase 37, D52). The whole-plant view looks down into the halls, which a roof would close;
+// at eye level the halls without walls end in the page's background. The walls face inward only, so the camera flying in
+// from outside looks through them, and nothing of the building casts a shadow: the plant's one sun goes on lighting it.
+// From above the roof the beams and lamps are left out too. Three draw calls, and one from above.
 import * as THREE from 'three';
-import type { PointM, RectM } from '../layout';
 import { DOOR_X_M } from '../equipment/packs/layout';
 import { DOCK } from '../equipment/scm/layout';
+import type { PointM, RectM } from '../layout';
 import { readSceneColor, sceneIsDark } from '../theme';
 
 /** Clear of the tallest machine, the raw milk silos' 11.4 m. */
@@ -73,6 +74,8 @@ export interface Shell {
   readonly object: THREE.Object3D;
   /** What a walker and the camera cannot pass: the walls and the columns. */
   readonly solid: THREE.Object3D;
+  /** Shows the beams, the roof and the lamps to a camera under them, and leaves them out for one over them. */
+  seenFrom(cameraYM: number): void;
   applyTheme(): void;
   dispose(): void;
 }
@@ -184,7 +187,10 @@ function walls(quads: Quads): void {
   });
 }
 
-function columnsAndRoof(quads: Quads): void {
+/** Lower than this a camera is under the beams. */
+const UNDER_M = ROOF_M - 1.2;
+
+function columns(quads: Quads): void {
   const half = COLUMN_M / 2;
   for (const zM of COLUMN_ROWS_ZM) {
     for (const xM of COLUMN_XM) {
@@ -193,8 +199,11 @@ function columnsAndRoof(quads: Quads): void {
       quads.box('guard', [xM - half - 0.03, 0.02, zM - half - 0.03], [xM + half + 0.03, 1.2, zM + half + 0.03]);
       for (const yM of [0.3, 0.75]) quads.box('kerb', [xM - half - 0.034, yM, zM - half - 0.034], [xM + half + 0.034, yM + 0.2, zM + half + 0.034], true);
     }
-    quads.box('beam', [WEST_M, ROOF_M - 1.0, zM - 0.14], [EAST_M, ROOF_M - 0.2, zM + 0.14]);
   }
+}
+
+function roofAndBeams(quads: Quads): void {
+  for (const zM of COLUMN_ROWS_ZM) quads.box('beam', [WEST_M, ROOF_M - 1.0, zM - 0.14], [EAST_M, ROOF_M - 0.2, zM + 0.14]);
   for (const xM of COLUMN_XM) quads.box('beam', [xM - 0.12, ROOF_M - 0.9, NORTH_M], [xM + 0.12, ROOF_M - 0.2, xM > ROW_WEST_M && xM < ROW_EAST_M ? ROW_SOUTH_M : SOUTH_M]);
   // The roof over the hall and over the row built on to it, seen from below.
   const roof = (x0: number, x1: number, z0: number, z1: number): void => quads.quad('roof', [x0, ROOF_M, z0], [x1, ROOF_M, z0], [x1, ROOF_M, z1], [x0, ROOF_M, z1]);
@@ -218,6 +227,8 @@ function lanes(quads: Quads): void {
   }
 }
 
+/** Brighter than white: the screen's curve (light.ts) then shows it as white. */
+const LAMP_SHINE = 2.5;
 /** Lamp strips under the roof, in rows along the halls. */
 function lampGeometry(): THREE.BufferGeometry {
   const quads = new Quads();
@@ -231,27 +242,33 @@ function lampGeometry(): THREE.BufferGeometry {
 export function createShell(): Shell {
   const object = new THREE.Group();
   object.name = 'building';
-  const quads = new Quads();
-  walls(quads);
-  columnsAndRoof(quads);
-  lanes(quads);
-  const geometry = quads.geometry();
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
   material.name = 'building';
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = 'building-shell';
-  mesh.receiveShadow = true;
-  mesh.raycast = () => {};
+  const part = (name: string, ...draw: readonly ((quads: Quads) => void)[]): { mesh: THREE.Mesh; runs: Quads['runs'] } => {
+    const quads = new Quads();
+    for (const each of draw) each(quads);
+    const mesh = new THREE.Mesh(quads.geometry(), material);
+    mesh.name = name;
+    mesh.receiveShadow = true;
+    mesh.raycast = () => {};
+    return { mesh, runs: quads.runs };
+  };
+  const standing = part('building-shell', walls, columns, lanes);
+  const over = part('building-roof', roofAndBeams);
   const lamps = new THREE.Mesh(lampGeometry(), new THREE.MeshBasicMaterial());
   lamps.name = 'building-lamps';
   lamps.raycast = () => {};
-  object.add(mesh, lamps);
+  object.add(standing.mesh, over.mesh, lamps);
 
-  const colors = geometry.getAttribute('color') as THREE.BufferAttribute;
   const mix = (a: string, b: string, share: number): THREE.Color => new THREE.Color(a).lerp(new THREE.Color(b), share);
   return {
     object,
-    solid: mesh,
+    solid: standing.mesh,
+    seenFrom(cameraYM) {
+      const under = cameraYM < UNDER_M;
+      over.mesh.visible = under;
+      lamps.visible = under;
+    },
     applyTheme() {
       const dark = sceneIsDark();
       const floor = readSceneColor('--floor');
@@ -274,17 +291,21 @@ export function createShell(): Shell {
         door: dark ? mix(steelDark, floor, 0.2) : mix(steelDark, white, 0.35),
         sign: new THREE.Color(readSceneColor('--ok')),
       };
-      let i = 0;
-      for (const { role, count } of quads.runs) {
-        const { r, g, b } = roles[role];
-        for (const end = i + count; i < end; i++) colors.setXYZ(i, r, g, b);
+      for (const { mesh, runs } of [standing, over]) {
+        const colors = mesh.geometry.getAttribute('color') as THREE.BufferAttribute;
+        let i = 0;
+        for (const { role, count } of runs) {
+          const { r, g, b } = roles[role];
+          for (const end = i + count; i < end; i++) colors.setXYZ(i, r, g, b);
+        }
+        colors.needsUpdate = true;
       }
-      colors.needsUpdate = true;
-      lamps.material.color.set(dark ? '#e9f3ff' : '#ffffff');
+      lamps.material.color.set(dark ? '#e9f3ff' : '#ffffff').multiplyScalar(LAMP_SHINE);
     },
     dispose() {
       object.removeFromParent();
-      geometry.dispose();
+      standing.mesh.geometry.dispose();
+      over.mesh.geometry.dispose();
       material.dispose();
       lamps.geometry.dispose();
       lamps.material.dispose();

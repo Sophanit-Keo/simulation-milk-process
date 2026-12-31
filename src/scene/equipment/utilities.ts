@@ -20,7 +20,7 @@ import { boilerPlumeFrac } from './liquid/visuals';
 import type { Equipment, EquipmentFactory } from './types';
 
 /** The preview's 'dark' material: a building, not a machine, so it keeps one colour in both themes. */
-const BUILDING_COLOR = 0x2c343b;
+const BUILDING_COLOR = 0x5b6f7e;
 
 /** Boiler house: footprint centre and size (preview "stage 4 … boiler house"). */
 const HOUSE = { atM: [-17, 1.2, -21.3], sizeM: [3.2, 2.4, 2.2] } as const;

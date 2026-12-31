@@ -1,5 +1,6 @@
 // Where the camera stands and looks so that the guide fills their place in the picture (phase 35, D46): from how far off,
-// from which side and how high, it finds the turn that puts a point just over the cap at one place in it. No three.js here.
+// from which side and how high, it finds the turn that puts a point just over the cap at one place in it; and the same for
+// a machine that is shown near to (phase 37, D54). No three.js here.
 
 /** The point by which a view places the guide in the picture: a hand's breadth over the cap (guideSkeleton.ts: CAP_TOP_M). */
 export const OVER_CAP_M = 1.53;
@@ -52,6 +53,11 @@ export function distanceFor(distanceM: number, roomM: number, aspect: number): n
 
 /** Writes the camera's pose for a view of someone who stands at (xM, zM) into `out`. */
 export function frameGuide(out: CameraPose, xM: number, zM: number, floorM: number, view: Framing, lens: Lens): CameraPose {
+  return framePoint(out, xM, OVER_CAP_M, zM, floorM, view, lens);
+}
+
+/** The same for any point, `overFloorM` high: it comes out where the view has the point over the cap. */
+export function framePoint(out: CameraPose, xM: number, overFloorM: number, zM: number, floorM: number, view: Framing, lens: Lens): CameraPose {
   out.xM = xM + Math.sin(view.bearingRad) * view.distanceM;
   out.yM = floorM + view.heightM;
   out.zM = zM - Math.cos(view.bearingRad) * view.distanceM;
@@ -61,7 +67,7 @@ export function frameGuide(out: CameraPose, xM: number, zM: number, floorM: numb
   const right = acrossFrac * lens.tanHalfHeight * lens.aspect;
   const up = highFrac * lens.tanHalfHeight;
   // And the same way in the plant.
-  const riseM = OVER_CAP_M - view.heightM;
+  const riseM = overFloorM - view.heightM;
   const wayM = Math.hypot(view.distanceM, riseM);
   const long = Math.hypot(right, up, 1);
   const tilt = Math.asin(clamp(((riseM / wayM) * long) / Math.hypot(up, 1), -1, 1));

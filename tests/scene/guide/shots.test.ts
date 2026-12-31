@@ -7,9 +7,9 @@ import { STAGE_IDS, type StageId } from '../../../src/contracts';
 import { frameGuide, type CameraPose, type Framing, type Lens } from '../../../src/scene/guide/framing';
 import { CAP_TOP_M } from '../../../src/scene/guide/guideSkeleton';
 import { SHOTS, walksTo, type ShotView } from '../../../src/scene/guide/shots';
-import { FLOOR_TOP_M } from '../../../src/scene/walk/inspector';
+import { BUILDING_BOUNDS, createShell } from '../../../src/scene/hall/shell';
+import { FLOOR_TOP_M } from '../../../src/scene/layout';
 import { createPlantCells, type PlantCells } from '../../../src/scene/walk/plantCells';
-import { BUILDING_BOUNDS, createShell } from '../../../src/scene/walk/shell';
 import { createWalkGrid, type WalkGrid } from '../../../src/scene/walk/walkGrid';
 import { createSim } from '../../../src/sim';
 import { plantConfig } from '../../helpers/plantConfig';
@@ -37,10 +37,12 @@ const places: Place[] = STAGE_IDS.flatMap((stage) => {
 });
 
 let plant: TestPlant;
-/** The floor with the building's walls, and the plant alone: the tour shows it without them, as the overview does. */
+/** The floor with the building's walls and columns, and the plant alone: from outside a camera sees through the walls. */
 let grid: WalkGrid;
 let open: WalkGrid;
 let cells: PlantCells;
+/** Whether a point is in the hall, or in the row built on to its south. */
+const inHall = (xM: number, zM: number): boolean => (zM < 19.9 ? xM > -64.9 && xM < 41.3 && zM > -56.2 : xM > -12.9 && xM < 32.3 && zM < 38.5);
 
 beforeAll(async () => {
   stubTheme();
@@ -94,8 +96,9 @@ describe('the guides’ places', () => {
     const [xM, zM] = view.atM;
     for (const distanceM of [view.distanceM, view.roomM]) {
       const camera = cameraAt({ ...view, distanceM });
+      const seen = inHall(camera.xM, camera.zM) && inHall(xM, zM) ? grid : open;
       for (const heightM of [CAP_TOP_M - 0.1, 1, 0.55]) {
-        expect(open.clearSight(camera.xM, camera.yM, camera.zM, xM, FLOOR_TOP_M + heightM, zM), `${distanceM} m off, ${heightM} m high`).toBeGreaterThan(0.9);
+        expect(seen.clearSight(camera.xM, camera.yM, camera.zM, xM, FLOOR_TOP_M + heightM, zM), `${distanceM} m off, ${heightM} m high`).toBeGreaterThan(0.9);
       }
     }
   });

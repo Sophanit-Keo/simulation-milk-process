@@ -12,6 +12,8 @@ export interface Said {
   text: string;
   /** The machine they go to and show as they say it. */
   point: string | null;
+  /** The machine that is shown near to meanwhile, without them: after they have shown it, if they do. */
+  close: string | null;
   /** They say it with a sampeah. */
   greets: boolean;
 }
@@ -42,6 +44,7 @@ export const MOUTH_HZ = 12;
 interface LineJson {
   text: string;
   point?: string;
+  close?: string;
   do?: string;
 }
 interface RecordingJson {
@@ -57,7 +60,7 @@ const RECORDINGS = voiceJson as Readonly<Record<GuideId, Readonly<Record<Lang, R
 
 function talk(id: string): Talk | null {
   const lines = TALKS[id];
-  return lines ? { id, said: lines.map(({ text, point, do: does }) => ({ text, point: point ?? null, greets: does === 'greet' })) } : null;
+  return lines ? { id, said: lines.map(({ text, point, close, do: does }) => ({ text, point: point ?? null, close: close ?? null, greets: does === 'greet' })) } : null;
 }
 
 /** A line's stops: the guide says hello before the first stage and goodbye after the last. */

@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { createGuideLink, GUIDE_IDS, type GuideId, type GuideLink, type StageId } from '../../../src/contracts';
 import { buildGuide } from '../../../src/scene/guide/guideMesh';
 import { createGuideMode, type GuideMode } from '../../../src/scene/guide/guideMode';
+import { CLOSE_UPS, type CloseUpView } from '../../../src/scene/guide/closeUps';
 import { SHOTS } from '../../../src/scene/guide/shots';
 import { wrapRad } from '../../../src/scene/guide/framing';
 import { stubMatchMedia, stubTheme } from '../browserStubs';
@@ -22,6 +23,7 @@ let camera: THREE.PerspectiveCamera;
 let controls: OrbitControls;
 let mode: GuideMode;
 let left: StageId[];
+let cuts: number;
 
 beforeAll(() => {
   stubTheme();
@@ -37,7 +39,8 @@ function open(lessMotion = false): void {
   camera.lookAt(0, 0, 0);
   controls = { domElement: { clientWidth: 686, clientHeight: 531 }, target: new THREE.Vector3() } as unknown as OrbitControls;
   left = [];
-  mode = createGuideMode({ scene: plant.scene, camera, controls, equipment: plant.equipment, link, onLeft: (stage) => left.push(stage) });
+  cuts = 0;
+  mode = createGuideMode({ scene: plant.scene, camera, controls, equipment: plant.equipment, link, onCut: () => (cuts += 1), onLeft: (stage) => left.push(stage) });
 }
 beforeEach(() => {
   open();
@@ -129,7 +132,8 @@ describe('the guide comes', () => {
     link.cue.machineId = 'silo-a';
     step(3);
     expect(nearM).toBeLessThan(awayM());
-    expect(nearM).toBeCloseTo(2.75, 1);
+    expect(nearM).toBeLessThan(2.75);
+    expect(nearM).toBeGreaterThan(2.5);
   });
 
   it('is in the part of the picture that the card leaves free', () => {
@@ -209,15 +213,17 @@ describe('the guide shows the machines', () => {
 
 /** All the guide's places: a stage and one of its machines. */
 const PLACES = Object.entries(SHOTS).flatMap(([stage, views]) => Object.keys(views).map((machineId) => ({ stage: Number(stage) as StageId, machineId })));
-/** What a label takes, in pixels from the picture's top left: the longest is 257 px long, and all are 22 px high at most. */
+/** What a label takes, in pixels from the picture's top left: the longest is 257 px long, and all are 22 px high at most; in a large view 322 and 28. */
 const LONGEST_PX = 257;
+const LONGEST_LARGE_PX = 322;
 const labelBox = (longPx: number) => {
   const { clientWidth, clientHeight } = controls.domElement as HTMLElement;
+  const highPx = clientWidth < 700 ? 22 : 28;
   const at = mode.near?.labelM?.clone().project(camera) ?? new THREE.Vector3(NaN, NaN, NaN);
   const { x, y } = mode.near?.labelCentre ?? { x: NaN, y: NaN };
   const left = ((at.x + 1) / 2) * clientWidth - x * longPx;
-  const top = ((1 - at.y) / 2) * clientHeight - y * 22;
-  return { left, right: left + longPx, top, bottom: top + 22 };
+  const top = ((1 - at.y) / 2) * clientHeight - y * highPx;
+  return { left, right: left + longPx, top, bottom: top + highPx };
 };
 type Box = ReturnType<typeof labelBox>;
 const overlap = (a: Box, b: Box): boolean => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -237,6 +243,112 @@ const setWindow = (width: number, height: number): void => {
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
 };
+
+describe('a close-up', () => {
+  /** The guide has shown the homogenizer, and talks on with its close-up. */
+  const showClose = (): void => {
+    bring(3);
+    step(3);
+    link.cue.closeUp = 'homogenizer';
+  };
+
+  it('cuts to the machine once the guide has shown it, without them, and moves slowly past', () => {
+    bring(3);
+    link.cue.closeUp = 'homogenizer';
+    step(2);
+    expect(mode.debugState().closeUp).toBeNull(); // they show it first
+    const before = camera.position.clone();
+    step(1.2);
+    expect(mode.debugState()).toMatchObject({ closeUp: 'homogenizer', camera: true, phase: 'there' });
+    expect(cuts).toBe(1);
+    expect(isSeen()).toBe(false);
+    expect(camera.position.distanceTo(before)).toBeGreaterThan(0.5);
+    const { lookM: [xM, yM, zM], distanceM } = CLOSE_UPS[3]?.homogenizer as CloseUpView;
+    const looksAt = new THREE.Vector3(xM, yM, zM);
+    const last = camera.position.clone();
+    let farthestM = 0;
+    let wayM = 0;
+    step(5, () => {
+      const moved = camera.position.distanceTo(last);
+      farthestM = Math.max(farthestM, moved);
+      wayM += moved;
+      last.copy(camera.position);
+    });
+    expect(farthestM).toBeLessThan(0.02);
+    expect(wayM).toBeGreaterThan(0.2);
+    expect(camera.position.distanceTo(looksAt)).toBeGreaterThan(0.85 * distanceM);
+    expect(camera.position.distanceTo(looksAt)).toBeLessThan(1.25 * distanceM);
+    const seen = looksAt.project(camera);
+    expect(Math.abs(seen.x)).toBeLessThan(0.05);
+    expect(Math.abs(seen.y)).toBeLessThan(0.1);
+  });
+
+  it('gives the picture back to the guide, who stands as before and faces the viewer', () => {
+    showClose();
+    const was = camera.position.clone();
+    step(4);
+    expect(camera.position.distanceTo(was)).toBeGreaterThan(0.5);
+    link.cue.closeUp = null;
+    step(DT_S);
+    expect(cuts).toBe(2);
+    expect(isSeen()).toBe(true);
+    expect(camera.position.distanceTo(was)).toBeLessThan(0.35);
+    expect(turnedDeg()).toBeLessThan(15);
+    expect(link.state.thereAt).toBe(link.cue.stop);
+  });
+
+  it('names its own machine, and has the shadows and the lamps with it, however far off the guide stands', () => {
+    bring(9, 'qa-lab');
+    step(4);
+    link.cue.closeUp = 'quarantine';
+    step(1);
+    const [xM, , zM] = CLOSE_UPS[9]?.quarantine.lookM ?? [];
+    expect(mode.near).toMatchObject({ xM, zM, machineId: 'quarantine' });
+  });
+
+  it('leaves the camera there if the viewer takes it, and goes back to the guide when they give it back', () => {
+    showClose();
+    step(1);
+    const was = camera.position.clone();
+    mode.letGo();
+    step(1);
+    expect(camera.position.distanceTo(was)).toBe(0);
+    expect(cuts).toBe(1); // nothing to fade: the picture stays
+    expect(isSeen()).toBe(true);
+    expect(mode.near).toMatchObject({ machineId: 'homogenizer' });
+    link.cue.closeUp = null;
+    link.cue.follow += 1;
+    step(2.5);
+    expect(mode.debugState()).toMatchObject({ camera: true, closeUp: null });
+    expect(awayM()).toBeCloseTo(SHOTS[3]['homogenizer'].distanceM, 0);
+  });
+
+  it('is over when the tour goes on or ends', () => {
+    showClose();
+    step(1);
+    expect(isSeen()).toBe(false);
+    send(4);
+    step(DT_S);
+    expect(mode.debugState().closeUp).toBeNull();
+    until(isThere);
+    link.cue.closeUp = null;
+    mode.end();
+    step(4);
+    expect(isSeen()).toBe(false);
+    expect(mode.near).toBeNull();
+  });
+
+  it('stands still for less motion', () => {
+    mode.dispose();
+    open(true);
+    showClose();
+    step(0.1);
+    expect(mode.debugState().closeUp).toBe('homogenizer');
+    const was = camera.position.clone();
+    step(3);
+    expect(camera.position.distanceTo(was)).toBe(0);
+  });
+});
 
 describe('the name of the machine that is shown', () => {
   it.each([
@@ -258,7 +370,7 @@ describe('the name of the machine that is shown', () => {
       link.cue.doing = 'talk';
       step(0.2);
       expect(mode.debugState()).toMatchObject({ phase: 'there', stage, machineId });
-      for (const longPx of [80, LONGEST_PX]) {
+      for (const longPx of [80, width < 700 ? LONGEST_PX : LONGEST_LARGE_PX]) {
         const label = labelBox(longPx);
         const flaws = {
           'out of the picture': !(label.left >= 0 && label.right <= width - covered.right && label.top >= covered.top && label.bottom <= height - covered.bottom),

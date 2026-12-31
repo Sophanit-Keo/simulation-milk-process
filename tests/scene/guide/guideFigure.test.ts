@@ -7,7 +7,7 @@ import { GUIDE_IDS, type GuideId } from '../../../src/contracts';
 import { createGuideFigure, type FigureInput, type GuideFigure } from '../../../src/scene/guide/guideFigure';
 import { GUIDE_LOOKS, type GuideColor } from '../../../src/scene/guide/guideLooks';
 import { GUIDE_EYES_M, GUIDE_SCALE, CAP_TOP_M, CHIN_M, HEAD_SCALE, MOUTH_OPEN_M, type GuideJoint } from '../../../src/scene/guide/guideSkeleton';
-import { FLOOR_TOP_M } from '../../../src/scene/walk/inspector';
+import { FLOOR_TOP_M } from '../../../src/scene/layout';
 import { footAt, stanceShare, strideM } from '../../../src/scene/walk/pose';
 import { ANKLE_M, JOINTS } from '../../../src/scene/walk/skeleton';
 

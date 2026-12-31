@@ -1,8 +1,8 @@
 // A tour guide in the plant (phase 35, D45), Vina or Dara (phase 36, D49): the body on its skeleton, moved by guidePose.ts.
 import * as THREE from 'three';
 import type { GuideId } from '../../contracts';
+import { FLOOR_TOP_M } from '../layout';
 import { rig } from '../walk/bodyBuilder';
-import { FLOOR_TOP_M } from '../walk/inspector';
 import { buildGuide } from './guideMesh';
 import { createGuidePose, type Gesture } from './guidePose';
 import { GUIDE_EYES_M, GUIDE_JOINT_NAMES, GUIDE_JOINTS, FACE_JOINTS, type GuideJoint } from './guideSkeleton';

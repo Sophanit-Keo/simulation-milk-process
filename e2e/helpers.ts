@@ -277,6 +277,37 @@ export const press = (page: Page, testId: string): Promise<void> =>
 export const withoutGuide = (page: Page): Promise<unknown> => page.addInitScript((key) => localStorage.setItem(key, 'off'), GUIDE_KEY);
 export const wholePlantButton = (page: Page): Locator => page.locator('#rail [data-testid="overview"]');
 export const viewport = (page: Page): Locator => page.locator('#viewport');
+/** What the 3D view is drawn on; on a guided tour the picture that goes lies over it for a moment (src/scene/fade.ts). */
+export const viewCanvas = (page: Page): Locator => page.locator('#viewport canvas:not(.scene-fade)');
+
+/**
+ * Mean relative luminance of what the 3D view shows (a screenshot of its canvas, scaled down in the page). The
+ * scene's background (--scene-bg) fills most of it, so it is low in the dark theme and high in the light one.
+ * __scene does not expose the renderer's clear colour, and the app never reads WebGL pixels back, so the test
+ * reads the screen instead.
+ */
+export async function viewLuminance(page: Page): Promise<number> {
+  const png = await viewCanvas(page).screenshot();
+  return page.evaluate(async (base64) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${base64}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 36;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('no 2D context');
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    const linear = (value: number): number => {
+      const c = value / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 4) sum += 0.2126 * linear(data[i]) + 0.7152 * linear(data[i + 1]) + 0.0722 * linear(data[i + 2]);
+    return sum / (data.length / 4);
+  }, png.toString('base64'));
+}
 
 /** Mean real time between the page's frames, over a few frames. */
 export async function frameMs(page: Page, frames = 5): Promise<number> {
