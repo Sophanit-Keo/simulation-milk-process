@@ -70,6 +70,17 @@ describe('the floor that mirrors the hall', () => {
     }
   });
 
+  it('holds all of the floor that is on the screen: the camera under it looks up as the real one looks down', () => {
+    mirror.draw(renderer, scene, camera);
+    for (const [acrossFrac, highFrac] of [[-0.98, -0.98], [0.98, -0.98], [-0.98, -0.3], [0.98, -0.3], [0, -0.6]]) {
+      const way = new THREE.Vector3(acrossFrac, highFrac, 0.5).unproject(camera).sub(camera.position);
+      const onFloor = camera.position.clone().addScaledVector(way, (FLOOR_M - camera.position.y) / way.y);
+      const place = new THREE.Vector4(onFloor.x, onFloor.y, onFloor.z, 1).applyMatrix4(mirror.matrix);
+      expect(Math.abs((2 * place.x) / place.w - 1)).toBeCloseTo(Math.abs(acrossFrac), 6);
+      expect(Math.abs((2 * place.y) / place.w - 1)).toBeCloseTo(Math.abs(highFrac), 6);
+    }
+  });
+
   it('is not there for a camera under the floor', () => {
     camera.position.y = -1;
     expect(mirror.draw(renderer, scene, camera)).toBe(false);

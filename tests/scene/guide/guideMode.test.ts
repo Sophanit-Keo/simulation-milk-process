@@ -330,7 +330,9 @@ describe('a close-up', () => {
     send(4);
     step(DT_S);
     expect(mode.debugState().closeUp).toBeNull();
+    expect(cuts).toBe(1); // the camera flies on from the machine: no cut, and nothing to fade
     until(isThere);
+    expect(mode.near?.machineId).toBe(link.cue.machineId);
     link.cue.closeUp = null;
     mode.end();
     step(4);
