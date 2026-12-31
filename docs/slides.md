@@ -2,7 +2,7 @@
 
 # Presentation slides
 
-Fourteen slides, about 20 minutes with the live demos (slide 8, and the yogurt demo after slide 8b). One slide per heading; the lines under it are what goes on the slide, and *Say* is the speaker note. Figures come from the [report](report.md).
+Fifteen slides, about 20 minutes with the live demos (slide 8, and the yogurt demo after slide 8b). One slide per heading; the lines under it are what goes on the slide, and *Say* is the speaker note. Figures come from the [report](report.md).
 
 ## 1. UHT milk plant simulation
 
