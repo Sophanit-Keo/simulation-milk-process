@@ -1,6 +1,6 @@
 import './styles/app.css';
 import './styles/khmer.css';
-import { checkPlantConfig, createViewBus, createWalkLink, msToS, parseStages, type Command, type PlantConfig, type Snapshot } from './contracts';
+import { checkPlantConfig, createGuideLink, createViewBus, createWalkLink, msToS, parseStages, type Command, type PlantConfig, type Snapshot } from './contracts';
 import plantJson from './data/plant.json';
 import stagesJson from './data/stages.json';
 import { currentLang, watchLang } from './i18n';
@@ -38,8 +38,10 @@ function start(): void {
   const bus = createViewBus();
   // The QA walk's keys and position, which the HUD and the 3D view share frame by frame (phase 33).
   const walk = createWalkLink();
+  // The tour guide's words and hands, from the HUD, and whether he stands there yet, from the 3D view (phase 35).
+  const guide = createGuideLink();
   // The separator, homogenizer, fillers and palletizer load their hero models over their grey boxes; ?greybox keeps the boxes.
-  const world = createWorld(viewport, bus, { heroModels: !params.has('greybox'), walk });
+  const world = createWorld(viewport, bus, { heroModels: !params.has('greybox'), walk, guide });
   const makeHud = (from?: HudState) => {
     if (currentLang() !== 'en' || from) translatePage(appRoot);
     return createHud(appRoot, dispatch, bus, stages, {
@@ -56,6 +58,7 @@ function start(): void {
       },
       setpointMax: { fillerRatePacksPerH: config.fillers.maxRatePacksPerH },
       walk,
+      guide,
       from,
     });
   };
@@ -92,7 +95,7 @@ function start(): void {
       for (const command of pending.splice(0)) sim.dispatch(command); // 1. UI input → commands
       sim.step(realDtS); // 2. continuous steps, then due events
       snapshot = sim.snapshot(); // 3. one plain-object snapshot
-      hud.frame(); // 4. what the HUD must do every frame: the QA walk's keys and map
+      hud.frame(); // 4. what the HUD must do every frame: the QA walk's keys and map, the tour guide's words
       world.update(snapshot, realDtS); // 5. 3D scene from the snapshot
 
       // 6. HUD and charts, throttled on real time, not the clamped frame time: slow frames don't slow them down.

@@ -56,19 +56,17 @@ const BUTTONS: Readonly<Record<Lang, { name: string; title: string }>> = {
   km: { name: 'ខ្មែរ', title: 'បង្ហាញជាភាសាខ្មែរ · Show in Khmer' },
 };
 
-const TEST_ID = 'lang-toggle';
-
 /**
  * A button that switches between English and Khmer. It names the language it switches to, in that language. The plant
  * runs on: main.ts builds the HUD anew in the other language, and this button with it, so the focus goes to the new one.
  */
-export function createLangToggle(signal: AbortSignal): HTMLButtonElement {
+export function createLangToggle(signal: AbortSignal, testId = 'lang-toggle'): HTMLButtonElement {
   const next: Lang = currentLang() === 'km' ? 'en' : 'km';
   const button = el('button', 'link lang-toggle', BUTTONS[next].name);
   button.type = 'button';
   button.lang = next;
   button.title = BUTTONS[next].title;
-  button.dataset.testid = TEST_ID;
+  button.dataset.testid = testId;
   onPress(
     button,
     () => {
@@ -77,7 +75,7 @@ export function createLangToggle(signal: AbortSignal): HTMLButtonElement {
       void showLang(next).then((shown) => {
         button.disabled = false;
         if (shown) keepLang(next);
-        const now = document.querySelector<HTMLButtonElement>(`[data-testid="${TEST_ID}"]`);
+        const now = document.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
         if (byKeyboard) now?.focus();
       });
     },

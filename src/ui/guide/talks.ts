@@ -1,0 +1,98 @@
+// What Dara says at each stop, and when (phase 35, D47): his words from src/data/guide.json, and from
+// src/data/guideVoice.json, which assets/guide/join.py writes, how long each recording is, where its sentences begin and
+// how far his mouth is open meanwhile. No DOM here.
+import type { LineId, StageId } from '../../contracts';
+import guideJson from '../../data/guide.json';
+import voiceJson from '../../data/guideVoice.json';
+import type { Lang } from '../../i18n';
+
+/** One sentence or two: a subtitle. */
+export interface Said {
+  /** In English; its Khmer is src/i18n/km/guide.json's. */
+  text: string;
+  /** The machine he goes to and shows as he says it. */
+  point: string | null;
+  /** He says it with a sampeah. */
+  greets: boolean;
+}
+
+/** What he says in one go: a hello, a stage, a goodbye. One recording in each language. */
+export interface Talk {
+  id: string;
+  said: readonly Said[];
+}
+
+export interface Recording {
+  /** The sound file, from the app's root. */
+  url: string;
+  lengthS: number;
+  /** Where each sentence begins. */
+  startsS: readonly number[];
+  /** How far his mouth is open, MOUTH_HZ times a second: a digit from 0, shut, to 9, wide open. */
+  mouth: string;
+}
+
+export interface GuideStop {
+  stage: StageId;
+  talks: readonly Talk[];
+}
+
+export const MOUTH_HZ = 12;
+
+interface LineJson {
+  text: string;
+  point?: string;
+  do?: string;
+}
+interface RecordingJson {
+  hash: string;
+  /** The words that were said, as a hash: the tests compare it with the script of today. */
+  words: string;
+  lengthS: number;
+  startsS: number[];
+  mouth: string;
+}
+const TALKS = guideJson.talks as Readonly<Record<string, readonly LineJson[]>>;
+const RECORDINGS = voiceJson as Readonly<Record<Lang, Readonly<Record<string, RecordingJson>>>>;
+
+function talk(id: string): Talk | null {
+  const lines = TALKS[id];
+  return lines ? { id, said: lines.map(({ text, point, do: does }) => ({ text, point: point ?? null, greets: does === 'greet' })) } : null;
+}
+
+/** A line's stops: he says hello before the first stage and goodbye after the last. */
+export function stopsOf(line: LineId, stages: readonly StageId[]): GuideStop[] {
+  return stages.map((stage, index) => {
+    const ids = [index === 0 && `hello-${line}`, `stage-${stage}`, index === stages.length - 1 && `bye-${line}`];
+    return { stage, talks: ids.flatMap((id) => (id === false ? [] : (talk(id) ?? []))) };
+  });
+}
+
+/** A talk's recording in a language; without one, as long as its words take to read. */
+export function recordingOf({ id, said }: Talk, lang: Lang): Recording {
+  const made = RECORDINGS[lang][id];
+  if (made && made.startsS.length === said.length) return { ...made, url: `audio/guide/${lang}/${id}.mp3?v=${made.hash}` };
+  const startsS: number[] = [];
+  let lengthS = 0;
+  for (const { text } of said) {
+    startsS.push(lengthS);
+    lengthS += 1.2 + text.length / 14;
+  }
+  return { url: '', lengthS, startsS, mouth: '' };
+}
+
+/** The sentence he says `positionS` into a recording. */
+export function saidAt({ startsS }: Recording, positionS: number): number {
+  let at = 0;
+  while (at + 1 < startsS.length && (startsS[at + 1] ?? Infinity) <= positionS) at += 1;
+  return at;
+}
+
+/** How far his mouth is open then: 0 shut, 1 wide open. */
+export function mouthAt({ mouth }: Recording, positionS: number): number {
+  const at = Math.max(0, positionS * MOUTH_HZ);
+  const index = Math.floor(at);
+  const here = Number(mouth[index] ?? 0);
+  const next = Number(mouth[index + 1] ?? 0);
+  return (here + (next - here) * (at - index)) / 9;
+}

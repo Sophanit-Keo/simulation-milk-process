@@ -193,6 +193,17 @@ button {
   cursor: not-allowed;
   opacity: 0.6;
 }
+/* A line drawing on a button (src/ui/icons.ts). */
+.icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 /* The caret says it opens a menu, as the preview's Scenarios summary did. Drawn: the sign ▾ comes from whatever font has
    it, and beside Khmer that may be one where it is a dot. */
 .btn-menu::after {
@@ -1001,8 +1012,14 @@ noscript .overlay-loading {
   box-shadow: var(--glow-accent);
   transition: width 250ms linear;
 }
+/* "Call Dara" (phase 35) and "Stop tour". */
+.tour-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
 .tour-stop {
-  align-self: flex-end;
   padding: 6px 10px;
   font-size: 13px;
 }

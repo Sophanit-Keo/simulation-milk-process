@@ -140,8 +140,11 @@
     margin-left: -4px;
   }
 }
-/* A phone: the banner's summary wraps rather than end in "…". */
+/* A phone: the line under the plant's name may take two, and the banner's summary wraps rather than end in "…". */
 @media (max-width: 720px) {
+  :root:lang(km) .brand p {
+    line-height: 1.6;
+  }
   :root:lang(km) .sc-summary {
     line-height: 1.6;
     white-space: normal;

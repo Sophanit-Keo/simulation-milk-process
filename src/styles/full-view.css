@@ -53,27 +53,39 @@
   }
 }
 
-/* The scenario's banner and the tour's caption share the view's top edge with the buttons: beside them where the view
-   has the width, else a row lower. The hint for the mouse goes where it would lie under the legend. (Two classes each:
-   app.css, which places them first, comes after this file.) */
+/* The scenario's banner and the tour's caption share the view's top edge with the buttons, which take up to 342 px (in
+   Khmer): beside them where the view has the width, else a row lower. The hint for the mouse goes where it would lie under
+   the legend. (Two classes each: app.css, which places them first, comes after this file.) */
 .view {
   container: view / inline-size;
 }
 .view .overlay-scenario {
-  max-width: min(460px, calc(100% - 262px));
+  max-width: min(460px, calc(100% - 372px));
 }
-@container view (max-width: 650px) {
+@container view (max-width: 800px) {
   .view .overlay-scenario {
     top: 54px;
     max-width: calc(100% - 20px);
   }
+}
+@container view (max-width: 650px) {
   .view .overlay-hint {
     display: none;
   }
 }
-@container view (max-width: 1120px) {
+@container view (max-width: 1290px) {
   .view .overlay-tour {
     top: 54px;
+  }
+}
+/* A phone: the three buttons closer together, so they keep to one row. */
+@container view (max-width: 365px) {
+  .view .view-tools {
+    gap: 6px;
+  }
+  .view .view-tool {
+    padding-inline: 7px;
+    font-size: 13px;
   }
 }
 
@@ -157,6 +169,17 @@
     left: var(--full-left);
     width: min(560px, calc(100% - 360px));
     transform: none;
+  }
+}
+/* "Tour with Dara" stands beside the bar where there is room for it. */
+@media (min-width: 1260px) {
+  .app[data-full] .bar {
+    max-width: calc(100% - 409px);
+  }
+}
+@media (max-width: 1259px) {
+  .app[data-full] .guide-call {
+    display: none;
   }
 }
 /* The bar without the plant's state, which has no room beside the panel in either language. */

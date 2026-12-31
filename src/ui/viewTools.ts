@@ -26,6 +26,8 @@ export interface ViewToolsOptions {
 }
 
 export interface ViewTools {
+  /** The buttons over the 3D view, in a row. */
+  readonly root: HTMLElement;
   /** The QA round so far, once there has been a walk. */
   readonly round: Round | undefined;
   /** F. */
@@ -151,6 +153,7 @@ export function createViewTools({ app, view, viewport, bus, walk, stages, dispat
   onPress(fullButton, toggleFull, signal);
 
   return {
+    root,
     get round() {
       return walkHud?.game.round ?? round;
     },
