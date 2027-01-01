@@ -1,18 +1,16 @@
-// The "Tour" buttons (phases 5, 20 and 32): one tour for each line, from the rail. Dara leads it (phase 35, D45): he comes
-// to each stage and explains it by voice; or, for a viewer who would rather read, it shows two lines of text at each stage
-// (tour.ts), as it does when his part cannot be loaded. The choice is made on the tour itself and kept in this browser.
-// "Tour with Dara", over the 3D view, always calls him, for the line that is open. His part of the program and his voice
-// load when he is first asked for.
-import { lineOfStage, type GuideLink, type LineId, type StageId, type StageInfo, type ViewBus, type ViewEvent } from '../contracts';
+// The "Tour" buttons (phases 5, 20 and 32): one tour for each line, from the rail. A guide leads it, Vina or Dara (phases 35
+// and 36, D45 and D49): they come to each stage and explain it by voice; or, for a viewer who would rather read, it shows two
+// lines of text at each stage (tour.ts), as it does when the guide's part cannot be loaded. The start screen asks who leads
+// (start/), and begins a tour here too; "Guided tour", over the 3D view, opens it for the line on the panel. The guide's part
+// of the program and the voice load when they are first asked for.
+import { lineOfStage, type GuideId, type GuideLink, type LineId, type StageId, type StageInfo, type ViewBus, type ViewEvent } from '../contracts';
 import { msg, t, tr } from '../i18n';
-import { el, onPress, setAttr } from './dom';
+import { el, onPress, setAttr, setText } from './dom';
 import type { GuideAt, GuideTour } from './guide/guideTour';
+import { chosenGuide, GUIDE_NAMES, keepWantsGuide, wantsGuide } from './guideChoice';
 import type { StageRail } from './stageRail';
 import { createTour, SCM_TOUR_STOP_S, TOUR_STOP_S, YOGURT_TOUR_STOP_S, type Tour } from './tour';
 import { wakePlayer } from './voicePlayer';
-
-/** Where the choice between Dara and the captions is kept. */
-export const GUIDE_KEY = 'simulation-milk-process:guide';
 
 /** The tours after the first, each through its own line's stages: the yogurt's (phase 20), the condensed milk's (phase 32). */
 const LINE_TOURS: readonly { line: LineId; name: string; stopS: number }[] = [
@@ -20,35 +18,44 @@ const LINE_TOURS: readonly { line: LineId; name: string; stopS: number }[] = [
   { line: 'scm', name: msg('Condensed milk'), stopS: SCM_TOUR_STOP_S },
 ];
 
-/** The tour that Dara leads, for the HUD that is built in another language meanwhile: he goes on in that one. */
+/** The tour that a guide leads, for the HUD that is built in another language meanwhile: they go on in that one. */
 export interface LedTour {
   line: LineId;
+  guide: GuideId;
   at: GuideAt;
 }
 
 export interface ToursOptions {
   app: HTMLElement;
-  /** The 3D view's box, where the captions and Dara's card go. */
+  /** The 3D view's box, where the captions and the guide's card go. */
   view: HTMLElement;
-  /** The buttons over it (viewTools.ts): Dara's stands first among them. */
+  /** The buttons over it (viewTools.ts): "Guided tour" stands first among them. */
   tools: HTMLElement;
   railRoot: HTMLElement;
   rail: StageRail;
   bus: ViewBus;
-  /** What Dara shares with the 3D view; without it the tours show their captions. */
+  /** What the guide shares with the 3D view; without it the tours show their captions. */
   guide: GuideLink | undefined;
   lines: readonly LineId[];
   stagesOf(line: LineId): readonly StageInfo[];
-  /** The stage on the panel, whose line Dara shows from the 3D view's button. */
+  /** The stage on the panel, whose line "Guided tour" is for. */
   stage(): StageId | null;
-  /** Dara's tour in the HUD that this one takes over from. */
+  /** The guide's tour in the HUD that this one takes over from. */
   from?: LedTour | undefined;
+  /** Opens the start screen on its tours, this line's picked; without it there is no button for that. */
+  onAskTour: ((line: LineId) => void) | undefined;
+  /** A tour is over: at its end, or because the viewer stopped it. */
+  onOver: ((line: LineId, atEnd: boolean) => void) | undefined;
   signal: AbortSignal;
 }
 
 export interface Tours {
-  /** Dara's tour, if he leads one. */
+  /** A guide leads a tour, or is on the way. */
+  readonly guided: boolean;
+  /** The guide's tour, once they lead one. */
   state(): LedTour | undefined;
+  /** Has a guide lead a line's tour, from its beginning. */
+  begin(line: LineId, guide: GuideId): void;
   /** Four times a second; nowMs is real time (performance.now()). */
   update(nowMs: number): void;
   /** Every frame, before the 3D view's. */
@@ -61,38 +68,23 @@ interface LineTour {
   line: LineId;
   stages: readonly StageInfo[];
   button: HTMLButtonElement;
-  /** What the button says that it starts: Dara's tour, or the captions'. */
-  titles: Readonly<Record<'guide' | 'captions', string>>;
+  /** What the button says that it starts: a tour with this guide, or the captions'. */
+  titles: Readonly<{ guide(name: string): string; captions: string }>;
   captions: Tour;
 }
 
 type GuideModule = typeof import('./guide/guideTour');
-/** Dara's part of the program, once it has loaded. */
+/** The guide's part of the program, once it has loaded. */
 let loaded: GuideModule | null = null;
 
-function wantsGuide(): boolean {
-  try {
-    return localStorage.getItem(GUIDE_KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
-function keepGuide(on: boolean): void {
-  try {
-    localStorage.setItem(GUIDE_KEY, on ? 'on' : 'off');
-  } catch {
-    // Storage blocked: the choice lasts for this tour.
-  }
-}
-
-export function createTours({ app, view, tools, railRoot, rail, bus, guide, lines, stagesOf, stage, from, signal }: ToursOptions): Tours {
+export function createTours({ app, view, tools, railRoot, rail, bus, guide: link, lines, stagesOf, stage, from, onAskTour, onOver, signal }: ToursOptions): Tours {
   const tours: LineTour[] = [];
-  /** The tour that Dara leads or, while his part still loads, will lead; and his own side of it. */
-  let led: LineTour | null = null;
-  let dara: GuideTour | null = null;
-  /** Counts up with every call for him, so that one called off while he loads brings no one. */
+  /** The tour that a guide leads or, while their part still loads, will lead; and their own side of it. */
+  let led: { tour: LineTour; guide: GuideId } | null = null;
+  let leader: GuideTour | null = null;
+  /** Counts up with every call for a guide, so that one called off while they load brings no one. */
   let calls = 0;
-  /** True while the tours themselves emit, so their own events don't end Dara's. */
+  /** True while the tours themselves emit, so their own events don't end the guide's. */
   let emitting = false;
 
   const wait = el('p', 'overlay overlay-loading view-wait');
@@ -100,7 +92,8 @@ export function createTours({ app, view, tools, railRoot, rail, bus, guide, line
   wait.dataset.testid = 'guide-wait';
   const dot = el('span', 'loading-dot');
   dot.setAttribute('aria-hidden', 'true');
-  wait.append(dot, tr('Dara is on his way…'));
+  const waitText = el('span');
+  wait.append(dot, waitText);
   wait.hidden = true;
   view.append(wait);
 
@@ -111,12 +104,13 @@ export function createTours({ app, view, tools, railRoot, rail, bus, guide, line
   };
   const endGuide = (goHome: boolean): void => {
     if (!led) return;
-    setAttr(led.button, 'aria-pressed', 'false');
+    setAttr(led.tour.button, 'aria-pressed', 'false');
     led = null;
+    delete app.dataset.guided;
     calls += 1;
     wait.hidden = true;
-    dara?.dispose();
-    dara = null;
+    leader?.dispose();
+    leader = null;
     emit({ type: 'tour', on: false });
     if (goHome) emit({ type: 'overview' });
   };
@@ -126,43 +120,49 @@ export function createTours({ app, view, tools, railRoot, rail, bus, guide, line
   };
   /** With whom the tours go on from now on; the buttons say it. */
   const showTitles = (): void => {
-    const by = guide && wantsGuide() ? 'guide' : 'captions';
-    for (const { button, titles } of tours) setAttr(button, 'title', titles[by]);
+    const name = link && wantsGuide() ? tr(GUIDE_NAMES[chosenGuide()]) : null;
+    for (const { button, titles } of tours) setAttr(button, 'title', name === null ? titles.captions : titles.guide(name));
   };
   const choose = (withGuide: boolean): void => {
-    keepGuide(withGuide);
+    keepWantsGuide(withGuide);
     showTitles();
   };
   const startCaptions = (tour: LineTour, stop: number): void => {
     stopAll();
     tour.captions.start(stop);
   };
-  /** Calls Dara, to begin at a stop or to go on where he was; the press that did so lets his voice be heard. */
-  const callDara = (link: GuideLink, tour: LineTour, begin: number | GuideAt): void => {
+  /** Calls a guide, to begin at a stop or to go on where they were; the press that did so lets the voice be heard. */
+  const callGuide = (own: GuideLink, tour: LineTour, guide: GuideId, begin: number | GuideAt): void => {
     stopAll();
-    led = tour;
+    led = { tour, guide };
+    app.dataset.guided = guide; // in the full view the plant, the guide and the words have the screen (styles/guide.css)
     const call = ++calls;
     setAttr(tour.button, 'aria-pressed', 'true');
-    // The 3D view gets him ready meanwhile.
-    emit({ type: 'tour', on: true, guide: true });
+    // The 3D view gets them ready meanwhile.
+    emit({ type: 'tour', on: true, guide });
     const bring = ({ createGuideTour }: GuideModule): void => {
       wait.hidden = true;
-      dara = createGuideTour({
-        link,
+      leader = createGuideTour({
+        link: own,
         app,
         view,
+        guide,
         line: tour.line,
         stages: tour.stages,
         begin,
-        onStage: (stage) => emit({ type: 'selectStage', stage }),
+        onStage: (id) => emit({ type: 'selectStage', stage: id }),
         onCaptionsOnly: (stop) => {
           choose(false);
           startCaptions(tour, stop);
         },
-        onOver: endGuide,
+        onOver: (atEnd) => {
+          endGuide(atEnd);
+          onOver?.(tour.line, atEnd);
+        },
       });
     };
     if (loaded) return bring(loaded);
+    setText(waitText, t`${tr(GUIDE_NAMES[guide])} is on the way…`);
     wait.hidden = false;
     import('./guide/guideTour').then(
       (module) => {
@@ -176,11 +176,11 @@ export function createTours({ app, view, tools, railRoot, rail, bus, guide, line
     );
   };
 
-  /** Dara is asked for by name: from now on he leads the tours. */
-  const askForDara = (link: GuideLink, tour: LineTour, stop: number): void => {
+  /** A guide is asked for: from now on one leads the tours. */
+  const askForGuide = (own: GuideLink, tour: LineTour, stop: number, guide: GuideId = chosenGuide()): void => {
     choose(true);
     wakePlayer();
-    callDara(link, tour, stop);
+    callGuide(own, tour, guide, stop);
   };
   const addTour = (line: LineId, button: HTMLButtonElement, titles: LineTour['titles'], stopS: number, testIdSuffix: string, stepText: (stage: StageInfo, index: number, stops: number) => string): void => {
     const stages = stagesOf(line);
@@ -193,17 +193,18 @@ export function createTours({ app, view, tools, railRoot, rail, bus, guide, line
       testIdSuffix,
       stepText,
       onChange: (running) => setAttr(button, 'aria-pressed', String(running)),
-      onCallGuide: guide ? (stop) => askForDara(guide, tour, stop) : undefined,
+      onOver: (atEnd) => onOver?.(line, atEnd),
+      guideName: () => tr(GUIDE_NAMES[chosenGuide()]),
+      onCallGuide: link ? (stop) => askForGuide(link, tour, stop) : undefined,
     });
     const tour: LineTour = { line, stages, button, titles, captions };
     tours.push(tour);
     onPress(
       button,
       () => {
-        if (led === tour || captions.running) return stopAll();
-        if (!guide || !wantsGuide()) return startCaptions(tour, 0);
-        wakePlayer();
-        callDara(guide, tour, 0);
+        if (led?.tour === tour || captions.running) return stopAll();
+        if (!link || !wantsGuide()) return startCaptions(tour, 0);
+        askForGuide(link, tour, 0);
       },
       signal,
     );
@@ -219,7 +220,7 @@ export function createTours({ app, view, tools, railRoot, rail, bus, guide, line
   // The UHT line's starts from the rail head, before "Whole plant": it walks the rail's stages in order.
   const first = tourButton('link tour-open', 'tour', tr('Tour'));
   const firstTitles = {
-    guide: tr('Dara shows you stages 1 to 10 and explains each, in English or Khmer, in 4 to 5 minutes'),
+    guide: (name: string) => t`${name} shows you stages 1 to 10 and explains each, in English or Khmer, in 4 to 5 minutes`,
     captions: tr('Guided tour: stages 1 to 10 with a caption each, about 3 minutes'),
   };
   const overview = railRoot.querySelector('button[data-testid="overview"]');
@@ -241,7 +242,7 @@ export function createTours({ app, view, tools, railRoot, rail, bus, guide, line
     );
     const [firstId, lastId] = [own[0]?.id ?? '', own.at(-1)?.id ?? ''];
     const titles = {
-      guide: t`${name} tour: Dara shows you stages ${firstId} to ${lastId} and explains each, about 3 minutes`,
+      guide: (who: string) => t`${name} tour: ${who} shows you stages ${firstId} to ${lastId} and explains each, about 3 minutes`,
       captions: t`${name} tour: stages ${firstId} to ${lastId} with a caption each, about 2 minutes`,
     };
     button.setAttribute('aria-label', t`${name} tour`);
@@ -253,41 +254,49 @@ export function createTours({ app, view, tools, railRoot, rail, bus, guide, line
 
   showTitles();
 
-  // And the way to Dara from the 3D view itself. While he leads a tour his card has the buttons, and this one is away (guide.css).
-  const callButton = guide ? el('button', 'btn view-tool guide-call', tr('Tour with Dara')) : null;
-  if (guide && callButton) {
-    callButton.type = 'button';
-    callButton.dataset.testid = 'tour-dara';
-    callButton.title = tr('Dara, your guide, shows you the plant and explains it by voice, in English or Khmer');
-    tools.prepend(callButton);
+  // And the way to a guided tour from the 3D view itself. While a guide leads one their card has the buttons, and this one is away (guide.css).
+  const askButton = link && onAskTour ? el('button', 'btn view-tool guide-call', tr('Guided tour')) : null;
+  if (askButton && onAskTour) {
+    askButton.type = 'button';
+    askButton.dataset.testid = 'guided-tour';
+    askButton.title = tr('Vina or Dara shows you the plant and explains it by voice, in English or Khmer');
+    tools.prepend(askButton);
     onPress(
-      callButton,
+      askButton,
       () => {
         const id = stage();
-        const tour = (id !== null && tours.find(({ line }) => line === lineOfStage(id))) || tours[0];
-        if (tour) askForDara(guide, tour, 0);
+        onAskTour(id === null ? 'uht' : lineOfStage(id));
       },
       signal,
     );
   }
 
-  // A stage of his tour, picked on the rail or in the plant, he goes to; anything else that moves the view ends it where it
-  // is: another line's stage, Escape or "Whole plant", a batch picked in quarantine, the walk.
+  // A stage of their tour, picked on the rail or in the plant, the guide goes to; anything else that moves the view ends it
+  // where it is: another line's stage, Escape or "Whole plant", a batch picked in quarantine, the walk.
   const stopListening = bus.on((event) => {
     if (emitting || !led) return;
-    if (event.type === 'selectStage' && dara?.pick(event.stage)) return;
+    if (event.type === 'selectStage' && leader?.pick(event.stage)) return;
     if (event.type === 'tour' ? !event.on : true) endGuide(false);
   });
 
   const kept = from && tours.find(({ line }) => line === from.line);
-  if (guide && kept) callDara(guide, kept, from.at);
+  if (link && kept) callGuide(link, kept, from.guide, from.at);
 
   return {
-    state: () => (led && dara ? { line: led.line, at: dara.at } : undefined),
+    get guided() {
+      return led !== null;
+    },
+    state: () => (led && leader ? { line: led.tour.line, guide: led.guide, at: leader.at } : undefined),
+    begin(line, guide) {
+      const tour = tours.find((each) => each.line === line);
+      if (!tour) return;
+      if (link) askForGuide(link, tour, 0, guide);
+      else startCaptions(tour, 0);
+    },
     update(nowMs) {
       for (const { captions } of tours) captions.update(nowMs);
     },
-    frame: (nowMs) => dara?.frame(nowMs),
+    frame: (nowMs) => leader?.frame(nowMs),
     dispose() {
       stopAll(); // so the 3D view hears that it is over
       stopListening();
@@ -295,7 +304,7 @@ export function createTours({ app, view, tools, railRoot, rail, bus, guide, line
         captions.dispose();
         button.remove();
       }
-      callButton?.remove();
+      askButton?.remove();
       wait.remove();
     },
   };

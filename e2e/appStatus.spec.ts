@@ -6,7 +6,7 @@ import { clockTimeS, waitForClock } from './helpers';
 // with the error and a Reload button that starts the plant again.
 
 test('the loading note goes once the plant is drawn', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   await expect(page.getByTestId('loading')).toBeHidden();
   await expect(page.getByTestId('app-stopped')).toHaveCount(0);
@@ -29,7 +29,7 @@ test('a frame that throws stops the clock, and the view says why and offers a re
       });
     }
   });
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   await page.evaluate(() => ((window as unknown as { breakDrawing: boolean }).breakDrawing = true));
 

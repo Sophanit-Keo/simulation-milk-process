@@ -160,6 +160,12 @@ export function padRect(rect: RectM, marginM: number): RectM {
 /** Everything built on the floor: the zones, the apron and the reefer yard. */
 export const PLANT_BOUNDS: RectM = boundsOf([...ZONES.map((z) => z.rect), APRON.rect, REEFER_YARD.rect]);
 
+/**
+ * The top of the zones' slabs: enough to read as a floor marking from a low camera, too little to trip over. People walk at
+ * this height in the walkways between the slabs too, that much over the floor, which their shadow does not give away.
+ */
+export const FLOOR_TOP_M = 0.04;
+
 /** Floor beyond the plant, so its edge doesn't cut through the outer zones. */
 export const FLOOR_MARGIN_M = 12;
 

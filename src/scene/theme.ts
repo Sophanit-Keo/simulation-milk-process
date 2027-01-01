@@ -3,10 +3,10 @@ import type { ZoneColorVar } from './layout';
 
 /**
  * Scene colours come from the CSS custom properties `ui` ports from the preview (src/styles/tokens.css),
- * so the 3D view follows the light and dark themes. Until a property exists (or if it is empty) the
- * preview's light value stands in.
+ * so the 3D view follows the light and dark themes. These are the light theme's values: they stand in until a
+ * property exists (or if it is empty), and they are the plant by day (setDaylight).
  */
-const LIGHT_FALLBACKS = {
+export const DAY_COLORS = {
   '--scene-bg': '#dde5ea',
   '--floor': '#ccd6dc',
   '--zone-proc': '#c1d3e2',
@@ -41,7 +41,7 @@ const LIGHT_FALLBACKS = {
   '--grid': 'rgba(19, 33, 43, 0.035)',
 } as const satisfies Record<`--${string}`, string> & Record<ZoneColorVar | '--scene-bg' | '--floor', string>;
 
-export type SceneColorVar = keyof typeof LIGHT_FALLBACKS;
+export type SceneColorVar = keyof typeof DAY_COLORS;
 
 /** A lamp's state, as the rail's lamps have them (plan 08): green running, amber hold or warning, red stopped. */
 export type LampStatus = 'ok' | 'warn' | 'bad';
@@ -56,9 +56,19 @@ export const LAMP_GLOW_HEX: Readonly<Record<LampStatus, number>> = { ok: 0x3cc47
 /** The token of each lamp colour (tokens.css): what the 3D lamps glow in, in the dark theme (lamps.ts). */
 export const LAMP_COLOR_VAR: Readonly<Record<LampStatus, SceneColorVar>> = { ok: '--ok', warn: '--warn', bad: '--bad' };
 
+/**
+ * A tour with a guide is by day, whatever the page's theme (phase 37, D52): while this is on, every colour here is the light
+ * theme's. The page round the 3D view keeps its own. Whoever switches it has the scene read its colours again (applyTheme).
+ */
+let daylight = false;
+export function setDaylight(on: boolean): void {
+  daylight = on;
+}
+
 export function readSceneColor(name: SceneColorVar): string {
+  if (daylight) return DAY_COLORS[name];
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return value || LIGHT_FALLBACKS[name];
+  return value || DAY_COLORS[name];
 }
 
 /** Below this relative luminance the scene's background counts as dark. Light's #dde5ea is about 0.77, dark's #090e12 0.004. */
@@ -66,8 +76,9 @@ const DARK_BACKGROUND_LUMINANCE = 0.2;
 const probe = new Color();
 
 /**
- * Whether the page shows the dark theme (phase 11, D21): read from the scene's background token, so the OS setting
- * and <html data-theme> count alike, as tokens.css applies them. Call it when the theme changes, not every frame.
+ * Whether the scene shows the dark theme (phase 11, D21): read from its background token, so the OS setting and
+ * <html data-theme> count alike, as tokens.css applies them, and by day it does not. Call it when the theme changes, not
+ * every frame.
  */
 export function sceneIsDark(): boolean {
   // THREE.Color holds linear values, so this is the WCAG relative luminance of the sRGB token.

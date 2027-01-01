@@ -1,4 +1,4 @@
-// The guide's voice (phase 35, D47): where he is in a recording, by the sound where it can be heard and by a clock where it
+// The guide's voice (phase 35, D47): where they are in a recording, by the sound where it can be heard and by a clock where it
 // cannot. A stand-in plays the part of the browser's sound element.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Recording } from '../../../src/ui/guide/talks';
@@ -232,7 +232,7 @@ describe('the guide’s voice', () => {
     await settle();
     player.loads = player.src;
     voice.dispose();
-    files[1].come(); // too late for him, and taken back all the same
+    files[1].come(); // too late for the guide, and taken back all the same
     await settle();
     expect(player.paused).toBe(true);
     expect(revoke.mock.calls).toEqual([[`blob:${talk.url}`], [`blob:${other.url}`]]);

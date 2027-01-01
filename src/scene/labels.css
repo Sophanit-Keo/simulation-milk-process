@@ -10,6 +10,7 @@
   left: 0;
   z-index: 1;
   pointer-events: none;
+  container-type: inline-size; /* as wide as the view: three.js sets it */
 }
 .scene-labels * {
   pointer-events: none;
@@ -157,4 +158,27 @@
 }
 .equipment-label.is-compact .equipment-ring::before {
   content: none;
+}
+
+/*
+ * The machine that the guide or the inspector means has a larger label in a large view (phase 37): it is what the picture is
+ * about, and on a wall screen it is read from the back of the room. guideMode.ts knows how large it gets (LABEL_PX).
+ */
+@container (min-width: 700px) {
+  .equipment-label.is-meant {
+    gap: 7px;
+    padding: 5px 10px 5px 8px;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .equipment-label.is-meant .equipment-name {
+    font-size: 13.5px;
+  }
+  .equipment-label.is-meant .equipment-value {
+    padding-left: 8px;
+  }
+  .equipment-label.is-meant .equipment-lamp {
+    width: 10px;
+    height: 10px;
+  }
 }

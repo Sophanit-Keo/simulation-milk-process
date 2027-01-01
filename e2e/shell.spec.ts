@@ -21,7 +21,7 @@ async function canvasRatio(page: Page): Promise<{ x: number; y: number }> {
 }
 
 test('the bundled fonts load under the family names the CSS asks for', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   // The clock and the run state (IBM Plex Mono 500, Barlow 600) appear with the first HUD update.
   await expect(page.locator('[data-testid="sim-clock"]')).toBeAttached();
   // A face only loads once rendered text uses it, so this also checks tokens.css names the families
@@ -34,13 +34,13 @@ test('the bundled fonts load under the family names the CSS asks for', async ({ 
 });
 
 test('the KPI strip is a labelled region, not the page footer', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   await expect(page.getByRole('region', { name: 'Plant KPIs' })).toBeVisible();
   await expect(page.getByRole('contentinfo')).toHaveCount(0);
 });
 
 test('the canvas follows the size of the view', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   const canvas = page.locator('#viewport canvas');
   await expect(canvas).toBeVisible();
   await page.setViewportSize({ width: 1000, height: 640 });
@@ -79,7 +79,7 @@ test('the canvas follows the screen pixel ratio when only that changes', async (
   const ratioListeners = (): Promise<number> =>
     page.evaluate(() => (window as unknown as { ratioListeners: () => number }).ratioListeners());
 
-  await page.goto('/');
+  await page.goto('/?plant');
   await expect(page.locator('#viewport canvas')).toBeVisible();
   await expect.poll(async () => (await canvasRatio(page)).x).toBeCloseTo(1, 1);
 

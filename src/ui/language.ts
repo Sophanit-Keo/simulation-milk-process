@@ -32,6 +32,13 @@ export async function showLang(lang: Lang): Promise<boolean> {
   return currentLang() === lang;
 }
 
+/** Shows the language that the viewer has chosen, and keeps the choice. False if its texts cannot be had. */
+export async function chooseLang(lang: Lang): Promise<boolean> {
+  const shown = await showLang(lang);
+  if (shown) keepLang(lang);
+  return shown;
+}
+
 /** Keeps the choice for next time (when storage can be used), and in the address if that names a language. */
 function keepLang(lang: Lang): void {
   try {
@@ -47,13 +54,16 @@ function keepLang(lang: Lang): void {
 
 /** The address of the app's other page. If this page's address names a language, as a shared link does, that one's does too. */
 export function pageLink(path: string): string {
-  return new URLSearchParams(location.search).has('lang') ? `${path}?lang=${currentLang()}` : path;
+  if (!new URLSearchParams(location.search).has('lang')) return path;
+  return `${path}${path.includes('?') ? '&' : '?'}lang=${currentLang()}`;
 }
 
-/** Each language by its own name, and what its button does, in both: a viewer who reads only one must find it. */
-const BUTTONS: Readonly<Record<Lang, { name: string; title: string }>> = {
-  en: { name: 'English', title: 'Show in English · បង្ហាញជាភាសាអង់គ្លេស' },
-  km: { name: 'ខ្មែរ', title: 'បង្ហាញជាភាសាខ្មែរ · Show in Khmer' },
+/** Each language by its own name. */
+export const LANG_NAMES: Readonly<Record<Lang, string>> = { en: 'English', km: 'ខ្មែរ' };
+/** What a language's button does, in both: a viewer who reads only one must find it. */
+const LANG_TITLES: Readonly<Record<Lang, string>> = {
+  en: 'Show in English · បង្ហាញជាភាសាអង់គ្លេស',
+  km: 'បង្ហាញជាភាសាខ្មែរ · Show in Khmer',
 };
 
 /**
@@ -62,19 +72,18 @@ const BUTTONS: Readonly<Record<Lang, { name: string; title: string }>> = {
  */
 export function createLangToggle(signal: AbortSignal, testId = 'lang-toggle'): HTMLButtonElement {
   const next: Lang = currentLang() === 'km' ? 'en' : 'km';
-  const button = el('button', 'link lang-toggle', BUTTONS[next].name);
+  const button = el('button', 'link lang-toggle', LANG_NAMES[next]);
   button.type = 'button';
   button.lang = next;
-  button.title = BUTTONS[next].title;
+  button.title = LANG_TITLES[next];
   button.dataset.testid = testId;
   onPress(
     button,
     () => {
       const byKeyboard = button.matches(':focus-visible');
       button.disabled = true;
-      void showLang(next).then((shown) => {
+      void chooseLang(next).then(() => {
         button.disabled = false;
-        if (shown) keepLang(next);
         const now = document.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
         if (byKeyboard) now?.focus();
       });

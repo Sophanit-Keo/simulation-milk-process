@@ -5,7 +5,7 @@ import { expectLanded, expectOverview, railButton, STAGES, waitForClock, without
 
 // Phase 5 in the browser: the fault scenarios start from the top bar's menu, the banner over the 3D view
 // and the scenario log say what happened and why, and Reset puts the fault right; the mock snapshot plays
-// none; the tour with captions alone walks the stages and stops on Stop, on Escape or on a click (with Dara: guide.spec.ts).
+// none; the tour with captions alone walks the stages and stops on Stop, on Escape or on a click (with a guide: guide.spec.ts).
 // Each scenario's numbers are the unit tests' (tests/sim/scenarios.test.ts, H104–H110); here only what
 // shows on screen.
 
@@ -32,7 +32,7 @@ const eventLog = (page: Page) =>
   );
 
 test('a filler breakdown starts from the menu: the view goes to stage 7, the banner and the log say what and why, Reset puts it right', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
 
   await menuButton(page).click();
@@ -104,7 +104,7 @@ test('the mock snapshot plays no scenario: every entry says why not, and the log
 
 test('the tour with captions alone walks the stages with their two lines and stops on Stop, Escape or a rail click', async ({ page }) => {
   await withoutGuide(page);
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
 
   await tourButton(page).click();

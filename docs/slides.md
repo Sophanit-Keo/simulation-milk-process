@@ -76,19 +76,21 @@ Fifteen slides, about 20 minutes with the live demos (slide 8, and the yogurt de
 
 *Say:* Press "Walk the plant", start the homogenizer's pressure loss from the Scenarios menu, and press G. Beside the machine, let the audience read the card and say what is wrong with the milk.
 
-## 8d. Dara, the tour guide
+## 8d. Vina and Dara, the tour guides
 
-- A boy who comes to each stage, shows its machines and explains them by voice
+- The app opens with two questions: which language, and which tour
+- A girl or a boy comes to each stage, shows its machines and explains them by voice, over the whole screen
 - In Khmer or in English, like the whole app; technical words stay in English
-- Three tours, 52 places in the plant, 98 spoken lines
-- His voice is made by a computer, and his card says so
+- Three tours, 50 places in the plant and 18 close-ups, 98 spoken lines for each guide
+- By day, with the building round the machines and steel that shines
+- Their voices are made by a computer, and the card says so
 
-*Say:* Turn the sound on and press "Tour with Dara". After his hello, press ខ្មែរ on his card: he goes on with the same sentence in Khmer.
+*Say:* Turn the sound on and reload the page. Let the audience choose the language, the guide and the line, and press "Start the tour". After the hello, press the other language's name on the card: the guide goes on with the same sentence in that one. Escape brings the panels back.
 
 ## 9. How it was checked
 
 - Every expected number worked by hand first, with its source (H1–H151)
-- About 2,900 unit tests: formulas, acceptance runs, a 60-day run, every scenario of the UHT and yogurt lines, ten days of condensed milk, the QA walk's 27 checks, the guide's 52 places, the cleaning and energy, both demos
+- About 3,000 unit tests: formulas, acceptance runs, a 60-day run, every scenario of the UHT and yogurt lines, ten days of condensed milk, the QA walk's 27 checks, the guides' 50 places, the cleaning and energy, both demos
 - Browser tests in Chromium; asset checks on every model
 - The same seed gives the same run, every time
 

@@ -162,7 +162,7 @@ function expectSamePoint(
 
 test.describe('the stage rail', () => {
   test('lists the 22 stages in order, grouped by line, as buttons with their short names and a status lamp, none selected yet', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?plant');
     await waitForClock(page);
     await expect(async () => {
       const rail = await railState(page);
@@ -210,7 +210,7 @@ test.describe('the stage rail', () => {
     const ids = half.map((stage) => stage.id).join(', ');
     test(`each rail button selects its stage (${ids}): rail mark, panel text and values, and the camera lands there`, async ({ page }) => {
       test.setTimeout(FIVE_STAGE_TIMEOUT_MS);
-      await page.goto('/');
+      await page.goto('/?plant');
       await waitForClock(page);
       // From the stage before the first one where there is one, so every step moves the mark, the panel and the camera on.
       const before = STAGES[half[0].id - 2];
@@ -228,14 +228,14 @@ test.describe('the stage rail', () => {
   }
 
   test('quick clicks that cut flights short end on the last stage clicked', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?plant');
     await waitForClock(page);
     for (const id of [1, 5, 9, 3]) await railButton(page, id).click();
     await expectSelected(page, STAGES[2], { staticValues: true });
   });
 
   test('arrow keys, Home and End move focus and selection along the rail', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?plant');
     await waitForClock(page);
     // Focus alone selects nothing; the keys then move focus and selection together.
     await railButton(page, 3).focus();
@@ -390,7 +390,7 @@ test.describe('the whole plant', () => {
   });
 
   test('a stage selected after going back selects as before', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?plant');
     await waitForClock(page);
     await railButton(page, 2).click();
     await expectLanded(page, 2);
@@ -403,7 +403,7 @@ test.describe('the whole plant', () => {
 
 test.describe('the ?debug scene hook', () => {
   test('is not set without ?debug', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?plant');
     await expect(page.locator('#viewport canvas')).toBeVisible();
     await waitForClock(page);
     expect(await page.evaluate(() => (window as unknown as { __scene?: unknown }).__scene)).toBeUndefined();

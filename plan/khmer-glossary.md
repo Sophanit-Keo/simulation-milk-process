@@ -35,7 +35,8 @@ On GitHub this needs no tools: open the file, press the pencil, change the line 
 | `scene.json` | The names and signs in the 3D view |
 | `scenarios.json` | The fault scenarios, and the report to Let Report |
 | `walk.json` | The QA walk: its screen, the 27 checks, the machines' cards |
-| `guide.json` | What Dara, the tour guide, says at each stop ([phase 35](agent-plan/phase-35-tour-guide.md)). A line that changes must be recorded again: [`assets/guide`](../assets/guide/README.md) |
+| `start.json` | The start screen: the language, the guide and the line ([phase 36](agent-plan/phase-36-vina-and-the-start-screen.md)) |
+| `guide.json` | What the tour guides, Vina and Dara, say at each stop ([phase 35](agent-plan/phase-35-tour-guide.md)). A line that changes must be recorded again by both: [`assets/guide`](../assets/guide/README.md) |
 | `factory.json` | The Factory board |
 | `sim.json` | What the model writes: the event log, the scenario log, the reasons why |
 | `about.md` | About this model |

@@ -4,7 +4,7 @@ import { expectLanded, expectOverview, SCM_STAGES, waitForClock, withoutGuide } 
 
 // The condensed milk line's tour in the browser (phase 32): "Tour" in the line's rail header walks stages 17–22, 20 s at
 // each, about 2 minutes, with each stage's two caption lines; Stop ends it, and starting another line's tour does too.
-// So it goes for whoever has chosen the captions alone (phase 35); with Dara: guide.spec.ts.
+// So it goes for whoever has chosen the captions alone (phase 35); with a guide: guide.spec.ts.
 
 const scmButton = (page: Page) => page.getByTestId('tour-scm');
 const scmCaption = (page: Page) => page.getByTestId('tour-caption-scm');
@@ -12,7 +12,7 @@ const scmCaption = (page: Page) => page.getByTestId('tour-caption-scm');
 test('the condensed milk tour flies to stage 17 with its caption, moves on to stage 18 after 20 s, and stops', async ({ page }) => {
   test.setTimeout(180_000);
   await withoutGuide(page);
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   await expect(scmButton(page)).toHaveText('Tour');
   await expect(scmButton(page)).toHaveAccessibleName('Condensed milk tour');
@@ -36,7 +36,7 @@ test('the condensed milk tour flies to stage 17 with its caption, moves on to st
 test('one tour runs at a time: the yogurt line\'s ends the condensed milk line\'s, and the other way round', async ({ page }) => {
   test.setTimeout(180_000);
   await withoutGuide(page);
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   const yogurtCaption = page.getByTestId('tour-caption-yogurt');
   await scmButton(page).click();

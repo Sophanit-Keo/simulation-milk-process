@@ -11,7 +11,7 @@ import type { Locator, Page } from '@playwright/test';
 import { isScmStage, isUhtStage, isYogurtStage, lineOfStage, parseStages, type PlantConfig, type StageId, type StageInfo, type StageValueInfo, type Status } from '../src/contracts';
 import { createSim } from '../src/sim';
 import type { ThemePref } from '../src/ui/theme';
-import { GUIDE_KEY } from '../src/ui/tours';
+import { GUIDE_KEY } from '../src/ui/guideChoice';
 import { expect } from './fixtures';
 
 /** The app's own data files, read as the app reads them (parseStages checks stages.json the same way). */
@@ -213,13 +213,101 @@ export const covered = (page: Page, selector: string, inside: string | null = nu
     },
     [selector, inside] as const,
   );
+
 /**
- * The page of a viewer who has chosen the tours without Dara (phase 35): two lines of text at each stage, as before he
+ * What a reader would miss on the page as it stands: letters that a box hides, names cut short, lines closer than Khmer's
+ * letters are tall, and texts that run off the screen, all under `root`. What scrolls out of sight is not cut.
+ */
+export async function layoutFaults(page: Page, root = 'body'): Promise<string[]> {
+  await page.evaluate(() => document.fonts.ready);
+  return page.evaluate((selector) => {
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) throw new Error('no 2D context');
+    const found = new Set<string>();
+    const top = document.querySelector(selector);
+    if (!top) throw new Error(`no ${selector}`);
+    const nodes = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+    while (nodes.nextNode()) {
+      const node = nodes.currentNode as Text;
+      const parent = node.parentElement;
+      if (!node.data.trim() || !parent?.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const rects = [...range.getClientRects()].filter(({ width, height }) => width > 0.5 && height > 0.5);
+      if (rects.length === 0) continue;
+      const style = getComputedStyle(parent);
+      context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const { fontBoundingBoxAscent, actualBoundingBoxAscent, actualBoundingBoxDescent } = context.measureText(node.data);
+      const say = (what: string): unknown => found.add(`${what}: "${node.data.trim().slice(0, 40)}" (${parent.getAttribute('class') ?? parent.tagName})`);
+      const lines = new Set(rects.map(({ top }) => Math.round(top))).size;
+      if (lines > 1 && parseFloat(style.lineHeight) < 1.5 * parseFloat(style.fontSize) - 0.01) say(`lines ${style.lineHeight} apart at ${style.fontSize}`);
+      let apart = false; // it scrolls out of sight, or is there for screen readers alone
+      for (let box: Element | null = parent; box && box !== document.documentElement; box = box.parentElement) {
+        const { overflowX, overflowY } = getComputedStyle(box);
+        if (overflowX === 'visible' && overflowY === 'visible') continue;
+        apart = [overflowX, overflowY].some((value) => value === 'auto' || value === 'scroll') || box.clientWidth <= 2;
+        if (apart) break;
+        const { left, top } = box.getBoundingClientRect();
+        const inner = { left: left + box.clientLeft, top: top + box.clientTop };
+        for (const rect of rects) {
+          const base = rect.top + fontBoundingBoxAscent;
+          if (rect.right > inner.left + box.clientWidth + 1 || rect.left < inner.left - 1) say('cut at the side');
+          if (base - actualBoundingBoxAscent < inner.top - 0.6 || base + actualBoundingBoxDescent > inner.top + box.clientHeight + 0.6) say('letters cut');
+        }
+      }
+      if (!apart && rects.some(({ left, right }) => left < -1 || right > innerWidth + 1)) say('off the screen');
+    }
+    if (document.documentElement.scrollWidth > innerWidth) found.add(`the page is ${document.documentElement.scrollWidth} px wide`);
+    return [...found];
+  }, root);
+}
+
+/** Presses whatever has this test id, shown or folded away. */
+export const press = (page: Page, testId: string): Promise<void> =>
+  page.evaluate((id) => {
+    const button = document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+    if (!button) throw new Error(`no ${id}`);
+    button.click();
+  }, testId);
+
+/**
+ * The page of a viewer who has chosen the tours without a guide (phase 35): two lines of text at each stage, as before they
  * came. Call it before the page opens.
  */
 export const withoutGuide = (page: Page): Promise<unknown> => page.addInitScript((key) => localStorage.setItem(key, 'off'), GUIDE_KEY);
 export const wholePlantButton = (page: Page): Locator => page.locator('#rail [data-testid="overview"]');
 export const viewport = (page: Page): Locator => page.locator('#viewport');
+/** What the 3D view is drawn on; on a guided tour the picture that goes lies over it for a moment (src/scene/fade.ts). */
+export const viewCanvas = (page: Page): Locator => page.locator('#viewport canvas:not(.scene-fade)');
+
+/**
+ * Mean relative luminance of what the 3D view shows (a screenshot of its canvas, scaled down in the page). The
+ * scene's background (--scene-bg) fills most of it, so it is low in the dark theme and high in the light one.
+ * __scene does not expose the renderer's clear colour, and the app never reads WebGL pixels back, so the test
+ * reads the screen instead.
+ */
+export async function viewLuminance(page: Page): Promise<number> {
+  const png = await viewCanvas(page).screenshot();
+  return page.evaluate(async (base64) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${base64}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 36;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('no 2D context');
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    const linear = (value: number): number => {
+      const c = value / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 4) sum += 0.2126 * linear(data[i]) + 0.7152 * linear(data[i + 1]) + 0.0722 * linear(data[i + 2]);
+    return sum / (data.length / 4);
+  }, png.toString('base64'));
+}
 
 /** Mean real time between the page's frames, over a few frames. */
 export async function frameMs(page: Page, frames = 5): Promise<number> {

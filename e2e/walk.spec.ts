@@ -402,7 +402,7 @@ test('nothing on the walk’s screen covers anything else or cuts its text, with
 
 // In both languages: the bar's words are longer in Khmer.
 for (const lang of ['en', 'km'])
-  test(`nothing in the full view (${lang}) covers anything else, from a desk’s window to a phone’s: the bar, the buttons, a scenario’s banner, a stage’s panel, the tour with captions and with Dara`, async ({ page }) => {
+  test(`nothing in the full view (${lang}) covers anything else, from a desk’s window to a phone’s: the bar, the buttons, a scenario’s banner, a stage’s panel, the tour with captions and with a guide`, async ({ page }) => {
     test.setTimeout(180_000);
     await withoutGuide(page);
     await page.goto(`/?debug&lang=${lang}`);
@@ -436,8 +436,8 @@ for (const lang of ['en', 'km'])
     await page.getByTestId('tour-guide').click();
     await expect(page.getByTestId('guide-card')).toBeVisible();
     await expect(page.getByTestId('guide-said')).not.toHaveClass(/guide-title/, { timeout: 30_000 });
-    await expectClear('with Dara');
-    await expect(page.getByTestId('guide-card'), 'he goes on').toBeVisible();
+    await expectClear('with the guide');
+    await expect(page.getByTestId('guide-card'), 'she goes on').toBeVisible();
   });
 
 test.describe('on a phone', () => {

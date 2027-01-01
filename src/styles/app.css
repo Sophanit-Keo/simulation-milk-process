@@ -13,6 +13,7 @@
 @import './fonts.css';
 @import './tokens.css';
 @import './full-view.css';
+@import './start.css';
 
 *,
 *::before,
@@ -703,6 +704,17 @@ a.link {
   display: block;
   touch-action: none;
 }
+/* The picture that goes, over the one that comes (src/scene/fade.ts). */
+#viewport .scene-fade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#viewport .scene-fade[hidden] {
+  display: none;
+}
 
 /* Notes over the 3D view, as frosted glass: the view shows blurred through them where the browser
    can blur (backdrop-filter), else they are solid. Clicks pass through them to the machines underneath. */
@@ -1012,7 +1024,7 @@ noscript .overlay-loading {
   box-shadow: var(--glow-accent);
   transition: width 250ms linear;
 }
-/* "Call Dara" (phase 35) and "Stop tour". */
+/* "Call Vina" (phase 35) and "Stop tour". */
 .tour-buttons {
   display: flex;
   flex-wrap: wrap;

@@ -24,7 +24,7 @@ async function select(page: Page, stage: number): Promise<void> {
 
 test('each condensed milk stage shows its process flow, step by step, with a live reading at each step', async ({ page }) => {
   test.setTimeout(180_000);
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   expect(FLOW.map(({ stage }) => stage)).toEqual([17, 18, 19, 20, 21, 22]);
   for (const { stage, steps } of FLOW) {
@@ -45,7 +45,7 @@ test('each condensed milk stage shows its process flow, step by step, with a liv
 
 test('stage 21 reads the Elmar filler and the Angelus seamer in words, weighs the cans, explains its machines and follows its slider', async ({ page }) => {
   test.setTimeout(180_000);
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   await select(page, 21);
   await expect(stateText(page, 'scmCanning')).toHaveText('Running · 210 cans a minute');
@@ -90,7 +90,7 @@ test('stage 21 reads the Elmar filler and the Angelus seamer in words, weighs th
 
 test('set too thin, the evaporator holds its milk back until the sugar ratio is in its limits again, and the store lists its batches', async ({ page }) => {
   test.setTimeout(180_000);
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   await select(page, 18);
   await expect(stateText(page, 'scmEvaporator')).toHaveText('Sending condensed milk forward');

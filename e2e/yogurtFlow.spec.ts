@@ -26,7 +26,7 @@ async function select(page: Page, stage: number): Promise<void> {
 
 test('each yogurt stage shows its process flow, step by step, with a live reading at each step', async ({ page }) => {
   test.setTimeout(180_000);
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   for (const { stage, steps } of FLOW) {
     await select(page, stage);
@@ -46,7 +46,7 @@ test('each yogurt stage shows its process flow, step by step, with a live readin
 
 test('the track\'s dots run where the product moves and stop while the sim is paused; a HEPA loss turns P8\'s steps red', async ({ page }) => {
   test.setTimeout(180_000);
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   await select(page, 15);
   await expect(step(page, 'filler')).toHaveAttribute('data-state', 'flow', { timeout: 30_000 });

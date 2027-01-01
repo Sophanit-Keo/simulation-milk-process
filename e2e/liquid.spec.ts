@@ -71,7 +71,7 @@ test.describe('the stage 4 panel (?mock)', () => {
 
 test.describe('set-point sliders', () => {
   test('the UHT slider is labelled, works from the keyboard and changes the set point the sim runs on', async ({ page }) => {
-    await openStage(page, '/', 4);
+    await openStage(page, '/?plant', 4);
     const slider = uhtSlider(page);
     await expect(slider).toHaveAccessibleName('UHT set point');
     await expect(slider).toHaveAttribute('min', '130');
@@ -102,7 +102,7 @@ test.describe('set-point sliders', () => {
   });
 
   test('the sterility card turns red on B* below 1, not on F0 below 5 min (D4)', async ({ page }) => {
-    await openStage(page, '/', 4);
+    await openStage(page, '/?plant', 4);
     const card = page.locator('#kpis [data-kpi="sterility"]');
     await uhtSlider(page).focus();
     // 139.6 °C at 4 s: the reading spans 139.3–139.9 °C, so B* stays at 1.02 or more and the plant never
@@ -126,7 +126,7 @@ test.describe('set-point sliders', () => {
   });
 
   test('a mouse drag is not undone by the HUD while held, and sends one set point when let go', async ({ page }) => {
-    await openStage(page, '/', 4);
+    await openStage(page, '/?plant', 4);
     const slider = uhtSlider(page);
     await slider.scrollIntoViewIfNeeded();
     const box = await slider.boundingBox();
@@ -157,7 +157,7 @@ test.describe('set-point sliders', () => {
   });
 
   test('the homogenizer slider sets the first-stage pressure in 5 bar steps, and keeps it when the panel comes back', async ({ page }) => {
-    await openStage(page, '/', 3);
+    await openStage(page, '/?plant', 3);
     const slider = homogenizerSlider(page);
     await expect(slider).toHaveAccessibleName('First-stage pressure');
     await expect(page.getByTestId('setpoint-homogenizerStage1Bar-value')).toHaveText('200 bar');
@@ -181,7 +181,7 @@ test.describe('set-point sliders', () => {
 
 test.describe('the event log', () => {
   test('is a polite live log, newest first, with sim time and a lamp per kind, capped, in a box that does not move', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?plant');
     await waitForClock(page);
     const list = page.getByTestId('event-log');
     await expect(list).toHaveAttribute('role', 'log');
@@ -315,7 +315,7 @@ test('the one-screen layout holds with the stage 4 panel and the log, at 1280 ×
 
 test.describe('the ?debug panel', () => {
   test('is there only with ?debug, closed, with set points, speed and read-outs', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?plant');
     await waitForClock(page);
     await afterHudUpdates(page);
     await expect(page.locator('.lil-gui')).toHaveCount(0);

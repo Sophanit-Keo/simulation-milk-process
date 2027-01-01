@@ -1,6 +1,7 @@
 // The QA inspector in the plant (phase 33, D39): the body on its skeleton, moved by pose.ts, and what the right hand holds.
 import * as THREE from 'three';
 import type { WalkSample } from '../../contracts';
+import { FLOOR_TOP_M } from '../layout';
 import { rig } from './bodyBuilder';
 import { buildBody } from './bodyMesh';
 import { createPose, type HandsAt } from './pose';
@@ -99,11 +100,6 @@ export function createInspector(): Inspector {
   };
 }
 
-/**
- * The halls' floor lies on slabs this high (zones.ts). In the walkways between them the soles are that much over the
- * floor, which their shadow does not give away.
- */
-export const FLOOR_TOP_M = 0.04;
 /**
  * The eyes in the head's axes, 4 cm behind the glasses: everything of the face lies within the camera's near plane
  * (0.1 m) from there, so the body can stay in the picture, and the hands with what they hold.

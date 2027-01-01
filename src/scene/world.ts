@@ -1,21 +1,25 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { msToS, type GuideLink, type Snapshot, type ViewBus, type WalkLink, type World } from '../contracts';
+import { msToS, type GuideId, type GuideLink, type Snapshot, type StageId, type ViewBus, type WalkLink, type World } from '../contracts';
 import { tr, watchLang } from '../i18n';
 import { createCameraFlight } from './cameraFlight';
 import { debugRequested, installDebugHook, type DebugHook } from './debugHook';
 import { uhtModeOf } from './equipment/liquid/visuals';
 import { createEquipmentHost } from './equipmentHost';
 import { createEquipmentLabels } from './equipmentLabels';
+import { createPictureFade } from './fade';
 import { createFloorGrid } from './floorGrid';
 import type { GuideMode } from './guide/guideMode';
+import { createFloorMirror } from './hall/floorMirror';
+import { createGroundShade } from './hall/groundShade';
 import './labels.css';
-import { FLOOR, OVERVIEW, PLANT_BOUNDS, PLANT_HEIGHT_M, overviewDistanceM, type RectM } from './layout';
+import { FLOOR, FLOOR_TOP_M, OVERVIEW, PLANT_BOUNDS, overviewDistanceM, type RectM } from './layout';
+import { createPlantLight } from './light';
 import { motionDtS } from './motion';
 import { createPicker, type PickTarget } from './picking';
 import { createPipes } from './pipes';
-import { readSceneColor, sceneIsDark, watchTheme } from './theme';
+import { readSceneColor, setDaylight, watchTheme } from './theme';
 import type { WalkMode } from './walk/walkMode';
 import { createZones } from './zones';
 
@@ -36,29 +40,6 @@ const FALLBACK_ASPECT = 16 / 9;
  */
 const LABEL_REFRESH_S = 0.25;
 
-/** The preview's sun: high and from the dock side, so shadows fall short and back toward the milk row. */
-const SUN_DIRECTION = new THREE.Vector3(40, 80, 44).normalize();
-const SUN_DISTANCE_M = 120;
-const SHADOW_MAP_PX = 2048;
-/** Soft shadow edge in shadow-map texels. three r186 dropped PCFSoftShadowMap; PCFShadowMap with a radius replaces it. */
-const SHADOW_RADIUS = 3;
-/**
- * The two lights by theme. Light: the preview's white daylight. Dark (phase 11, D21): a control room's lower, cooler
- * light, a blue-grey sky over a dark floor and a cooler, weaker sun, so the glowing lamps and the pipes' temperature
- * colours stand out from the steel. Same lights, same shadow: only their colours and strengths change.
- */
-const LIGHTING = {
-  light: { skyHex: 0xffffff, groundHex: 0x9aa7b2, skyIntensity: 1.3, sunHex: 0xffffff, sunIntensity: 1.9 },
-  dark: { skyHex: 0xbcd0e6, groundHex: 0x1b252e, skyIntensity: 0.95, sunHex: 0xdbe7f4, sunIntensity: 1.6 },
-} as const;
-/**
- * On the QA walk (phase 33) and beside the guide (phase 35) the viewer stands in the hall and not over it: its lamps light
- * the machines' sides, and the floor throws their light back up at the roof, which the overview never shows.
- */
-const WALK_LIGHTING = {
-  light: { skyHex: 0xffffff, groundHex: 0xb4bfc8, skyIntensity: 1.35, sunHex: 0xffffff, sunIntensity: 1.8 },
-  dark: { skyHex: 0xcfdeee, groundHex: 0x5d6d7c, skyIntensity: 1.45, sunHex: 0xe3ecf6, sunIntensity: 1.75 },
-} as const;
 /**
  * During the guided tour the camera drifts round each stop once it has landed (OrbitControls' autoRotate,
  * in its units of 2π/60 rad/s): 0.25 is 1.5° a second, about 25° over the tour's 18 s at a stop.
@@ -68,19 +49,13 @@ const TOUR_ORBIT_SPEED = 0.25;
 /** On the QA walk (phase 33) the camera stands a few steps from the machines, and nothing lies further off than the hall. */
 const WALK_NEAR_M = 0.1;
 const WALK_FAR_M = 260;
-/**
- * The walk's shadows cover this far round the inspector in place of the whole plant, so a person's shadow has an edge;
- * the sun follows them in steps, as shadows would crawl along with it otherwise.
- */
-const WALK_SHADOW_M = 30;
-const WALK_SHADOW_STEP_M = 6;
 /** Beside the guide (phase 35) the camera stands nearer and lower than the orbit lets the viewer take it from afar. */
 const GUIDE_MIN_DISTANCE_M = 1.5;
 const GUIDE_MAX_POLAR_RAD = 1.62;
-/** The hall's lamps come up as the camera comes down to the guide, and go down again as it leaves him. */
-const LAMPS_PER_S = 2.2;
 /** Back from the walk's wider lens to the overview's, during the flight home. */
 const LENS_PER_S = 4;
+/** The models of the machines have all come when none has come for this long. */
+const MODELS_SETTLE_S = 0.6;
 /** Where the orbit controls look as the walk hands the camera back: a few steps ahead of it. */
 const HAND_BACK_M = 6;
 
@@ -129,9 +104,6 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
   const labelScene = new THREE.Scene();
 
   const scene = new THREE.Scene();
-  const background = new THREE.Color();
-  scene.background = background;
-
   const camera = new THREE.PerspectiveCamera(FOV_DEG, FALLBACK_ASPECT, NEAR_M, FAR_M);
   const overviewTarget = new THREE.Vector3(...OVERVIEW.targetM);
   const overviewDirection = new THREE.Vector3(...OVERVIEW.direction).normalize();
@@ -151,18 +123,6 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
   // Like the preview, the overview refits the window until the viewer takes the camera or picks a stage.
   let cameraTaken = false;
 
-  // Colours and strengths follow the theme (LIGHTING, in applyTheme below).
-  const sky = new THREE.HemisphereLight();
-  const sun = new THREE.DirectionalLight();
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(SHADOW_MAP_PX, SHADOW_MAP_PX);
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.02;
-  sun.shadow.radius = SHADOW_RADIUS;
-  const plantRadiusM = Math.hypot(PLANT_BOUNDS.xMaxM - PLANT_BOUNDS.xMinM, PLANT_BOUNDS.zMaxM - PLANT_BOUNDS.zMinM, PLANT_HEIGHT_M) / 2 + PLANT_HEIGHT_M;
-  aimSunAt(sun, plant.xM, plant.zM, plantRadiusM, plantRadiusM);
-  scene.add(sky, sun, sun.target);
-
   const floorMaterial = new THREE.MeshStandardMaterial({ roughness: 0.95 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR.xMaxM - FLOOR.xMinM, FLOOR.zMaxM - FLOOR.zMinM), floorMaterial);
   const floorCentre = centreOf(FLOOR);
@@ -174,9 +134,27 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
   // The dark theme's grid on the floor and the zone slabs, and the floor's margin fading into the room: in their shaders.
   const floorGrid = createFloorGrid();
   floorGrid.add(floorMaterial, { fadeEdges: true });
+  const light = createPlantLight(scene, renderer, floorGrid);
 
   const zones = createZones(scene, labelScene, floorGrid);
-  const equipmentHost = createEquipmentHost(scene, undefined, { heroModels: options.heroModels });
+  // A floor that mirrors the hall, for whoever stands in it.
+  const floorMirror = createFloorMirror(FLOOR_TOP_M, [floor, ...zones.objects]);
+  let inHall = false;
+  // The shade under the machines is drawn once their models are in: when none has come for a while.
+  const groundShade = createGroundShade(PLANT_BOUNDS);
+  let modelsSeen = 0;
+  let modelsShaded = -1;
+  let settledS = 0;
+  const shadeGround = (dtS: number): void => {
+    const { modelsLoaded } = equipmentHost;
+    settledS = modelsLoaded === modelsSeen ? settledS + dtS : 0;
+    modelsSeen = modelsLoaded;
+    if (modelsShaded === modelsLoaded || settledS < MODELS_SETTLE_S) return;
+    modelsShaded = modelsLoaded;
+    groundShade.draw(renderer, scene);
+    floorGrid.setGround(groundShade, 1);
+  };
+  const equipmentHost = createEquipmentHost(scene, undefined, { heroModels: options.heroModels, mirrors: true });
   const pipes = createPipes(scene, equipmentHost.materials.steel);
   const labels = createEquipmentLabels(equipmentHost.equipment, labelScene);
   const flight = createCameraFlight(scene, camera, controls, host);
@@ -185,8 +163,8 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
   let touring = false;
   /** The QA walk has the camera, or will have it once its code has loaded. */
   let walkWanted = false;
-  /** The tour is a guided one (phase 35). */
-  let guideWanted = false;
+  /** Who leads the tour, if it is a guided one (phase 35). */
+  let guideWanted: GuideId | null = null;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   controls.autoRotateSpeed = TOUR_ORBIT_SPEED;
 
@@ -194,8 +172,8 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     if (walkWanted) return; // the inspector's camera is the walk's
     cameraTaken = true;
     flight.cancel();
-    // The viewer took the camera: the tour ends where it is. Beside the guide they may look round while he talks: the
-    // camera is theirs until he goes on to the next stage.
+    // The viewer took the camera: the tour ends where it is. Beside the guide they may look round meanwhile: the
+    // camera is theirs until the tour goes on to the next stage.
     if (guideWanted) guide?.letGo();
     else if (touring) bus.emit({ type: 'tour', on: false });
   };
@@ -220,26 +198,40 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     onTakeCamera: takeCamera,
   });
 
-  // The tour guide (phase 35, D46): Dara, his places and his camera load when a guided tour first starts.
+  /** What comes next fades in over the picture that stands now (phase 37, D54). */
+  const pictureFade = createPictureFade(canvas);
+  const fadePicture = (): void => pictureFade.from(() => renderer.render(scene, camera));
+
+  // The tour guide (phase 35, D46): Vina and Dara, their places and their camera load when a guided tour first starts.
   let guide: GuideMode | null = null;
-  const startGuide = (link: GuideLink): void => {
-    guideWanted = true;
+  /** The stage that the camera was last sent to; null for the whole plant, and for the walk. */
+  let sentTo: StageId | null = null;
+  /** The guide leaves with the camera still beside them: it goes back to the stage, unless it has been sent somewhere else since. */
+  const onGuideLeft = (stage: StageId): void => {
+    if (sentTo === stage) flight.flyTo(stage);
+  };
+  const startGuide = (link: GuideLink, who: GuideId): void => {
+    guideWanted = who;
     if (guide) {
-      guide.begin();
+      setDay(true);
+      guide.begin(who);
       return;
     }
     import('./guide/guideMode').then(
       ({ createGuideMode }) => {
         if (disposed) return;
-        guide ??= createGuideMode({ scene, camera, controls, equipment: equipmentHost.equipment, link, onLeft: (stage) => flight.flyTo(stage) });
-        if (guideWanted) guide.begin();
+        guide ??= createGuideMode({ scene, camera, controls, equipment: equipmentHost.equipment, link, onCut: fadePicture, onLeft: onGuideLeft });
+        if (!guideWanted) return;
+        setDay(true);
+        guide.begin(guideWanted);
       },
-      // The page has lost its server: the tour goes on without him, by its wide views, and the HUD speaks all the same.
+      // The page has lost its server: the tour goes on by its wide views, and the HUD speaks all the same.
       (error: unknown) => console.error('The tour guide could not load:', error),
     );
   };
   const endGuide = (): void => {
-    guideWanted = false;
+    guideWanted = null;
+    setDay(false);
     guide?.end();
   };
   /** Beside the guide the orbit's limits give way; afterwards they come back as far as the camera has gone out again. */
@@ -254,19 +246,17 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
   // The QA walk (phase 33, D39): the inspector, the building and their walking load when the viewer first asks for them.
   let walk: WalkMode | null = null;
   let disposed = false;
-  /** Where the shadows are now: null for the whole plant. */
-  let sunXM: number | null = null;
-  let sunZM = 0;
   let walkBy: string | undefined;
   const beginWalk = (): void => {
     if (!walk || !walkWanted) return;
     flight.release();
+    sentTo = null;
     labels.select(null);
     cameraTaken = true;
     controls.enabled = false;
     setClip(WALK_NEAR_M, WALK_FAR_M);
     walk.begin(walkBy);
-    applyLighting();
+    light.dim(true, Infinity);
   };
   const startWalk = (link: WalkLink): void => {
     if (walkWanted) return;
@@ -297,8 +287,7 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     setClip(NEAR_M, FAR_M);
     controls.enabled = true;
     controls.target.copy(camera.position).addScaledVector(camera.getWorldDirection(ahead), HAND_BACK_M);
-    lampsUp = 0;
-    applyLighting();
+    light.dim(false, Infinity);
   };
   const ahead = new THREE.Vector3();
   const setClip = (nearM: number, farM: number): void => {
@@ -306,23 +295,6 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     camera.far = farM;
     camera.updateProjectionMatrix();
   };
-  /** Every frame: the shadows stay round the inspector or the guide, and round the whole plant while the camera is with neither. */
-  const followWithSun = (near: { xM: number; zM: number } | null): void => {
-    if (!near) {
-      if (sunXM === null) return;
-      sunXM = null;
-      aimSunAt(sun, plant.xM, plant.zM, plantRadiusM, plantRadiusM);
-      return;
-    }
-    const { xM, zM } = near;
-    const toXM = Math.round(xM / WALK_SHADOW_STEP_M) * WALK_SHADOW_STEP_M;
-    const toZM = Math.round(zM / WALK_SHADOW_STEP_M) * WALK_SHADOW_STEP_M;
-    if (toXM === sunXM && toZM === sunZM) return;
-    sunXM = toXM;
-    sunZM = toZM;
-    aimSunAt(sun, toXM, toZM, WALK_SHADOW_M, 2 * WALK_SHADOW_M);
-  };
-
   // The scene reacts to every selection, its own clicks included: the rail and the view stay in step.
   const stopListening = bus.on((event) => {
     if (event.type === 'walk') {
@@ -340,11 +312,13 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     }
     if (event.type === 'selectStage') {
       cameraTaken = true;
+      sentTo = event.stage;
       labels.select(event.stage);
       flight.flyTo(event.stage);
     } else if (event.type === 'overview') {
       labels.select(null);
       for (const item of equipmentHost.equipment) item.selectBatch?.(null);
+      sentTo = null;
       flight.flyHome(overviewPosition(), overviewTarget);
       // As in the preview, the overview refits the window again until the viewer takes the camera.
       cameraTaken = false;
@@ -352,34 +326,13 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
       for (const item of equipmentHost.equipment) item.selectBatch?.(event.batchId);
     } else if (event.type === 'tour') {
       touring = event.on;
-      if (event.on && event.guide && options.guide) startGuide(options.guide);
+      if (event.on && event.guide && options.guide) startGuide(options.guide, event.guide);
       else endGuide();
     }
   });
 
-  /** How far the lamps of the hall are up: 0 over the plant, 1 in it. */
-  let lampsUp = 0;
-  const lampHue = new THREE.Color();
-  const applyLighting = (): void => {
-    if (options.walk?.state.on) lampsUp = 1;
-    const theme = sceneIsDark() ? 'dark' : 'light';
-    const [over, within] = [LIGHTING[theme], WALK_LIGHTING[theme]];
-    sky.color.setHex(over.skyHex).lerp(lampHue.setHex(within.skyHex), lampsUp);
-    sky.groundColor.setHex(over.groundHex).lerp(lampHue.setHex(within.groundHex), lampsUp);
-    sky.intensity = THREE.MathUtils.lerp(over.skyIntensity, within.skyIntensity, lampsUp);
-    sun.color.setHex(over.sunHex).lerp(lampHue.setHex(within.sunHex), lampsUp);
-    sun.intensity = THREE.MathUtils.lerp(over.sunIntensity, within.sunIntensity, lampsUp);
-  };
-  /** Every frame but on the walk: the lamps on their way up or down. */
-  const dimLamps = (toUp: number, dtS: number): void => {
-    if (lampsUp === toUp) return;
-    const leftUp = (lampsUp - toUp) * Math.exp(-LAMPS_PER_S * dtS);
-    lampsUp = Math.abs(leftUp) < 0.01 || reducedMotion.matches ? toUp : toUp + leftUp;
-    applyLighting();
-  };
   const applyTheme = (): void => {
-    applyLighting();
-    background.set(readSceneColor('--scene-bg'));
+    light.applyTheme();
     floorMaterial.color.set(readSceneColor('--floor'));
     floorGrid.applyTheme();
     zones.applyTheme();
@@ -387,6 +340,16 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     pipes.applyTheme();
     flight.applyTheme();
     walk?.applyTheme();
+    guide?.applyTheme();
+  };
+  /** A tour with a guide is by day in both themes (phase 37, D52): the 3D view takes the light theme's colours for as long. */
+  let day = false;
+  const setDay = (on: boolean): void => {
+    if (day === on) return;
+    fadePicture();
+    day = on;
+    setDaylight(on);
+    applyTheme();
   };
   applyTheme();
   const stopWatchingTheme = watchTheme(applyTheme);
@@ -404,6 +367,7 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
   frameOverview();
 
   const render = (): void => {
+    floorGrid.setMirror(floorMirror, inHall && floorMirror.draw(renderer, scene, camera) ? 1 : 0);
     renderer.render(scene, camera);
     labelRenderer.render(labelScene, camera);
   };
@@ -512,9 +476,13 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
       }
       // Once the machines have moved: the inspector walks among them as they stand now, and the camera with them.
       if (walking) walk?.update(realDtS);
+      // Beside the inspector or the guide the hall's lamps are up, and the shadows round them; else over the whole plant.
       const near = walking ?? guide?.near ?? null;
-      followWithSun(near);
-      if (!walking) dimLamps(near ? 1 : 0, realDtS);
+      shadeGround(realDtS);
+      inHall = near !== null;
+      if (near) floorMirror.time(realDtS);
+      light.follow(near);
+      if (!walking) light.dim(near !== null, realDtS);
       labels.updateDetail(camera.position, near);
       zones.updateLabels(near ? Infinity : camera.position.distanceTo(controls.target));
     },
@@ -524,10 +492,12 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
     },
     dispose() {
       disposed = true;
+      setDaylight(false);
       debug?.dispose();
       stopListening();
       walk?.dispose();
       guide?.dispose();
+      pictureFade.dispose();
       resizeObserver.disconnect();
       ratioQuery?.removeEventListener('change', onRatioChange);
       stopWatchingTheme();
@@ -539,6 +509,9 @@ export function createWorld(host: HTMLElement, bus: ViewBus, options: WorldOptio
       equipmentHost.dispose();
       controls.dispose();
       disposeScene(scene);
+      light.dispose();
+      floorMirror.dispose();
+      groundShade.dispose();
       renderer.dispose();
       renderer.forceContextLoss(); // free the GPU context now, not at garbage collection (Vite hot reloads)
       canvas.remove();
@@ -553,24 +526,6 @@ function pixelRatio(): number {
 
 function centreOf(rect: RectM): { xM: number; zM: number } {
   return { xM: (rect.xMinM + rect.xMaxM) / 2, zM: (rect.zMinM + rect.zMaxM) / 2 };
-}
-
-/**
- * Points the one shadow-casting light (plan 07) at a point on the floor and fits its shadow camera round it: `radiusM` to
- * every side, `depthM` along the light. For the whole plant that is a sphere holding every zone up to the tallest
- * machine, plus room for that machine's shadow; on the QA walk, the inspector's surroundings.
- */
-function aimSunAt(sun: THREE.DirectionalLight, xM: number, zM: number, radiusM: number, depthM: number): void {
-  sun.target.position.set(xM, 0, zM);
-  sun.position.copy(sun.target.position).addScaledVector(SUN_DIRECTION, SUN_DISTANCE_M);
-  const shadowCamera = sun.shadow.camera;
-  shadowCamera.left = -radiusM;
-  shadowCamera.right = radiusM;
-  shadowCamera.top = radiusM;
-  shadowCamera.bottom = -radiusM;
-  shadowCamera.near = SUN_DISTANCE_M - depthM;
-  shadowCamera.far = SUN_DISTANCE_M + depthM;
-  shadowCamera.updateProjectionMatrix();
 }
 
 function disposeScene(scene: THREE.Scene): void {

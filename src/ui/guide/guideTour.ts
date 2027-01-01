@@ -1,31 +1,33 @@
-// A tour with Dara (phase 35, D45 to D47). At each stop the camera flies to the stage, he comes, and then he explains it
-// sentence by sentence: his recorded voice, the words on the card, his mouth and hands and the machine he shows all follow
-// the recording. The tours (tours.ts) load this when one is first asked for; it knows nothing of the view bus, and tells
-// them where it goes.
+// A tour with a guide, Vina or Dara (phases 35 and 36, D45 to D51). At each stop the camera flies to the stage, the guide
+// comes, and then explains it sentence by sentence: the recorded voice, the words on the card, the mouth and hands and the
+// machine that is shown all follow the recording. The tours (tours.ts) load this when one is first asked for; it knows
+// nothing of the view bus, and tells them where it goes.
 import styles from '../../styles/guide.css?inline';
-import type { GuideLink, LineId, StageId, StageInfo } from '../../contracts';
+import type { GuideId, GuideLink, LineId, StageId, StageInfo } from '../../contracts';
 import { currentLang, tr } from '../../i18n';
-import { el } from '../dom';
+import { fill, parsePieces } from '../../i18n/template';
+import { dialogOpen, el, SPACE_TAKERS } from '../dom';
+import { GUIDE_NAMES } from '../guideChoice';
 import { voicePlayer, wakePlayer } from '../voicePlayer';
 import { createGuideCard, type GuideWish } from './guideCard';
 import { mouthAt, recordingOf, saidAt, stopsOf, type Recording, type Talk } from './talks';
 import { createVoice, fetchRecording } from './voice';
 
-/** He speaks once he stands there. If the 3D view cannot bring him, he speaks after this long all the same. */
+/** The guide speaks once they stand there. If the 3D view cannot bring them, they speak after this long all the same. */
 const NO_SHOW_S = 8;
-/** He takes a breath between his hello and the first stage, and before he goes on to the next. */
+/** A breath between the hello and the first stage, and before they go on to the next. */
 const BREATH_S = 0.5;
 const PARTING_S = 1.1;
-/** "Back" so soon after a stage's first word goes to the stage before; later it has him say this one again. */
+/** "Back" so soon after a stage's first word goes to the stage before; later it has this one said again. */
 const AGAIN_AFTER_S = 3;
 /** A frame counts for no more than this: a page that was hidden has not used its time up. */
 const MAX_FRAME_S = 0.5;
 /** The bar of the present stop moves four times a second, as the HUD does, and glides in between. */
 const PROGRESS_EVERY_S = 0.25;
-/** Where the choice is kept to have him without his voice. */
+/** Where the choice is kept to have the guide without the voice. */
 const SOUND_KEY = 'simulation-milk-process:guide-sound';
-/** With the focus in one of these the arrows and letters are not his. */
-const KEY_TAKERS = 'input, select, textarea, [contenteditable]:not([contenteditable="false"]), [role="menu"], .stages, .log, dialog[open]';
+/** With the focus in one of these the arrows and letters are not the guide's. */
+const KEY_TAKERS = 'input, select, textarea, [contenteditable]:not([contenteditable="false"]), [role="menu"], .stages, .log';
 
 /** How far a tour is. */
 export interface GuideAt {
@@ -33,7 +35,7 @@ export interface GuideAt {
   /** Which of the stop's talks, and which of its sentences. */
   talk: number;
   said: number;
-  /** He has come, and speaks. */
+  /** The guide has come, and speaks. */
   there: boolean;
   paused: boolean;
   sound: boolean;
@@ -42,15 +44,17 @@ export interface GuideAt {
 export interface GuideTourOptions {
   link: GuideLink;
   app: HTMLElement;
-  /** The 3D view's box, over which his card lies. */
+  /** The 3D view's box, over which the guide's card lies. */
   view: HTMLElement;
+  /** Who leads it. */
+  guide: GuideId;
   line: LineId;
   stages: readonly StageInfo[];
   /** The stop to begin at, or how far the tour was in the HUD that this one takes over from. */
   begin: number | GuideAt;
-  /** He is on his way to a stage: the camera flies there first. */
+  /** They are on the way to a stage: the camera flies there first. */
   onStage(stage: StageId): void;
-  /** The viewer goes on without him, from this stop. */
+  /** The viewer goes on without the guide, from this stop. */
   onCaptionsOnly(stop: number): void;
   /** The tour is over: at its end, or because the viewer stopped it. */
   onOver(atEnd: boolean): void;
@@ -58,11 +62,11 @@ export interface GuideTourOptions {
 
 export interface GuideTour {
   readonly at: GuideAt;
-  /** The viewer has picked a stage: he goes on from there. False if it is none of this tour's. */
+  /** The viewer has picked a stage: the tour goes on from there. False if it is none of this tour's. */
   pick(stage: StageId): boolean;
   /** Every frame, before the 3D view's. */
   frame(nowMs: number): void;
-  /** His card goes and his voice stops. */
+  /** The card goes and the voice stops. */
   dispose(): void;
 }
 
@@ -81,13 +85,14 @@ function keepSound(on: boolean): void {
   }
 }
 
-export function createGuideTour({ link, app, view, line, stages, begin, onStage, onCaptionsOnly, onOver }: GuideTourOptions): GuideTour {
+export function createGuideTour({ link, app, view, guide, line, stages, begin, onStage, onCaptionsOnly, onOver }: GuideTourOptions): GuideTour {
   const { cue, state } = link;
   const lang = currentLang();
+  const name = tr(GUIDE_NAMES[guide]);
   const stops = stopsOf(line, stages.map(({ id }) => id));
   const at: GuideAt = typeof begin === 'number' ? { stop: begin, talk: 0, said: 0, there: false, paused: false, sound: readSound() } : { ...begin };
   let recording: Recording | null = null;
-  /** How long he has been on his way, and how long he has been still since a talk ended (null while he speaks). */
+  /** How long the guide has been on the way, and how long they have been still since a talk ended (null while they speak). */
   let waitedS = 0;
   let restedS: number | null = null;
   let sinceProgressS = 0;
@@ -97,7 +102,7 @@ export function createGuideTour({ link, app, view, line, stages, begin, onStage,
   const { signal } = listeners;
   const sheet = el('style', '', styles);
   view.append(sheet);
-  const card = createGuideCard(view, stops.length, (wish) => obey(wish), signal);
+  const card = createGuideCard(view, name, stops.length, (wish) => obey(wish), signal);
   const voice = createVoice({
     player: voicePlayer(),
     sound: at.sound,
@@ -108,9 +113,10 @@ export function createGuideTour({ link, app, view, line, stages, begin, onStage,
 
   const talksHere = (): readonly Talk[] => stops[at.stop].talks;
   const talk = (): Talk => talksHere()[at.talk];
-  /** Which of a stop's talks is about its stage: the first one follows his hello, the last one leads to his goodbye. */
+  /** Which of a stop's talks is about its stage: the first one follows the hello, the last one leads to the goodbye. */
   const stageTalk = (stop: number): number => Math.max(0, stops[stop].talks.findIndex(({ id }) => id.startsWith('stage-')));
-  const lengthsS = (talks: readonly Talk[]): number => talks.reduce((sumS, each) => sumS + recordingOf(each, lang).lengthS, 0);
+  const recorded = (each: Talk): Recording => recordingOf(each, guide, lang);
+  const lengthsS = (talks: readonly Talk[]): number => talks.reduce((sumS, each) => sumS + recorded(each).lengthS, 0);
 
   const showSound = (on: boolean): void => {
     at.sound = on;
@@ -126,36 +132,38 @@ export function createGuideTour({ link, app, view, line, stages, begin, onStage,
     const saidS = lengthsS(talksHere().slice(0, at.talk)) + (at.there ? voice.positionS : 0);
     card.progress(at.stop, saidS / lengthsS(talksHere()));
   };
-  /** The sentence he comes to: its words, and its machine if it names one. */
+  /** The sentence that comes next: its words, its machine if it names one, and the one shown near to meanwhile. */
   const comeTo = (said: number): void => {
     at.said = said;
-    const { point, text } = talk().said[said];
+    const { point, close, text } = talk().said[said];
     if (point !== null) cue.machineId = point;
-    const { id, name } = stages[at.stop];
-    card.say(id, tr(name), tr(text));
+    cue.closeUp = close;
+    const stage = stages[at.stop];
+    card.say(stage.id, tr(stage.name), fill(parsePieces(tr(text)), [name]));
   };
   const speak = (index: number, said = 0): void => {
     at.talk = index;
     at.there = true;
     restedS = null;
-    recording = recordingOf(talk(), lang);
+    recording = recorded(talk());
     voice.load(recording, said);
     comeTo(said);
     if (!at.paused && !document.hidden) voice.go();
     const next = talksHere()[index + 1] ?? stops[at.stop + 1]?.talks[0];
-    if (next) voice.expect(recordingOf(next, lang));
+    if (next) voice.expect(recorded(next));
   };
-  /** Off to a stop: the camera flies there, and he comes. */
+  /** Off to a stop: the camera flies there, and the guide comes. */
   const goTo = (stop: number, index: number): void => {
     Object.assign(at, { stop, talk: index, said: 0, there: false });
     waitedS = 0;
     restedS = null;
-    recording = recordingOf(talk(), lang);
-    voice.load(recording); // so that it is there when he is
+    recording = recorded(talk());
+    voice.load(recording); // so that it is there when they are
     const [first] = talk().said;
     cue.stop += 1;
     cue.stage = stops[stop].stage;
     cue.machineId = first.point;
+    cue.closeUp = null;
     cue.doing = first.greets ? 'greet' : 'rest';
     cue.mouth = 0;
     setPaused(false);
@@ -163,11 +171,11 @@ export function createGuideTour({ link, app, view, line, stages, begin, onStage,
     onStage(stops[stop].stage);
   };
   const announce = (): void => {
-    const { id, name } = stages[at.stop];
-    card.announce(id, tr(name));
+    const stage = stages[at.stop];
+    card.announce(stage.id, tr(stage.name));
     showProgress();
   };
-  /** Has him say a talk of this stop again, from the stage's first machine on. */
+  /** Has a talk of this stop said again, from the stage's first machine on. */
   const again = (index: number): void => {
     cue.machineId = talksHere()[index].said.find(({ point }) => point !== null)?.point ?? null;
     speak(index);
@@ -233,7 +241,7 @@ export function createGuideTour({ link, app, view, line, stages, begin, onStage,
   document.addEventListener(
     'visibilitychange',
     () => {
-      if (document.hidden) voice.pause(); // he must not speak where nobody sees him
+      if (document.hidden) voice.pause(); // nobody is to speak where nobody looks
       else if (at.there && !at.paused && restedS === null) voice.go();
     },
     { signal },
@@ -241,10 +249,13 @@ export function createGuideTour({ link, app, view, line, stages, begin, onStage,
   document.addEventListener(
     'keydown',
     (event) => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.target instanceof Element && event.target.closest(KEY_TAKERS)) return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || dialogOpen(document)) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest(KEY_TAKERS)) return;
+      // In the full view the tour is like a film, and Space pauses it (hud.ts leaves it to the guide there).
+      const space = event.key === ' ' && app.dataset.full !== undefined && !target?.closest(SPACE_TAKERS);
       // The key by its place, too: on a Khmer keyboard it writes another letter.
-      const wish: GuideWish | null = event.key === 'ArrowLeft' ? 'back' : event.key === 'ArrowRight' ? 'next' : event.key.toLowerCase() === 'p' || event.code === 'KeyP' ? 'pause' : null;
+      const wish: GuideWish | null = event.key === 'ArrowLeft' ? 'back' : event.key === 'ArrowRight' ? 'next' : space || event.key.toLowerCase() === 'p' || event.code === 'KeyP' ? 'pause' : null;
       if (wish === null) return;
       event.preventDefault();
       if (!event.repeat) obey(wish);
@@ -257,7 +268,7 @@ export function createGuideTour({ link, app, view, line, stages, begin, onStage,
   if (typeof begin === 'number') goTo(begin, begin === 0 ? 0 : stageTalk(begin));
   else if (at.there) speak(at.talk, at.said);
   else {
-    recording = recordingOf(talk(), lang);
+    recording = recorded(talk());
     voice.load(recording);
     announce();
   }
@@ -306,6 +317,7 @@ export function createGuideTour({ link, app, view, line, stages, begin, onStage,
       voice.dispose();
       card.root.remove();
       sheet.remove();
+      cue.closeUp = null;
       cue.doing = 'rest';
       cue.mouth = 0;
     },

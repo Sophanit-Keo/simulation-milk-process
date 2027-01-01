@@ -1,6 +1,6 @@
 // Builds a figure's body as one skinned mesh, coloured by vertex (phase 33, D39): rings of points drawn along each limb,
-// sheets, boxes and bars, each point carried by the joints of a skeleton. The QA inspector (bodyMesh.ts) and the tour guide
-// (../guide/boyMesh.ts, phase 35) are made with it.
+// sheets, boxes and bars, each point carried by the joints of a skeleton. The QA inspector (bodyMesh.ts) and the tour guides
+// (../guide/guideMesh.ts, phase 35) are made with it.
 import * as THREE from 'three';
 import type { PointM } from '../layout';
 
@@ -52,7 +52,7 @@ export class BodyBuilder<C extends string, J extends string> {
   private readonly bones: ReadonlyMap<string, number>;
   private partStart = 0;
   private partIndexStart = 0;
-  /** What the parts from now on are drawn at: a boy's coat is a grown-up's, made smaller. */
+  /** What the parts from now on are drawn at: a child's coat is a grown-up's, made smaller. */
   scale = 1;
 
   /** The colours by name, and the joints in the order of the skeleton's bones. */

@@ -225,7 +225,7 @@ test('a reload keeps the session; signing out returns to the form and closes the
 });
 
 test("the 3D plant's top bar links to the Factory board, which opens on its sign-in form, and back", async ({ page, letReport }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   const link = page.getByTestId('factory-link');
   await expect(link).toBeVisible();
@@ -241,8 +241,8 @@ test("the 3D plant's top bar links to the Factory board, which opens on its sign
   expect(letReport.requests, 'nothing asked of Let Report while signed out').toEqual([]);
 
   const back = page.getByTestId('plant-link');
-  await expect(back).toHaveAttribute('href', './');
+  await expect(back, 'to the plant itself, past the start screen').toHaveAttribute('href', './?plant');
   await back.click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/\?plant$/);
   await waitForClock(page);
 });

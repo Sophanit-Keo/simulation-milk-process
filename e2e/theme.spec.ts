@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 import { THEME_KEY } from '../src/ui/theme';
 import { expect, test } from './fixtures';
-import { afterHudUpdates, showTheme, waitForClock } from './helpers';
+import { afterHudUpdates, showTheme, viewLuminance, waitForClock } from './helpers';
 
 /**
  * What the page shows of its theme, read in one go: <html data-theme>, the relative luminance (0 black … 1 white) of
@@ -47,42 +47,13 @@ async function themeState(page: Page): Promise<{
 const DARK_BG_BELOW = 0.05;
 const LIGHT_BG_ABOVE = 0.6;
 
-/**
- * Mean relative luminance of what the 3D view shows (a screenshot of its canvas, scaled down in the page). The
- * scene's background (--scene-bg) fills most of it, so it is low in the dark theme and high in the light one.
- * __scene does not expose the renderer's clear colour, and the app never reads WebGL pixels back, so the test
- * reads the screen instead.
- */
-async function viewLuminance(page: Page): Promise<number> {
-  const png = await page.locator('#viewport canvas').screenshot();
-  return page.evaluate(async (base64) => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${base64}`;
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = 64;
-    canvas.height = 36;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('no 2D context');
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-    const linear = (value: number): number => {
-      const c = value / 255;
-      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    };
-    let sum = 0;
-    for (let i = 0; i < data.length; i += 4) sum += 0.2126 * linear(data[i]) + 0.7152 * linear(data[i + 1]) + 0.0722 * linear(data[i + 2]);
-    return sum / (data.length / 4);
-  }, png.toString('base64'));
-}
-
 const DARK_VIEW_BELOW = 0.1;
 const LIGHT_VIEW_ABOVE = 0.35;
 
 test('the 3D app opens dark, the theme button switches it to light, the choice outlives a reload, and the 3D view follows', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
 
   // A new visitor: no choice kept, the dark control room.
@@ -132,7 +103,7 @@ test('the 3D app opens dark, the theme button switches it to light, the choice o
 });
 
 test('the factory board opens in the theme chosen in the 3D app, and its own button switches both', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   await showTheme(page, 'light');
 
@@ -148,7 +119,7 @@ test('the factory board opens in the theme chosen in the 3D app, and its own but
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect((await themeState(page)).bgLuminance, "the board's background in dark").toBeLessThan(DARK_BG_BELOW);
 
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   expect((await themeState(page)).theme, 'the 3D app reads the choice made on the board').toBe('dark');
 });
@@ -164,7 +135,7 @@ test('with storage blocked, both pages open dark without an error, and the butto
     });
   });
 
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   const opened = await themeState(page);
   expect(opened.saved, 'storage is blocked').toBeUndefined();

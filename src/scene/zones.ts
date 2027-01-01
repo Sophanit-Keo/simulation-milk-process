@@ -6,11 +6,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { StageId } from '../contracts';
 import { tr, watchLang } from '../i18n';
 import type { FloorGrid } from './floorGrid';
-import { APRON, REEFER_YARD, ZONES, type PointM, type RectM, type Zone } from './layout';
+import { APRON, FLOOR_TOP_M, REEFER_YARD, ZONES, type PointM, type RectM, type Zone } from './layout';
 import { readSceneColor } from './theme';
 
-/** Slab thickness: enough to read as a floor marking from a low camera, too little to trip over. */
-const SLAB_HEIGHT_M = 0.04;
 /** The apron is a shade lower than the halls, as in the preview. */
 const APRON_HEIGHT_M = 0.03;
 /** Outlines sit just above the slabs so they never z-fight with them. */
@@ -23,6 +21,8 @@ const LABEL_GAP_M = 0.5;
 const LABEL_HIDE_BEYOND_M = 170;
 
 export interface Zones {
+  /** The slabs and their outlines: what lies in the floor. */
+  readonly objects: readonly THREE.Object3D[];
   /** Hides the labels when the camera is far from what it looks at. */
   updateLabels(cameraToTargetM: number): void;
   applyTheme(): void;
@@ -61,7 +61,7 @@ export function zoneLabelPlacement(zone: Zone): { anchorM: PointM; center: reado
 export function createZones(scene: THREE.Scene, labelRoot: THREE.Object3D, grid?: FloorGrid): Zones {
   // All slabs are one mesh with a colour per vertex: thirteen boxes would cost thirteen draw calls for nothing.
   const slabs = [
-    ...ZONES.map((zone) => ({ rect: zone.rect, heightM: SLAB_HEIGHT_M, colorVar: zone.colorVar })),
+    ...ZONES.map((zone) => ({ rect: zone.rect, heightM: FLOOR_TOP_M, colorVar: zone.colorVar })),
     { rect: APRON.rect, heightM: APRON_HEIGHT_M, colorVar: APRON.colorVar },
     { rect: REEFER_YARD.rect, heightM: APRON_HEIGHT_M, colorVar: REEFER_YARD.colorVar },
   ];
@@ -127,6 +127,7 @@ export function createZones(scene: THREE.Scene, labelRoot: THREE.Object3D, grid?
 
   let labelsShown = true;
   return {
+    objects: [slabMesh, outlines],
     updateLabels(cameraToTargetM) {
       const show = cameraToTargetM <= LABEL_HIDE_BEYOND_M;
       if (show === labelsShown) return;

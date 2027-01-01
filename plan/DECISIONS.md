@@ -54,6 +54,13 @@ This log settles the numbers and rules that the plan left open or that the [revi
 | [D46](#d46-his-places-and-the-camera) | Where he stands, how he and the camera get there, and what the viewer can do with it | — | Proposed |
 | [D47](#d47-his-words-and-his-voice) | His words in both languages, a recorded voice made by a computer, and the card with its buttons | — | Proposed |
 | [D48](#d48-the-khmer-read-again) | The Khmer read again as whole sentences, with the English beside it | — | Proposed |
+| [D49](#d49-vina-and-two-guides-to-choose-from) | Vina, a girl, leads the tours; Dara stays as the second choice | — | Proposed |
+| [D50](#d50-the-start-screen) | The app opens with two questions, the language and the tour; whoever wants no tour goes to the plant | — | Proposed |
+| [D51](#d51-a-tour-like-a-film) | A tour from the start screen fills the screen: what is put away, what the keys do, how it ends | — | Proposed |
+| [D52](#d52-the-tour-by-day-with-the-building-round-it) | A guided tour shows the plant by day in both themes, with the building round it | — | Proposed |
+| [D53](#d53-steel-that-shines-and-a-polished-floor) | Steel that mirrors a hall, a polished floor, a soft dark under the machines, and what gives way on a slow computer | — | Proposed |
+| [D54](#d54-close-ups-and-soft-cuts) | Close-ups while the guide talks on, soft changes between pictures, better places | — | Proposed |
+| [D55](#d55-a-clearer-and-more-natural-voice) | The lines that sounded least natural recorded again, and every sound file louder and clearer | — | Proposed |
 
 ## D1. Batch size
 
@@ -1186,7 +1193,7 @@ The keys `sim` added (schema 4), with the formulas in `src/sim/liquid/stageModel
 - **Review note:** none ([D42](#d42-khmer-beside-the-english))
 - **Decision:**
   - **A button** beside Light and Dark, on both pages. It names the other language in that language, "ខ្មែរ" or "English": whoever reads only one of them must be able to find it.
-  - **The language a page opens in** is the first of these that says one: the address (`?lang=km` or `?lang=en`, for a link to share), the viewer's last choice in this browser, the browser's own language if that is Khmer. Else it is English. Where the address says one, the links between the two pages say it too, so that whoever came by a Khmer link stays in Khmer.
+  - **The language a page opens in** is the first of these that says one: the address (`?lang=km` or `?lang=en`, for a link to share), the viewer's last choice in this browser, the browser's own language if that is Khmer. Else it is English. Where the address says one, the links between the two pages say it too, so that whoever came by a Khmer link stays in Khmer. Since phase 36 the app also asks for the language when it opens ([D50](#d50-the-start-screen)).
   - **The plant runs on** when the language changes. The screen is built anew in the other language round what the viewer had: the stage and the batch picked, the set points, the trends so far, the QA round, a banner that was put away. On the Factory board the sign-in, the connection to Let Report, the machine picked and the view stay. Two things do not: a tour with captions ends (one with Dara goes on, [D47](#d47-his-words-and-his-voice)), and a machine note that was unfolded folds again.
 - **Rules:**
   - **No word flashes up in the other language.** The language is known before the first text shows. Until the Khmer texts are there, the page shows a loading note in Khmer and no other words.
@@ -1220,7 +1227,7 @@ The keys `sim` added (schema 4), with the formulas in `src/sim/liquid/stageModel
 - **Decision:** a boy leads the tours. He comes to each stage, shows its machines and explains them by voice, in English or in Khmer.
   - **Who he is:** Dara (ដារ៉ា, "star"), about ten years old and 1.38 m tall. He is dressed as a visitor must be in a dairy: a hair net under a cap, a white coat, a visitor's badge, closed shoes. The band of the cap has the red and white checks of a krama, the Cambodian scarf; a loose scarf may not go near the machines.
   - **His manners:** he greets with a sampeah, the palms together and a small bow, at the beginning of a tour and at its end. He looks at the viewer when he speaks, turns to a machine when he names it and shows it with an open hand, not with a finger. His mouth moves with his voice.
-  - **He leads all three tours,** from the same "Tour" buttons as before. "Tour with Dara" over the 3D view starts the tour of the line that is open.
+  - **He leads all three tours,** from the same "Tour" buttons as before. "Tour with Dara" over the 3D view starts the tour of the line that is open. (Since phase 36 Vina leads them unless the viewer picks him, and "Guided tour" has taken that button's place: [D49](#d49-vina-and-two-guides-to-choose-from), [D50](#d50-the-start-screen).)
   - **The captions stay,** two lines of text at each stage as before he came, for whoever would rather read. "Captions only" on his card turns to them, "Call Dara" on theirs back to him, at the same stage. The browser remembers which.
 - **Rules:**
   - **He only looks,** like the QA inspector ([D39](#d39-the-qa-inspector-and-the-walk-through-the-plant)). Nothing of him reaches the model, so the plant and its recorded runs are as they were.
@@ -1236,13 +1243,13 @@ The keys `sim` added (schema 4), with the formulas in `src/sim/liquid/stageModel
 - **Date:** 2026-12-31
 - **Review note:** none ([D45](#d45-dara-the-tour-guide))
 - **Decision:**
-  - **52 places,** one for each machine he shows, one to four at a stage. Each has its own view: he stands to one side of the picture, the machine on the other, both seen from his head to his knees.
+  - **52 places** (50 since phase 37: [D54](#d54-close-ups-and-soft-cuts)), one for each machine he shows, one to four at a stage. Each has its own view: he stands to one side of the picture, the machine on the other, both seen from his head to his knees. (Since phase 36 Vina has the same places and the same camera: [D49](#d49-vina-and-two-guides-to-choose-from).)
   - **At a new stage** the camera first shows the whole stage from afar, as before. Then it comes down to him, and he walks in.
   - **From machine to machine** he walks when the next place is near, up to 4.6 m, and the camera goes with him. To one further off the picture cuts, as in a film, and he walks the last steps into it. Nobody waits while a boy crosses a hall.
   - **The camera is the viewer's** the moment they turn it. He talks on. "Back to Dara" gives it back, and so does the next stage.
 - **Rules:**
   - **He never stands in the way.** The floor at each place is free, and so is his path to it. No forklift, truck, pallet or belt crosses either at any time of a day.
-  - **The picture leaves room for the card** at its foot and, in the full view, for the bar and the panel: he stands in the part that they leave free.
+  - **The picture leaves room for the card** at its foot and, in the full view, for the bar and the panel: he stands in the part that they leave free. (A tour from the start screen puts both away: [D51](#d51-a-tour-like-a-film).)
   - **The label of the machine he shows stays in the picture,** and never lies over his face. The other labels near him are put away.
   - **With motion reduced** (the browser's setting) he stands there at once, and the camera cuts and does not drift.
 - **Why:** the places were computed from the plant's own shape, and the tests hold them to it, because a plant with 96 machines and moving pallets is too crowded to place 52 views by eye.
@@ -1263,7 +1270,7 @@ The keys `sim` added (schema 4), with the formulas in `src/sim/liquid/stageModel
   - **Words, voice and mouth go together:** the sentence on the card, his lips and the machine he shows all follow the recording, wherever it is.
   - **The tour never stops for want of sound.** With the voice off, in a browser that lets none through, or when a recording does not come, he goes on in words, in the same time.
   - **In the other language he goes on with the same sentence.** The plant runs on meanwhile.
-  - **The clock's keys stay the clock's:** Space pauses the plant, not him.
+  - **The clock's keys stay the clock's:** Space pauses the plant, not him. (Not so on the full screen, where no clock is to be seen: [D51](#d51-a-tour-like-a-film).)
   - **A line that changes must be recorded again,** and the tests say which: each recording keeps a short code of the words it was made from ([how](../assets/guide/README.md)).
 - **Why:**
   - A child listens to a child. And a voice in the viewer's own language reaches those who do not read quickly.
@@ -1284,6 +1291,135 @@ The keys `sim` added (schema 4), with the formulas in `src/sim/liquid/stageModel
 - **Why it can be trusted, and how far:** a language model that compares meanings across languages ([LaBSE](https://huggingface.co/sentence-transformers/LaBSE)) was given all 2,185 pairs, Dara's lines among them. The 209 pairs that stood out were read once more. None said something else than its English; three were made more natural.
 - **Not settled:** as in D42, nobody who works with milk in Khmer has read it. A sentence can mean the right thing and still sound foreign.
 - **What it changes:** `src/i18n/km/`; the [glossary](khmer-glossary.md).
+
+## D49. Vina, and two guides to choose from
+
+- **Status:** Proposed
+- **Date:** 2026-12-31
+- **Review note:** none (the developer asked: "nice now i want to add when the open ask langue,then tour with VINA and VINA is girl after pick up some option when will show the FULL screen tour. is it good?"; [phase 36](agent-plan/phase-36-vina-and-the-start-screen.md))
+- **Decision:** a girl, Vina, leads the tours. Dara ([D45](#d45-dara-the-tour-guide)) stays as the second choice.
+  - **Who she is:** Vina (វីណា), as old and as tall as Dara. She has two buns behind the ears, a hair net and a soft white cap; the checks of its band are violet where his are red. With the white coat and the visitor's badge she wears a dark blue skirt, stockings and closed shoes.
+  - **Her voice** was made the way his was ([D47](#d47-his-words-and-his-voice)): by a computer, from a description, "a warm and lively twelve-year-old girl". It is no real person's, and the card says "AI voice".
+  - **What they share:** the words, the 52 places, the way they walk, greet and show a machine, and the card. Each says their own name.
+  - **The viewer picks one** on the start screen ([D50](#d50-the-start-screen)). It is Vina until they pick Dara, and the browser remembers whom they picked.
+- **Rules:**
+  - **What holds for him holds for her** (D45 to D47): she only looks, nothing of her loads before she is called, and her words, voice and mouth go together.
+  - **A tour loads one voice,** that of the guide who leads it.
+- **Why:** the developer asked for her by name and did not ask for Dara to go. Whoever has met him finds him again, and a class can choose.
+- **Not settled:** her clothes and her age, which are our reading of "a girl"; and how natural her Khmer sounds, as in D47.
+- **What it changes:** `src/scene/guide/guideLooks.ts` holds what tells the two apart, and the rest of `src/scene/guide/` and `src/ui/guide/` serves both; `public/audio/guide/` has a folder for each; the view event `tour` names the guide. The contracts stay at version 13 and `plant.json` at schema 16.
+
+## D50. The start screen
+
+- **Status:** Proposed
+- **Date:** 2026-12-31
+- **Review note:** none ([D49](#d49-vina-and-two-guides-to-choose-from): "when the open ask langue … after pick up some option")
+- **Decision:** the app opens with two questions, one after the other. The plant already runs behind them.
+  - **First the language:** Khmer and English side by side, each in its own letters, and Vina, who greets.
+  - **Then the tour:** who leads it, and which line it visits: UHT milk, yogurt or condensed milk, each with its stages and its length. One of each is picked already, so one press is enough.
+  - **"Start the tour"** opens it in full screen ([D51](#d51-a-tour-like-a-film)). **"Look around alone",** or Escape at either question, goes to the plant as it was before.
+  - **When a tour is over** the second question comes back, "Where to next?", with the next line picked.
+  - **"Guided tour"** over the 3D view asks the second question at any time, with the line picked whose stage is open. The "Tour" buttons in the stage list start at once, in the window, with the guide picked last.
+- **Rules:**
+  - **Every visit begins with it.** Only an address skips it: `?plant` opens the plant itself, for a bookmark and for the way back from the Factory board, and so do the developers' `?debug` and `?mock`. `?lang=km` or `?lang=en` answers the first question.
+  - **Nobody waits for the plant.** The question is there first and the plant is built behind it. A tour started sooner begins when the plant stands.
+  - **Before "Start the tour" three small pictures load,** 45 kB together, and nothing else of the guides.
+  - **It can be answered with the keyboard alone and on a small phone,** where the buttons stay in sight while the choices scroll.
+  - **An error is never hidden behind it:** if the plant cannot start, the question goes and the error shows.
+- **Why:** whoever opened the app for the first time met 22 stages, a clock and gauges, and had to find two small buttons, one for the language and one for the tour. Now they are asked what a guide at the gate would ask: which language do you speak, and what would you like to see?
+- **Not settled:** whether somebody who comes every day wants to be asked every time.
+- **What it changes:** new `src/ui/start/` and `src/ui/guideChoice.ts`; `src/main.ts` opens with it; the Factory board's link back has `?plant`.
+
+## D51. A tour like a film
+
+- **Status:** Proposed
+- **Date:** 2026-12-31
+- **Review note:** none ([D49](#d49-vina-and-two-guides-to-choose-from): "show the FULL screen tour")
+- **Decision:** a tour that begins on the start screen fills the screen: the whole one where the browser gives it, else the whole window.
+  - **The plant, the guide and the card with the words** are all that is on it, and one button, "Leave full view". The clock's bar, the stage's panel and the way into the QA walk are put away.
+  - **Space pauses the guide,** for no clock is to be seen. ← → and P do what they do in the window. The plant's own keys rest, and the plant runs on.
+  - **Escape goes back to the window,** where the tour goes on beside the stage list, the panel and the clock. Escape once more ends the tour and shows the whole plant.
+  - **At its end** the screen stays full, and the app asks "Where to next?". Stopped before that, the tour leaves the viewer in the window, at the stage where they stopped.
+- **Rules:**
+  - **The full screen belongs to the page, not to the tour.** The language can be changed, or the captions can take over from the guide, and the screen stays full.
+  - **A tour begun in the window stays there,** with everything round it, as before.
+  - **What the browser refuses is done without:** an iPhone gives a page no full screen, and some browsers let no sound through. The tour goes on in the window, in words.
+- **Why:** the first minutes are for looking and listening. The numbers are one Escape away, at the very stage that the guide speaks of.
+- **What it changes:** the page has one full view, made before the HUD (`src/ui/fullView.ts`); `src/styles/full-view.css` and `guide.css` put the rest away. [D40](#d40-walking-the-cameras-and-the-full-view)'s full view and the QA walk are as they were.
+
+## D52. The tour by day, with the building round it
+
+- **Status:** Proposed
+- **Date:** 2026-12-31
+- **Review note:** none (the developer asked: "so nice but improve voice and view."; [phase 37](agent-plan/phase-37-better-voice-and-view.md))
+- **Decision:** while a guide leads, the 3D view shows the plant by day, whatever theme the page has, and the building stands round it.
+  - **By day in the dark theme too.** The 3D view takes the light theme's colours as the tour begins and gives them back when it is over, each time in a soft fade. The bars, the panels and the card with the words keep the page's own theme.
+  - **Walls, columns, a roof and its lamps** stand round the plant, as on the QA walk ([D39](#d39-the-qa-inspector-and-the-walk-through-the-plant)). They are there only while the camera is in the hall: the wide view of a stage is as open as before.
+  - **A little haze:** what is far off in the hall is paler.
+- **Rules:**
+  - **Only a guided tour does this.** The whole plant from above, the tour in captions and the QA walk keep the page's theme.
+  - **The colours are the light theme's own,** so a zone, a pipe or a lamp means the same by day.
+- **Why:** the dark theme is for reading lamps and gauges over the plant, like a model on a table. Beside a guide the viewer stands in the plant, and there it was a girl in a dark room with nothing behind her. Visitors are shown round by day.
+- **What it changes:** `src/scene/theme.ts` can hold the 3D view to the day; `src/scene/hall/shell.ts` is the walk's building, now for both.
+
+## D53. Steel that shines and a polished floor
+
+- **Status:** Proposed
+- **Date:** 2026-12-31
+- **Review note:** none ([D52](#d52-the-tour-by-day-with-the-building-round-it))
+- **Decision:** the light of the 3D view is made anew, in both themes.
+  - **Steel mirrors a room:** long lamps under a roof, high windows, and dark bulks at eye level. The app draws this room once, as the 3D view opens. It is a hall like the plant's, not the plant itself.
+  - **The floor of the hall is polished:** beside the guide or on the QA walk the viewer sees the machines, the lamps and the person again in it, dim and blurred.
+  - **Under every machine lies a soft dark,** so none of them seems to float.
+  - **What is brighter than white bends in softly** instead of being cut off. A white coat keeps its folds.
+- **Rules:**
+  - **The plant's colours stay as they are:** the soft curve begins at 72% of white and leaves everything below it alone.
+  - **What costs much gives way.** The floor's mirror draws the hall a second time, so it is there only in the hall. Where the pictures come slower than 24 a second for a second or two, it goes off and stays off.
+  - **Matte things take the room's light from a formula,** and only what shines looks the room up.
+  - **Nothing loads for it:** no picture and no new library.
+- **Why:** the plant is mostly stainless steel, and steel has hardly a colour of its own. It shows what stands round it, and in an empty scene it looked like grey plastic.
+- **Not settled:** the frame rate on a real graphics card. It has only been measured in software, where a picture in the hall takes about half as long again as before.
+- **What it changes:** new `src/scene/light.ts` (all of the light, out of `world.ts`), `src/scene/steel.ts` and `src/scene/hall/`; `floorGrid.ts` draws the floor's mirror and the dark under the machines.
+
+## D54. Close-ups and soft cuts
+
+- **Status:** Proposed
+- **Date:** 2026-12-31
+- **Review note:** none ([D52](#d52-the-tour-by-day-with-the-building-round-it))
+- **Decision:** a guided tour is filmed more like a film.
+  - **Close-ups:** on 18 of the 98 lines the picture goes near to the machine that the guide speaks of, or to what comes out of it, while the guide talks on. With the next line it is the guide's again.
+  - **Soft changes:** where the picture cuts, the one that goes fades out in less than half a second.
+  - **The camera is never quite still.** It comes slowly nearer while the guide talks, and in a close-up it moves slowly past the machine.
+  - **The guide stands nearer** to say hello and goodbye.
+  - **50 places in place of 52** ([D46](#d46-his-places-and-the-camera)): the palletizer and the can seamer are shown in close-ups from the place before. Five other places are better ones, at 16 the camera is turned a little so that no column stands behind the guide's head, and at the can dock the guide now stands inside.
+  - **The name over the machine is larger** where the view is wide.
+  - **On a phone held upright** the lens is wider and the guide stands near the middle, so the machine stays in the picture beside them.
+- **Rules:**
+  - **First the guide, then the machine.** No stage begins with a close-up, and where the guide's hand shows the machine, the close-up waits until the hand has shown it.
+  - **Nothing stands or drives between the camera and the machine,** at any time of a day. The tests hold every close-up to that, in every language and in both guides' time.
+  - **No column of the building stands behind a guide's head,** where it would seem to grow out of it. The tests hold all 50 places to that, in a wide window, in an upright one and in between.
+  - **With motion reduced** (the browser's setting) nothing fades and nothing moves: the picture changes at once.
+- **Why:** the guide spoke of a homogenizer's pistons or of the can's seam, and the viewer saw a girl beside a machine as large as she is. A person on a tour would step up to it.
+- **What it changes:** new `src/scene/guide/closeUps.ts` and `src/scene/fade.ts`; `"close"` on a line in `src/data/guide.json`; `closeUp` in what the screen tells the 3D view (`src/contracts/guide.ts`). The contracts stay at version 13 and `plant.json` at schema 16.
+
+## D55. A clearer and more natural voice
+
+- **Status:** Proposed
+- **Date:** 2026-12-31
+- **Review note:** none ([D52](#d52-the-tour-by-day-with-the-building-round-it))
+- **Decision:** the voices of Vina and Dara stay the ones they are ([D47](#d47-his-words-and-his-voice), [D49](#d49-vina-and-two-guides-to-choose-from)), and all that they say sounds better.
+  - **The weakest lines are recorded again.** Every line was rated by a program that guesses how natural speech sounds to a listener. Lines that sounded flat, broken or in a hurry were spoken again, and the best take of each was picked by that measure and by what the speech recognisers hear.
+  - **The sound files keep the high tones** that make a voice clear: 48 kHz in place of 24, and 64 kb/s in place of 48.
+  - **Every talk is finished in the same way.** The tones that make consonants clear come a little forward.
+  - **They are about 5 dB louder,** near the loudness of a podcast, so that they can be heard on a phone and in a classroom.
+- **Rules:**
+  - **The words come first.** A take with a word that nobody would understand is never used, however natural it sounds.
+  - **The words themselves are as they were,** and so is each guide's own voice: a take that sounds like another child is left out.
+  - **The card still says "AI voice".**
+  - **One language of one guide stays under 4.5 MB** (4 MB before), and a tour loads one talk at a time, as before.
+- **Why:** in their first recordings some lines sounded as if a machine were reading, above all in Khmer, and all of them were quieter than other sound in a browser.
+- **Not settled:** how it sounds to people. Programs have heard every line and no person has, and no Khmer speaker either.
+- **What it changes:** `assets/guide/check.py` measures how natural a take sounds, `join.py` finishes the sound and `record.py` can work a line out more finely; new files in `public/audio/guide/`, and `src/data/guideVoice.json`. No code of the app changes for it.
 
 ---
 

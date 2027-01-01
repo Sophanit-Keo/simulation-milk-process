@@ -19,7 +19,7 @@ interface Seen {
   timeS: number;
 }
 
-/** Starts noting, on every frame, each change of the valve lamp or of the stage 4 panel's UHT mode (its words, without the time left). */
+/** Notes, from now on and on every frame, each change of the valve lamp or of the stage 4 panel's UHT mode (its words, without the time left). */
 async function recordModes(page: Page): Promise<() => Promise<Seen[]>> {
   await page.evaluate(() => {
     type Scene = { equipmentState(id: string): Record<string, unknown> | null };
@@ -35,7 +35,7 @@ async function recordModes(page: Page): Promise<() => Promise<Seen[]>> {
       if (!last || last.lamp !== lamp || last.mode !== mode) seen.push({ lamp, mode, timeS });
       requestAnimationFrame(tick);
     };
-    requestAnimationFrame(tick);
+    tick(); // at once: where frames are slow, the next one may already show what the test does then
   });
   return () => page.evaluate(() => (window as unknown as { divertSeen: Seen[] }).divertSeen);
 }

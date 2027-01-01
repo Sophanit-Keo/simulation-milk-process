@@ -10,7 +10,7 @@ const HERO_MACHINES = ['separator', 'homogenizer', 'filler-a', 'filler-b', 'pall
 // third-party request; these tests also look for them explicitly, once the page has run a while.
 
 test('the page loads with a 3D canvas, no errors and no third-party requests', async ({ page, thirdPartyRequests, pageProblems }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   await expect(page.locator('#viewport canvas')).toBeVisible();
   await waitForClock(page);
   // A window for errors thrown per frame to show up, not a wait for a condition.
@@ -21,7 +21,7 @@ test('the page loads with a 3D canvas, no errors and no third-party requests', a
 });
 
 test('the sim clock ticks', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   const firstS = await waitForClock(page);
   expect(await waitForClockToMove(page, firstS), 'data-time-s increases').toBeGreaterThan(firstS);
   expect(await clockTimeS(page)).toBeGreaterThan(firstS);
@@ -42,13 +42,13 @@ test('the hero models load in place of their grey boxes with no errors; with ?gr
   page.on('response', (response) => {
     if (response.ok()) loaded.push(response.url());
   });
-  await page.goto('/?greybox');
+  await page.goto('/?plant&greybox');
   await waitForClock(page);
   await page.waitForTimeout(SETTLE_MS);
   expect(heroFiles(loaded), 'hero models loaded with ?greybox').toEqual([]);
 
   loaded.length = 0;
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   await expect.poll(() => heroFiles(loaded)).toEqual([
     'aseptic-filler.glb',

@@ -41,6 +41,8 @@ Build the simulation with seven agents. Each one owns one part of the code, and 
 | 33. The QA walk | after Y3 | scene, ui, process, qa | A quality inspector whom the viewer walks through the plant, like a game: 27 checks along the three lines against their limits, a card for every machine, two cameras, and a full view | [Phase 33](phase-33-qa-walk.md) |
 | 34. The app in Khmer | after Y3 | ui, process, lead, scene, factory-* agents, qa | The whole screen in Khmer as well as English, turned over by one button while the plant runs on; technical words stay in English; a glossary for a Khmer speaker to correct | [Phase 34](phase-34-khmer.md) |
 | 35. Dara, the tour guide | after Y3 | scene, assets, ui, process, lead, qa | A boy who leads the three tours: he walks from machine to machine and explains it by voice, in English or in Khmer, with the words on a card; every Khmer text read again | [Phase 35](phase-35-tour-guide.md) |
+| 36. Vina and the start screen | after Y3 | ui, scene, assets, process, lead, qa | The app opens with two questions, the language and the tour; Vina, a girl, leads it, or Dara; the tour fills the screen like a film | [Phase 36](phase-36-vina-and-the-start-screen.md) |
+| 37. A better voice and view | after Y3 | scene, ui, assets, qa, lead | The guided tours by day, with the building round the plant, steel that shines, close-ups and soft cuts; the weakest lines of both voices recorded again, and all of them louder and clearer | [Phase 37](phase-37-better-voice-and-view.md) |
 
 ## The agents
 

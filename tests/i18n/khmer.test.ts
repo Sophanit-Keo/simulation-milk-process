@@ -150,8 +150,8 @@ describe('the About page in Khmer', () => {
     const words = (runs: readonly TextRun[]): string => plain(runs.filter(({ href }) => !href));
     const lost = pairs.map(({ en, km }) => ({ english: words(en), khmer: words(km), lost: technicalLost(words(en), words(km)) }));
     expect(lost.filter((each) => each.lost.length > 0)).toEqual([]);
-    // Two books, a paper's number, and a unit that only this page has.
-    const names = /Dairy Processing Handbook|CRC Handbook|BAT 21|psig/g;
+    // Two books, a paper's number, a unit that only this page has, and what a viewer adds to the page's address.
+    const names = /Dairy Processing Handbook|CRC Handbook|BAT 21|psig|\?plant(?![A-Za-z])/g;
     const sources = khmer.findIndex((block) => block.type === 'heading' && plain(block.runs) === 'ប្រភពឯកសារ');
     expect(sources).toBeGreaterThan(50);
     const told = khmer.slice(0, sources).flatMap(partsOf).map((runs) => ({ khmer: words(runs), english: englishIn(words(runs).replace(names, ' ')) }));

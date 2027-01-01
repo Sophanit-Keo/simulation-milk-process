@@ -1,6 +1,7 @@
 // The clothes of a figure (phase 33, D39): the white coat with its collar, pockets and badge, the sleeves, the trousers and the
-// shoes, on the joints of skeleton.ts. The QA inspector wears them (bodyMesh.ts), and the tour guide a boy's size of the same
-// (../guide/boyMesh.ts, phase 35); each has colours of their own.
+// shoes, on the joints of skeleton.ts. The QA inspector wears them (bodyMesh.ts), and the tour guides a child's size of the
+// same (../guide/guideMesh.ts, phase 35), one of them a skirt and stockings in place of the trousers (phase 36); each has
+// colours of their own.
 import type { PointM } from '../layout';
 import { clamp01, lerp, level, mix, only, smooth, type BodyBuilder, type Ring as RingOf, type Skin as SkinOf } from './bodyBuilder';
 import { JOINTS, type JointName } from './skeleton';
@@ -212,6 +213,45 @@ export function leg(body: Clothes, side: Side): void {
   const rings = rows.map(([yM, rxM, rzM, zM]): Ring => level(yM, rxM, rzM, 'trousers', skin(yM), { xM, zM }));
   rings.push(level(0.1, 0.046, 0.054, 'dark', skin(0.1), { xM, zM: 0 }));
   body.loft(rings, { segments: 14 });
+}
+
+/** A skirt under the coat, from inside its hem down to `hemM` over the floor. It swings with the coat's, as the legs push it. */
+export function skirt<C extends string>(body: BodyBuilder<C | 'skirt' | 'skirtShade', JointName>, coatHemM: number, hemM: number): void {
+  const top = coatHemM + 0.08;
+  // It widens toward its hem, and its folds are deepest there.
+  const row = (yM: number, inM: number, color: 'skirt' | 'skirtShade'): RingOf<C | 'skirt' | 'skirtShade', JointName> => {
+    const down = clamp01((top - yM) / (top - hemM));
+    return level<C | 'skirt' | 'skirtShade', JointName>(yM, lerp(0.182, 0.207, down) - inM, lerp(0.136, 0.17, down) - inM, color, coatSkin, { zM: 0.008, square: 2.2, pleats: [22, 0.032 * down] });
+  };
+  body.loft([top, lerp(top, hemM, 0.35), lerp(top, hemM, 0.7), hemM].map((yM) => row(yM, 0, 'skirt')), { segments: 88 });
+  body.loft([row(hemM + 0.17, 0.03, 'skirtShade'), row(hemM + 0.06, 0.016, 'skirtShade'), row(hemM + 0.003, 0.006, 'skirtShade'), row(hemM, 0, 'skirtShade')], { segments: 88 });
+}
+
+/** A leg in a stocking, from the thigh into the shoe. */
+export function stocking<C extends string>(body: BodyBuilder<C | 'stocking', JointName>, side: Side): void {
+  const thigh = joint('thigh', side);
+  const shin = joint('shin', side);
+  const foot = joint('foot', side);
+  const [xM] = JOINTS[thigh].atM;
+  const kneeY = JOINTS[shin].atM[1];
+  const skin = (yM: number): Skin => (yM < 0.14 ? mix(shin, foot, smooth(0.14, 0.09, yM)) : mix(thigh, shin, smooth(kneeY + 0.06, kneeY - 0.06, yM)));
+  const rows: readonly (readonly [yM: number, rxM: number, rzM: number, zM: number])[] = [
+    [0.86, 0.082, 0.092, 0.002],
+    [0.74, 0.077, 0.086, 0.0],
+    [0.62, 0.068, 0.075, -0.003],
+    [0.55, 0.06, 0.066, -0.005],
+    [0.515, 0.0565, 0.063, -0.006],
+    [0.488, 0.055, 0.0615, -0.006],
+    [0.46, 0.0535, 0.058, -0.003],
+    [0.42, 0.0535, 0.058, 0.004],
+    [0.36, 0.055, 0.061, 0.01],
+    [0.3, 0.053, 0.059, 0.011],
+    [0.24, 0.047, 0.052, 0.009],
+    [0.18, 0.04, 0.045, 0.006],
+    [0.13, 0.0365, 0.042, 0.004],
+    [0.085, 0.036, 0.043, 0.002],
+  ];
+  body.loft(rows.map(([yM, rxM, rzM, zM]) => level<C | 'stocking', JointName>(yM, rxM, rzM, 'stocking', skin(yM), { xM, zM })), { segments: 16 });
 }
 
 /** A white safety shoe with a cap over the toes, on a dark sole; the toes bend at the ball. */

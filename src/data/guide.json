@@ -1,7 +1,7 @@
 {
   "talks": {
     "hello-uht": [
-      { "text": "Hello! I'm Dara, your guide today.", "do": "greet" },
+      { "text": "Hello! I'm {0}, your guide today.", "do": "greet" },
       { "text": "Come with me: we follow the milk from the silo to the truck." },
       { "text": "At the end it keeps for six months, without a fridge!" }
     ],
@@ -13,51 +13,51 @@
     ],
     "stage-2": [
       { "text": "Here the cold milk gets warm, up to about 80 °C.", "point": "plate-heat-exchanger" },
-      { "text": "It takes that heat from hot milk on its way out, so we save a lot of energy." },
+      { "text": "It takes that heat from hot milk on its way out, so we save a lot of energy.", "close": "plate-heat-exchanger" },
       { "text": "Then the deaerator pulls the air out of the milk.", "point": "deaerator" },
       { "text": "Air spoils the taste, and bubbles would upset the next machine." }
     ],
     "stage-3": [
       { "text": "This is the homogenizer. It's very strong!", "point": "homogenizer" },
-      { "text": "Three pistons push the milk through a gap as thin as a hair, at 200 bar." },
+      { "text": "Three pistons push the milk through a gap as thin as a hair, at 200 bar.", "close": "homogenizer" },
       { "text": "The big drops of fat break into tiny ones, far too small to see." },
       { "text": "That's why no cream floats on top when you open your milk." }
     ],
     "stage-4": [
       { "text": "This is the most important step: UHT, ultra-high temperature." },
       { "text": "Steam heats the milk to 140 °C, almost at once.", "point": "steam-injector" },
-      { "text": "It stays that hot in the holding tube for four seconds. That's enough to kill the germs.", "point": "holding-tube" },
+      { "text": "It stays that hot in the holding tube for four seconds. That's enough to kill the germs.", "point": "holding-tube", "close": "holding-tube" },
       { "text": "And if the milk is too cool, the divert valve sends it to the reject tank, never to your pack.", "point": "divert-valve" }
     ],
     "stage-5": [
       { "text": "After so much heat, the milk must cool down fast, to keep its good taste." },
       { "text": "There's a vacuum in this flash vessel. The milk boils, and drops to 80 °C at once.", "point": "flash-vessel" },
-      { "text": "The water that came in with the steam boils off again, so the milk doesn't get thin." },
+      { "text": "The water that came in with the steam boils off again, so the milk doesn't get thin.", "close": "flash-vessel" },
       { "text": "Then a cooler takes it down to 20 °C.", "point": "tubular-cooler" }
     ],
     "stage-6": [
       { "text": "This is the aseptic tank. Aseptic means that no germs can get in.", "point": "aseptic-tank" },
-      { "text": "It holds up to 20,000 litres of sterile milk, under clean, filtered air." },
+      { "text": "It holds up to 20,000 litres of sterile milk, under clean, filtered air.", "close": "aseptic-tank" },
       { "text": "If a filler stops, the milk waits here. If the UHT plant stops, the fillers go on from this tank." },
       { "text": "So one little stop doesn't stop the whole plant!" }
     ],
     "stage-7": [
       { "text": "And here the milk goes into its pack!", "point": "filler-a" },
-      { "text": "Two fillers shape the carton, fill it and seal it, all in a sterile zone." },
-      { "text": "Each one makes 7,500 packs an hour. That's two packs every second!" },
+      { "text": "Two fillers shape the carton, fill it and seal it, all in a sterile zone.", "close": "filler-b" },
+      { "text": "Each one makes 7,500 packs an hour. That's two packs every second!", "close": "pack-conveyors" },
       { "text": "Every pack gets its batch number and its best-before date." }
     ],
     "stage-8": [
       { "text": "Now the packs travel together, 12 on a tray, wrapped tight in film.", "point": "tray-shrink-tunnel" },
-      { "text": "This robot stacks 84 trays on each pallet, and it never gets tired!", "point": "palletizer" },
+      { "text": "This robot stacks 84 trays on each pallet, and it never gets tired!", "close": "palletizer" },
       { "text": "One pallet carries 1,008 packs. That's more than a tonne of milk!", "point": "pallet-conveyor" },
-      { "text": "Its label tells us the batch, so we can always find it again." }
+      { "text": "Its label tells us the batch, so we can always find it again.", "close": "stretch-wrapper" }
     ],
     "stage-9": [
       { "text": "The milk is ready, but it may not leave yet." },
       { "text": "Every batch waits here in quarantine for about seven days.", "point": "quarantine" },
       { "text": "Its samples stay warm in the incubator, at 55 °C. If a germ is alive, it grows, and we find it.", "point": "qa-lab" },
-      { "text": "When the samples pass, the batch may go. If one fails, the whole batch is blocked." }
+      { "text": "When the samples pass, the batch may go. If one fails, the whole batch is blocked.", "close": "quarantine" }
     ],
     "stage-10": [
       { "text": "This is the warehouse. No fridge here: the milk keeps at room temperature.", "point": "racks" },
@@ -69,26 +69,26 @@
       { "text": "Thank you for coming with me. Goodbye!", "do": "greet" }
     ],
     "hello-yogurt": [
-      { "text": "Hello! I'm Dara. Do you like yogurt? I do!", "do": "greet" },
+      { "text": "Hello! I'm {0}. Do you like yogurt? I do!", "do": "greet" },
       { "text": "Come, I'll show you how milk turns into yogurt." }
     ],
     "stage-11": [
       { "text": "The milk for the yogurt comes from its own silo.", "point": "yogurt-silo" },
       { "text": "Here skim-milk powder goes in, and the high-shear mixer breaks up every lump.", "point": "high-shear-mixer" },
-      { "text": "The powder gives the yogurt its body, so it's thick and creamy on your spoon." },
+      { "text": "The powder gives the yogurt its body, so it's thick and creamy on your spoon.", "close": "powder-station" },
       { "text": "And a little stabilizer helps it keep its water.", "point": "stabilizer-skid" }
     ],
     "stage-12": [
       { "text": "First the air comes out of the mix. Then the homogenizer makes its fat very fine.", "point": "yogurt-homogenizer" },
       { "text": "Now it stays at 92 °C for five whole minutes, in this holding cell.", "point": "holding-cell" },
-      { "text": "That kills the germs, and it changes the whey protein, so the yogurt sets nice and firm." },
+      { "text": "That kills the germs, and it changes the whey protein, so the yogurt sets nice and firm.", "close": "holding-cell" },
       { "text": "If the mix is too cool, it goes to the reprocess tank instead.", "point": "reprocess-tank" }
     ],
     "stage-13": [
       { "text": "This is my favourite place: here the milk becomes yogurt!" },
       { "text": "At 43 °C we add the culture. That's two kinds of good bacteria.", "point": "culture-pump" },
       { "text": "In these warm tanks they eat the milk's sugar and make it sour.", "point": "ferment-tank-2" },
-      { "text": "After about four hours the pH is down to 4.55, and the milk has set!" }
+      { "text": "After about four hours the pH is down to 4.55, and the milk has set!", "close": "ferment-tank-2" }
     ],
     "stage-14": [
       { "text": "This smoothing valve makes the yogurt silky, very gently.", "point": "smoothing-valve" },
@@ -99,7 +99,7 @@
     "stage-15": [
       { "text": "Look, this is Line P8. It fills 12 cups at a time!", "point": "p8-filler" },
       { "text": "Clean air flows down over the cups all the time, so no germs fall in." },
-      { "text": "Every cup gets 125 grams of yogurt, and a foil lid on top." },
+      { "text": "Every cup gets 125 grams of yogurt, and a foil lid on top.", "close": "p8-filler" },
       { "text": "Then each cup is weighed and checked for metal, and a camera looks at its lid.", "point": "p8-checkweigher" }
     ],
     "stage-16": [
@@ -113,7 +113,7 @@
       { "text": "Thank you for coming with me. Goodbye!", "do": "greet" }
     ],
     "hello-scm": [
-      { "text": "Hello! I'm Dara. Do you know the sweet, thick milk in the can?", "do": "greet" },
+      { "text": "Hello! I'm {0}. Do you know the sweet, thick milk in the can?", "do": "greet" },
       { "text": "It's in iced coffee, and on shaved ice. Come and see how it's made!" }
     ],
     "stage-17": [
@@ -124,7 +124,7 @@
     "stage-18": [
       { "text": "First the milk gets hot, 115 °C for a minute and a half.", "point": "scm-forewarmer" },
       { "text": "Then this tall evaporator boils away most of its water.", "point": "scm-evaporator" },
-      { "text": "Inside there's a vacuum, so the milk boils at just 70 °C and keeps its good taste." },
+      { "text": "Inside there's a vacuum, so the milk boils at just 70 °C and keeps its good taste.", "close": "scm-evaporator" },
       { "text": "Each effect heats the next one with its vapour. That saves a lot of energy!" }
     ],
     "stage-19": [
@@ -135,13 +135,13 @@
     ],
     "stage-20": [
       { "text": "In these four tanks the milk is stirred slowly, and cools down to 18 °C.", "point": "scm-tank-4" },
-      { "text": "One tank holds 30,000 kilograms. That's more than a big truck can carry!" },
+      { "text": "One tank holds 30,000 kilograms. That's more than a big truck can carry!", "close": "scm-tank-4" },
       { "text": "After about seven hours the tiny crystals are ready, and the milk can go into the cans." }
     ],
     "stage-21": [
       { "text": "The empty cans come through here, to be cleaned and sterilized with steam.", "point": "scm-can-sterilizer" },
-      { "text": "This is the Elmar filler. It turns round and round, and its 14 pistons fill 14 cans each time.", "point": "scm-filler" },
-      { "text": "Then the Angelus seamer folds a lid onto every can, so tight that no air gets in.", "point": "scm-seamer" },
+      { "text": "This is the Elmar filler. It turns round and round, and its 14 pistons fill 14 cans each time.", "point": "scm-filler", "close": "scm-filler" },
+      { "text": "Then the Angelus seamer folds a lid onto every can, so tight that no air gets in.", "close": "scm-seamer" },
       { "text": "Every four hours, six cans are cut open to check the seam.", "point": "scm-seam-bench" }
     ],
     "stage-22": [

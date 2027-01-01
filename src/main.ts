@@ -12,22 +12,28 @@ import type { DebugPanel } from './ui/debugPanel';
 import { createHud, type HudState } from './ui/hud';
 import { openingLang, showLang } from './ui/language';
 import { translatePage } from './ui/pageText';
+import { createOpening, type Opening } from './ui/start/opening';
 
 /** The HUD and charts update 4 times a second (plan 07). */
 const HUD_INTERVAL_S = 0.25;
 
-function start(): void {
+const params = new URLSearchParams(location.search);
+/**
+ * The page opens on the start screen (phase 36, D50), unless its address asks for the plant itself: ?plant, for a bookmark
+ * and for the Factory board's link back, or one of the developers' two, ?debug and ?mock.
+ */
+const STRAIGHT_IN = ['plant', 'debug', 'mock'].some((name) => params.has(name));
+
+function start(appRoot: HTMLElement, opening: Opening): void {
   const config: PlantConfig = plantJson;
   const problems = checkPlantConfig(config);
   if (problems.length > 0) throw new Error(`src/data/plant.json is not usable:\n${problems.join('\n')}`);
   const stages = parseStages(stagesJson);
 
-  const appRoot = document.querySelector<HTMLElement>('#app');
   const viewport = document.querySelector<HTMLElement>('#viewport');
-  if (!appRoot || !viewport) throw new Error('index.html must contain #app and #viewport');
+  if (!viewport) throw new Error('index.html must contain #viewport');
 
   // ?mock runs the UI and 3D view on the mock snapshot instead of the model.
-  const params = new URLSearchParams(location.search);
   const sim = params.has('mock') ? createMockSim(config) : createSim(config);
 
   const pending: Command[] = [];
@@ -38,13 +44,14 @@ function start(): void {
   const bus = createViewBus();
   // The QA walk's keys and position, which the HUD and the 3D view share frame by frame (phase 33).
   const walk = createWalkLink();
-  // The tour guide's words and hands, from the HUD, and whether he stands there yet, from the 3D view (phase 35).
+  // The tour guide's words and hands, from the HUD, and whether they stand there yet, from the 3D view (phase 35).
   const guide = createGuideLink();
   // The separator, homogenizer, fillers and palletizer load their hero models over their grey boxes; ?greybox keeps the boxes.
   const world = createWorld(viewport, bus, { heroModels: !params.has('greybox'), walk, guide });
   const makeHud = (from?: HudState) => {
     if (currentLang() !== 'en' || from) translatePage(appRoot);
     return createHud(appRoot, dispatch, bus, stages, {
+      full: opening.full,
       setpoints: {
         uhtSetpointC: config.uht.setpointC,
         homogenizerStage1Bar: config.homogenizer.stage1Bar,
@@ -59,16 +66,20 @@ function start(): void {
       setpointMax: { fillerRatePacksPerH: config.fillers.maxRatePacksPerH },
       walk,
       guide,
+      onAskTour: (line) => opening.screen.askTour(line),
+      onTourOver: (line, atEnd) => opening.onTourOver(line, atEnd),
       from,
     });
   };
   let hud = makeHud();
+  opening.meet(hud);
   let snapshot: Snapshot | null = null;
   // The other language (phase 34, D43): the plant runs on, and the HUD is built anew around what the viewer had picked.
   watchLang(() => {
     const kept = hud.state();
     hud.dispose();
     hud = makeHud(kept);
+    opening.meet(hud);
     if (snapshot) hud.update(snapshot);
   });
 
@@ -121,15 +132,34 @@ function start(): void {
   requestAnimationFrame(frame);
 }
 
-function open(): void {
+/** Runs a part of the start. If it fails, the view says so, and the console keeps its stack. */
+function guarded(part: () => void): void {
   try {
-    start();
+    part();
   } catch (error) {
     showStopped(error);
-    throw error; // and the console keeps its stack
+    throw error;
   }
 }
 
-// English needs no texts loaded, so it starts at once. Without its texts a Khmer page starts in English.
-if (openingLang() === 'en') open();
-else void showLang(openingLang()).then(open);
+guarded(() => {
+  const appRoot = document.querySelector<HTMLElement>('#app');
+  if (!appRoot) throw new Error('index.html must contain #app');
+  const opening = createOpening(appRoot);
+  const open = (): void => guarded(() => start(appRoot, opening));
+  const lang = openingLang();
+  // English needs no texts loaded, so it starts at once. Without its texts a Khmer page starts in English.
+  if (STRAIGHT_IN) {
+    if (lang === 'en') open();
+    else void showLang(lang).then(open);
+    return;
+  }
+  // The start screen comes first; the plant is built once it is seen, for that holds the page up for a moment. An address
+  // that names a language, as a shared link does, has answered the first question.
+  const langNamed = params.has('lang');
+  if (!langNamed) opening.screen.askLanguage();
+  void showLang(lang).then(() => {
+    if (langNamed) guarded(() => opening.screen.askTour('uht'));
+    requestAnimationFrame(() => setTimeout(open));
+  });
+});

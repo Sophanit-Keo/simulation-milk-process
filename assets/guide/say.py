@@ -1,4 +1,4 @@
-"""How the guide says a line: the spoken form of a subtitle, with its numbers and signs as words.
+"""How a guide says a line: the spoken form of a subtitle, with its numbers and signs as words.
 
     python assets/guide/say.py          prints every line of the script whose spoken form differs from its subtitle
 
@@ -10,6 +10,13 @@ import os
 import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# Who can say the lines (src/contracts/guide.ts). Each speaks in the voice of a clip of their own: vina.flac, dara.flac.
+GUIDES = ['vina', 'dara']
+LANGS = ['en', 'km']
+
+# Words that a guide's voice stumbles over, take after take, spelt so that it says them right. The card shows them as they are written.
+SPELT = {'vina': {'រថយន្តទូត្រជាក់': 'រថ-យន្ត ទូត្រជាក់ ', 'ស្ត្របឺរី': ' strawberry'}, 'dara': {}}
 
 EN = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
 EN_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']
@@ -67,22 +74,32 @@ def say_km(text: str) -> str:
     return re.sub(NUMBER, words, text)
 
 
-def lines() -> list[dict]:
-    """The script, line by line: {talk, n, en, km} with the spoken forms beside them."""
+def name(guide: str) -> dict[str, str]:
+    """The guide's name in each language, as the screen shows it."""
+    with open(f'{ROOT}/src/i18n/km/screen.json', encoding='utf8') as file:
+        return {'en': guide.capitalize(), 'km': json.load(file)[guide.capitalize()]}
+
+
+def lines(guide: str) -> list[dict]:
+    """The script as one guide says it, line by line: {talk, n, en, km} with the spoken forms beside them. {0} in a line is the guide's name."""
     with open(f'{ROOT}/src/data/guide.json', encoding='utf8') as file:
         talks = json.load(file)['talks']
     with open(f'{ROOT}/src/i18n/km/guide.json', encoding='utf8') as file:
         khmer = json.load(file)
+    own = name(guide)
     out = []
     for talk, said in talks.items():
         for n, line in enumerate(said):
-            en, km = line['text'], khmer[line['text']]
-            out.append({'talk': talk, 'n': n, 'en': en, 'km': km, 'say': {'en': say_en(en), 'km': say_km(km)}})
+            en, km = line['text'].replace('{0}', own['en']), khmer[line['text']].replace('{0}', own['km'])
+            spoken = say_km(km)
+            for written, spelt in SPELT[guide].items():
+                spoken = spoken.replace(written, spelt)
+            out.append({'talk': talk, 'n': n, 'en': en, 'km': km, 'say': {'en': say_en(en), 'km': spoken}})
     return out
 
 
 if __name__ == '__main__':
-    for line in lines():
-        for lang in ('en', 'km'):
+    for line in lines(GUIDES[0]):
+        for lang in LANGS:
             if line['say'][lang] != line[lang]:
                 print(f"{line['talk']}-{line['n'] + 1} {lang} | {line['say'][lang]}")

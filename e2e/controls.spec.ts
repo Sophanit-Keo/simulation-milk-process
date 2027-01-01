@@ -38,7 +38,7 @@ function firstEvents(make: (config: PlantConfig) => Sim): [number, number] {
   if (first === null || second === null || sim.snapshot().timeS !== first) throw new Error('the headless sim has no two events to jump to');
   return [first, second];
 }
-const FIRST_EVENTS: Record<string, [number, number]> = { '/': firstEvents(createSim), '/?mock': firstEvents(createMockSim) };
+const FIRST_EVENTS: Record<string, [number, number]> = { '/?plant': firstEvents(createSim), '/?mock': firstEvents(createMockSim) };
 
 /** aria-pressed of each speed button, by speed, read in one go ('missing' for a button that isn't there). */
 async function speedsPressed(page: Page): Promise<Record<string, string>> {
@@ -105,7 +105,7 @@ async function expectFrozen(page: Page, what: string): Promise<number> {
   return pausedS;
 }
 
-for (const path of ['/', '/?mock']) {
+for (const path of ['/?plant', '/?mock']) {
   test.describe(`the top bar (${path})`, () => {
     test('pause freezes the clock, and pressing it again lets the clock run', async ({ page }) => {
       await page.goto(path);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EquipmentContext } from '../../src/scene/equipment';
-import { createEquipmentHost } from '../../src/scene/equipmentHost';
+import { createEquipmentHost, type EquipmentHostOptions } from '../../src/scene/equipmentHost';
 import { stubTheme } from './browserStubs';
 
 // The host owns what it loads for the equipment: each GLB's scene (whose clones share its geometries,
@@ -32,7 +32,7 @@ function watchDisposal(parts: readonly THREE.EventDispatcher<{ dispose: object }
 }
 
 /** A host whose one module asks for what `use` asks for; `ready` settles once every load has. */
-function hostUsing(use: (ctx: EquipmentContext) => Promise<unknown>[]) {
+function hostUsing(use: (ctx: EquipmentContext) => Promise<unknown>[], options: EquipmentHostOptions = {}) {
   stubTheme();
   let ready: Promise<unknown> = Promise.resolve();
   const host = createEquipmentHost(new THREE.Scene(), [
@@ -40,7 +40,7 @@ function hostUsing(use: (ctx: EquipmentContext) => Promise<unknown>[]) {
       ready = Promise.allSettled(use(ctx));
       return [];
     },
-  ]);
+  ], options);
   return { host, ready: () => ready };
 }
 
@@ -92,5 +92,56 @@ describe('equipmentHost.dispose', () => {
     arrive();
     await ready();
     expect(parts.filter((part) => !disposed.has(part)).map((part) => part.constructor.name), 'not freed').toEqual([]);
+  });
+});
+
+describe('the steel, for a scene that has a room for it to mirror (phase 37, D53)', () => {
+  /** What three.js would compile a material to: its own shader, as the material's hook leaves it. */
+  const fragmentOf = (material: THREE.Material): string => {
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
+    material.onBeforeCompile(shader as unknown as Parameters<THREE.Material['onBeforeCompile']>[0], null as unknown as THREE.WebGLRenderer);
+    return shader.fragmentShader;
+  };
+  const painted = (name: string): THREE.MeshStandardMaterial => Object.assign(new THREE.MeshStandardMaterial(), { name });
+  const load = async (options: EquipmentHostOptions, paths: Record<string, THREE.MeshStandardMaterial[]>) => {
+    vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async (url) => {
+      const scene = new THREE.Group();
+      const path = Object.keys(paths).find((each) => url.endsWith(each)) ?? '';
+      for (const material of paths[path] ?? []) scene.add(new THREE.Mesh(new THREE.BoxGeometry(), material));
+      return { scene } as unknown as GLTF;
+    });
+    const { host, ready } = hostUsing((ctx) => Object.keys(paths).map((path) => ctx.loadModel(path)), options);
+    expect(host.modelsLoaded).toBe(0);
+    await ready();
+    expect(host.modelsLoaded).toBe(Object.keys(paths).length);
+    return host;
+  };
+
+  it('shines, and stays the plainer steel where there is none, as on the Factory board’s floor', async () => {
+    const [shining, plain] = [await load({ mirrors: true }, {}), await load({}, {})];
+    const { steel, steelDark, paint } = shining.materials as Record<string, THREE.MeshStandardMaterial>;
+    const { steel: plainSteel, steelDark: plainDark, paint: plainPaint } = plain.materials as Record<string, THREE.MeshStandardMaterial>;
+    expect(steel?.metalness).toBeGreaterThan(0.8);
+    expect(steelDark?.metalness).toBeGreaterThan(0.7);
+    expect(plainSteel?.metalness).toBeLessThan(0.6); // black without a room
+    expect(plainDark?.metalness).toBeLessThan(0.6);
+    expect(paint?.metalness).toBe(plainPaint?.metalness);
+    for (const host of [shining, plain]) host.dispose();
+  });
+
+  it('is in the machines’ models where they are grey, and in the conveyors; the trucks and forklifts are painted', async () => {
+    const [tank, glass, belt, cab, shell] = [painted('aseptic_paint'), painted('aseptic_glass'), painted('conveyor'), painted('truck_paint'), painted('truck_paint')];
+    const host = await load({ mirrors: true }, { 'hero/aseptic-tank.glb': [tank, glass], 'kenney/conveyor-stripe.glb': [belt], 'vehicles/truck.glb': [cab] });
+    const before = THREE.ShaderLib.physical.fragmentShader;
+    expect(before).toContain('#include <metalnessmap_fragment>'); // where steel.ts puts its lines
+    expect(fragmentOf(tank)).toContain('bareSteel');
+    expect(fragmentOf(belt)).toContain('kitSteel');
+    // Not one program for both, which three.js would take them for.
+    expect(new Set([tank, belt, cab].map((material) => material.customProgramCacheKey())).size).toBe(3);
+    for (const material of [glass, cab]) expect(fragmentOf(material)).toBe(before);
+    host.dispose();
+    const plain = await load({}, { 'hero/aseptic-tank.glb': [shell] });
+    expect(fragmentOf(shell)).toBe(before);
+    plain.dispose();
   });
 });

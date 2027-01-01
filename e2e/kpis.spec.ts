@@ -265,7 +265,7 @@ async function visibleLamps(page: Page): Promise<{ where: string; status: string
   );
 }
 
-for (const path of ['/', '/?mock']) {
+for (const path of ['/?plant', '/?mock']) {
   test(`the KPI strip fills every slot with a formatted value, and every lamp has a status (${path})`, async ({ page }) => {
     await page.goto(path);
     await waitForClock(page);
@@ -280,25 +280,25 @@ for (const path of ['/', '/?mock']) {
         expect(read[slot].count, `KPI ${slot} has one [data-kpi-value]`).toBe(1);
         expect(read[slot].text, `KPI ${slot}`).toMatch(KPI_SHAPES[slot]);
         const live = LIVE_SLOTS[slot];
-        if (path === '/' && live) live(read[slot].text ?? '');
-        else if (path === '/') expect(read[slot].text, `KPI ${slot} on the static plant`).toBe(STATIC_TEXTS[slot]);
+        if (path === '/?plant' && live) live(read[slot].text ?? '');
+        else if (path === '/?plant') expect(read[slot].text, `KPI ${slot} on the static plant`).toBe(STATIC_TEXTS[slot]);
       }
       for (const [sub, slot] of Object.entries(KPI_SUBS) as [KpiSub, KpiSlot][]) {
         const { count, text } = read[`sub:${sub}`];
         expect(count, `secondary value ${sub} sits once in the ${slot} card`).toBe(1);
         expect(text, `secondary value ${sub}`).toMatch(SUB_SHAPES[sub]);
         const most = LIVE_SUBS[sub];
-        if (path === '/' && most !== undefined) {
+        if (path === '/?plant' && most !== undefined) {
           const count = Number(/^([\d,]+) /.exec(text ?? '')?.[1]?.replace(/,/g, ''));
           expect(count, `secondary value ${sub}: ${text}`).toBeGreaterThanOrEqual(0);
           expect(count, `secondary value ${sub}: ${text}`).toBeLessThanOrEqual(most);
-        } else if (path === '/') expect(text, `secondary value ${sub} as the plant opens`).toBe(STATIC_SUB_TEXTS[sub]);
+        } else if (path === '/?plant') expect(text, `secondary value ${sub} as the plant opens`).toBe(STATIC_SUB_TEXTS[sub]);
       }
     }).toPass({ timeout: 10_000 });
     // Since contracts v3 the card shows each filler's OEE under the mean, on screen, not in a tooltip.
     const fillers = page.locator('#kpis [data-kpi="oee"] [data-kpi-fillers]');
     await expect(fillers).toBeVisible();
-    await expect(fillers).toHaveText(path === '/' ? fillerOeeText(STATIC_PACKS.fillers) : /^A \d{1,3} · B \d{1,3}$/);
+    await expect(fillers).toHaveText(path === '/?plant' ? fillerOeeText(STATIC_PACKS.fillers) : /^A \d{1,3} · B \d{1,3}$/);
 
     await expect(async () => {
       const lamps = await visibleLamps(page);
@@ -314,7 +314,7 @@ for (const path of ['/', '/?mock']) {
         // is the unlit ring there.
         const stage = /^rail-stage-(\d+)$/.exec(lamp.where)?.[1];
         const opening = stage ? OPENING_STATUS[Number(stage) as keyof typeof OPENING_STATUS] : (groupOpening[lamp.where] ?? 'ok');
-        const expected = path === '/' && lamp.where !== 'event-log' ? opening : expect.stringMatching(/^(ok|warn|bad|idle)$/);
+        const expected = path === '/?plant' && lamp.where !== 'event-log' ? opening : expect.stringMatching(/^(ok|warn|bad|idle)$/);
         expect(lamp.status, `lamp in ${lamp.where}`).toEqual(expected);
       }
     }).toPass({ timeout: 10_000 });
@@ -322,7 +322,7 @@ for (const path of ['/', '/?mock']) {
 }
 
 test('the KPI strip cuts no value short from tablet to desktop widths, even the longest, and one screen still fits', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?plant');
   await waitForClock(page);
   // The live plant's values in place, so the first widths measured are theirs.
   await expect(page.locator('#kpis [data-kpi="sterility"] [data-kpi-value]')).toHaveText(KPI_SHAPES.sterility);

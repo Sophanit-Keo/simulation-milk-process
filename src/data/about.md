@@ -118,11 +118,11 @@ A banner over the 3D view follows the newest scenario, and its log lists every s
 
 ## The guided tour
 
-Dara, a boy of about ten, shows you the plant and explains it by voice, in English or in Khmer. Press Tour with Dara over the 3D view, or Tour at the top of the stage list and on the headers of the yogurt and condensed milk lines. He comes to each stage, walks from machine to machine and shows it, and his words stand below. The UHT line takes 4 to 5 minutes, each of the others about 3.
+The app opens with two questions: the language and the tour. Pick your guide, Vina, a girl, or Dara, a boy, and the line to visit. Start the tour then shows it in full screen; Look around alone, or Escape, goes to the plant. Guided tour, over the 3D view, asks again. The guide comes to each stage, walks from machine to machine, shows it and explains it by voice, in English or in Khmer, with the words below. The UHT line takes 4 to 5 minutes, each of the others about 3. To go straight to the plant every time, add ?plant to the page's address.
 
-On his card you can go back, pause him, go on to the next stage, turn off his voice, and change the language in the middle of a sentence. Turn the view whenever you like: Back to Dara gives him the camera again. Captions only shows two lines of text at each stage instead, for 18 to 20 s. Stop tour, Escape, or a click on another line ends the tour.
+On the guide's card you can go back, pause, go on to the next stage, turn off the voice, and change the language in the middle of a sentence. In full screen Space pauses too, and Escape goes back to the window, where the tour goes on. Turn the view whenever you like: a button on the card gives the guide the camera again. Captions only shows two lines of text at each stage instead, for 18 to 20 s. Stop tour, Escape in the window, or a click on another line ends the tour. Tour, at the top of the stage list and on the headers of the yogurt and condensed milk lines, starts one without asking, with the guide you picked last.
 
-His voice is made by a computer (AI) and is no real person's. [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) recorded his lines ahead of time, in a voice made from a description ([how](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/assets/guide/README.md)). Speech recognisers have checked the words. No Khmer speaker has listened to all of it yet.
+The voices are made by a computer (AI) and are no real person's. [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) recorded the lines ahead of time, for each guide in a voice made from a description ([how](https://github.com/Sophanit-Keo/simulation-milk-process/blob/master/assets/guide/README.md)). Speech recognisers have checked the words. No Khmer speaker has listened to all of them yet.
 
 ## In English and Khmer
 
@@ -193,4 +193,4 @@ Equipment and logistics:
 - [Eurowag: How many euro pallets fit on a truck](https://eurowag.com/blog/how-many-euro-pallets-can-be-loaded-onto-a-truck): the truck load
 - [OEE.com: Calculating OEE](https://www.oee.com/calculating-oee/)
 
-Made with [three.js](https://threejs.org/) (MIT), [Chart.js](https://www.chartjs.org/) (MIT) and the Barlow, Barlow Condensed, IBM Plex Mono and Noto Sans Khmer fonts ([SIL OFL 1.1](https://openfontlicense.org)). Dara's voice was made with VoxCPM2 (Apache-2.0). The conveyors are from [Kenney's Factory Kit](https://kenney.nl/assets/factory-kit) (CC0); the machines, vehicles and pack prints are the project's own work, and no brand appears on them.
+Made with [three.js](https://threejs.org/) (MIT), [Chart.js](https://www.chartjs.org/) (MIT) and the Barlow, Barlow Condensed, IBM Plex Mono and Noto Sans Khmer fonts ([SIL OFL 1.1](https://openfontlicense.org)). The guides' voices were made with VoxCPM2 (Apache-2.0). The conveyors are from [Kenney's Factory Kit](https://kenney.nl/assets/factory-kit) (CC0); the machines, vehicles and pack prints are the project's own work, and no brand appears on them.

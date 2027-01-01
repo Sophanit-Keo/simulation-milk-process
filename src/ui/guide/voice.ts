@@ -1,23 +1,23 @@
-// Dara's voice (phase 35, D47): it plays a talk's recording and says how far in he is, which moves his mouth and the
-// subtitles. Where he cannot be heard, a clock counts on in its place, so that he goes on all the same: with the sound off,
-// in a browser that lets none through, or when a recording does not come.
+// The guide's voice (phase 35, D47): it plays a talk's recording and says how far in it is, which moves the mouth and the
+// subtitles. Where it cannot be heard, a clock counts on in its place, so that the guide goes on all the same: with the sound
+// off, in a browser that lets none through, or when a recording does not come.
 import { saidAt, type Recording } from './talks';
 
-/** He waits so long for his recording; then he goes on without it, and it joins in when it comes. */
+/** The guide waits so long for a recording; then they go on without it, and it joins in when it comes. */
 const WAIT_S = 6;
 
 export interface Voice {
-  /** Where he is in the recording, in seconds. */
+  /** How far in the recording it is, in seconds. */
   readonly positionS: number;
-  /** He is speaking: neither paused, nor waiting for his recording, nor through with it. */
+  /** It speaks: neither paused, nor waiting for its recording, nor through with it. */
   readonly speaking: boolean;
   readonly done: boolean;
-  /** What he says next, from one of its sentences on; go() begins it. */
+  /** What is said next, from one of its sentences on; go() begins it. */
   load(recording: Recording, said?: number): void;
   go(): void;
   pause(): void;
   setSound(on: boolean): void;
-  /** Has a recording fetched that he will need soon. */
+  /** Has a recording fetched that will be needed soon. */
   expect(recording: Recording): void;
   dispose(): void;
 }

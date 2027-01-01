@@ -10,7 +10,7 @@ import { utilities } from '../../src/scene/equipment/utilities';
 import { createFloorGrid } from '../../src/scene/floorGrid';
 import { DARK_LAMP_BODY_HEX, DARK_LAMP_GLOW, createLampPalette } from '../../src/scene/lamps';
 import { createPipes } from '../../src/scene/pipes';
-import { LAMP_GLOW_HEX, readSceneRgba, sceneIsDark } from '../../src/scene/theme';
+import { DAY_COLORS, LAMP_GLOW_HEX, readSceneColor, readSceneRgba, sceneIsDark, setDaylight } from '../../src/scene/theme';
 import { createSim } from '../../src/sim';
 import { plantConfig } from '../helpers/plantConfig';
 import { stubTheme } from './browserStubs';
@@ -69,6 +69,24 @@ describe('the theme the scene shows', () => {
     // Before tokens.css loads: the light fallbacks.
     stubTheme();
     expect(sceneIsDark()).toBe(false);
+  });
+
+  it('is by day while a guide leads a tour, whatever the page shows (phase 37, D52)', () => {
+    showTheme(DARK);
+    setDaylight(true);
+    try {
+      expect(sceneIsDark()).toBe(false);
+      for (const name of Object.keys(DAY_COLORS) as (keyof typeof DAY_COLORS)[]) expect(readSceneColor(name), name).toBe(DAY_COLORS[name]);
+    } finally {
+      setDaylight(false);
+    }
+    expect(sceneIsDark()).toBe(true);
+    expect(readSceneColor('--floor')).toBe(DARK['--floor']);
+  });
+
+  it('has the light theme’s own colours by day: those of tokens.css', () => {
+    const flat = (value: string): string => value.replace(/\s+/g, '').toLowerCase();
+    for (const [name, value] of Object.entries(DAY_COLORS)) expect(flat(value), name).toBe(flat(LIGHT[name]));
   });
 
   it('reads a colour token with its alpha', () => {
@@ -260,5 +278,29 @@ describe('the floor grid', () => {
     switchTo(page, LIGHT);
     grid.applyTheme();
     expect(grid.state()).toEqual({ strength: 0, edgeFade: 0 });
+  });
+
+  it('takes the floor’s finish, the machines’ shade and the hall it mirrors in the same shaders (phase 37, D53)', () => {
+    const grid = createFloorGrid();
+    const floor = new THREE.MeshStandardMaterial();
+    grid.add(floor);
+    const shader = compile(floor);
+    const values = (): unknown[] => ['floorShade', 'floorRough', 'floorGroundOn', 'floorMirrorOn'].map((name) => shader.uniforms[name].value);
+    expect(values()).toEqual([1, 0.95, 0, 0]); // plain until it is told otherwise
+    for (const line of ['roughnessFactor = floorRough;', 'floorMirrored( vFloorGridM )', 'texture2D( floorGround,']) expect(shader.fragmentShader).toContain(line);
+    // three.js looks up what a surface mirrors, and the floor puts the hall in its place right after.
+    expect(shader.fragmentShader.indexOf('#include <lights_fragment_maps>')).toBeLessThan(shader.fragmentShader.indexOf('radiance = mix( radiance, floorMirrored'));
+    grid.setFinish(0.6, 0.3);
+    const [ground, hall] = [new THREE.Texture(), new THREE.Texture()];
+    grid.setGround({ texture: ground, rect: { xMinM: -60, xMaxM: 40, zMinM: -50, zMaxM: 38 } }, 1);
+    const matrix = new THREE.Matrix4().makeTranslation(1, 2, 3);
+    grid.setMirror({ texture: hall, matrix }, 1);
+    expect(values()).toEqual([0.6, 0.3, 1, 1]);
+    expect(shader.uniforms.floorGround.value).toBe(ground);
+    expect((shader.uniforms.floorGroundM.value as THREE.Vector4).toArray()).toEqual([-60, -50, 100, 88]);
+    expect(shader.uniforms.floorMirror.value).toBe(hall);
+    expect(shader.uniforms.floorMirrorMatrix.value).toBe(matrix);
+    grid.setMirror(null, 1);
+    expect(values()[3]).toBe(0);
   });
 });

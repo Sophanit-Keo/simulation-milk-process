@@ -37,7 +37,7 @@ export interface SceneDebug {
   walk(): WalkDebug | null;
   /** Puts the inspector down at the free place nearest to a point, so a test need not walk the whole plant. */
   placeInspector(xM: number, zM: number, headingRad?: number): void;
-  /** The tour guide (phase 35): where he is and whether the camera is his; null until a guided tour has loaded him. */
+  /** The tour guide (phase 35): who, where, and whether the camera is with them; null until a guided tour has loaded one. */
   guide(): GuideDebug | null;
 }
 
